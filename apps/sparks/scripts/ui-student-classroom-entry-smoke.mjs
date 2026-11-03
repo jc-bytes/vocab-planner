@@ -71,9 +71,11 @@ try {
  const fullPage=await browser.newPage({viewport:{width:1280,height:900},timezoneId:'America/Panama'});
  const fullFixture=await installStudentAssignedFlowFixture(fullPage);
  await fullPage.goto(`${baseUrl}/student.html#/classes`);
- await fullPage.getByRole('button',{name:fullFixture.detail.title,exact:true}).waitFor({timeout:30000});
+ await fullPage.getByRole('button').filter({hasText:fullFixture.detail.title}).first().waitFor({timeout:30000});
+ assert.ok(fullPage.url().includes('#/units'), 'Old Classes URL redirects to Units');
+ assert.equal(await fullPage.getByRole('tab',{name:'My classes',exact:true}).count(),0);
  assert.equal(await fullPage.getByLabel('School',{exact:true}).count(),0);
- await fullPage.getByRole('button',{name:fullFixture.detail.title,exact:true}).click();
+ await fullPage.getByRole('button').filter({hasText:fullFixture.detail.title}).first().click();
  await fullPage.locator('#activity-menu-view:not(.hidden)').waitFor({timeout:30000});
  await fullPage.locator('[data-activity="matching"]').first().click();
  await fullPage.waitForFunction(()=>window.studentApp?.currentActivityType==='matching' && window.studentApp.activityInstance?.container?.querySelector('.matching-shell'),null,{timeout:30000});
@@ -82,6 +84,6 @@ try {
  assert.ok(fullFixture.calls.some(call=>call.name==='start_student_activity_attempt'));
  assert.equal(fullFixture.calls.filter(call=>/^submit_/.test(call.name)).length,0,'No student activity submitted');
  assert.deepEqual(fullFixture.errors,[]);
- console.log('Actual signed-in StudentManager Classes → vocabulary → activity menu → MatchingActivity passed with network-only fixture.');
+ console.log('Actual signed-in StudentManager old Classes URL → Units → vocabulary → activity menu → MatchingActivity passed with network-only fixture.');
 
 } finally {await browser?.close();server?.kill();}

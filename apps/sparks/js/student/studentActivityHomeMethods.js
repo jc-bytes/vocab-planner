@@ -3,7 +3,6 @@ import { getSubjectBySlug, getVocabSubjectSlug, preloadVocabularyFile } from '..
 import { MONTH_INDEX } from './studentActivityConstants.js';
 import { StudentActivityHomeSpark } from './studentActivityHomeSpark.js';
 import { getKeyboardNavigatedTab } from '../ui/tabNavigation.js';
-import { studentSchoolScope } from './studentSchoolSession.js';
 
 export class StudentActivityHome {
     constructor(activities) {
@@ -40,7 +39,7 @@ export class StudentActivityHome {
         const owner = this.sm.currentUser?.uid || this.sm.currentUser?.id;
         let key;
         const current = () => request === this.homeRenderRequest && owner === (this.sm.currentUser?.uid || this.sm.currentUser?.id)
-            && (this.sm.authDisabled || !key || key === studentSchoolScope(this.sm).key);
+            && (this.sm.authDisabled || !key || key === this.activities.assignedVocabulary?.key && this.activities.assignedVocabulary?.isCurrent?.());
         if (!this.sm.authDisabled) {
             try {
                 const { loadAssignedVocabulary } = await import('./studentAssignedVocabulary.js');

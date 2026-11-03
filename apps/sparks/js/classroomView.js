@@ -13,7 +13,7 @@ function element(tag, text, className) {
 
 // Session-bound student class entry point. Teacher management lives in teacherClassWorkspace.
 // No retained roster or draft data survives destroy/account replacement.
-export function createClassroomView({ root, getUserId, openVocabulary, onSchoolReady = async () => {}, repository = classroomRepository }) {
+export function createClassroomView({ root, title = 'My classes', materialKind = null, getClassId = () => null, getUserId, openVocabulary, onSchoolReady = async () => {}, repository = classroomRepository }) {
     let generation = 0;
     let controller;
     let destroyed = false;
@@ -47,7 +47,7 @@ export function createClassroomView({ root, getUserId, openVocabulary, onSchoolR
         cancelPreviews();
         controller?.abort(); controller = new AbortController();
         const id = ++generation, owner = getUserId();
-        root.replaceChildren(element('h1', 'My classes'), status);
+        root.replaceChildren(element('h1', title), status);
         root.classList.add('classrooms');
         status.textContent = 'Loading classes…';
         if (!owner) { status.textContent = 'Sign in to see your classes.'; return; }
@@ -76,7 +76,7 @@ export function createClassroomView({ root, getUserId, openVocabulary, onSchoolR
                 chooser.append(select); root.append(chooser);
             }
             const selectedSchool = schoolContext.getSchoolId();
-            const classes = allClasses.filter(c => c.schoolId === selectedSchool);
+            const classes = allClasses.filter(c => c.schoolId === selectedSchool && (!getClassId() || c.id === getClassId()));
             const invites = allInvites.filter(invite => invite.schoolId === selectedSchool);
             for (const invitation of schoolInvites) {
                 const card = element('article', undefined, 'card');
@@ -100,7 +100,7 @@ export function createClassroomView({ root, getUserId, openVocabulary, onSchoolR
                 const assignments = await repository.listAssignments(c.id, { signal: controller.signal });
                 if (!current(id, owner)) return;
                 if (!assignments.length) card.append(element('p', 'No assignments are available yet.'));
-                for (const assignment of assignments) {
+                for (const assignment of assignments.filter(item => !materialKind || item.kind === materialKind)) {
                     card.append(button(assignment.title, async () => {
                         if (!current(id, owner)) return;
                         if (assignment.kind === 'vocabulary' && openVocabulary) {

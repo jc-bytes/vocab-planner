@@ -11,7 +11,6 @@ const {
 
 test('student section registry matches every real tab and owned view', () => {
     assert.deepEqual(STUDENT_SECTIONS.map(section => section.id), [
-        'classes',
         'today',
         'vocabulary',
         'sparks',
@@ -33,6 +32,8 @@ test('student section registry matches every real tab and owned view', () => {
 test('student section registry resolves direct route families to the same section as tabs', () => {
     assert.equal(getStudentSectionForRoutePath('menu'), 'today');
     assert.equal(getStudentSectionForRoutePath('units'), 'vocabulary');
+    assert.equal(getStudentSectionForRoutePath('classes'), 'vocabulary');
+    assert.doesNotMatch(studentHtml, /id="student-tab-classes"|aria-label="My classes"/);
     assert.equal(getStudentSectionForRoutePath('unit/digital-citizenship'), 'vocabulary');
     assert.equal(getStudentSectionForRoutePath('sparks'), 'sparks');
     assert.equal(getStudentSectionForRoutePath('arcade'), 'arcade');

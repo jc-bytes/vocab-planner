@@ -192,6 +192,10 @@ export class StudentActivityVocabularyData {
         const container = $(targetId);
         if (!container) return;
 
+        if (!this.sm.authDisabled) {
+            void import('./studentAssignedVocabulary.js').then(({ renderAssignedClassPicker }) => renderAssignedClassPicker(this.activities, container));
+            return;
+        }
         const gradeVocabs = this.getGradeMatchedVocabularySources();
         this.sm.ensureSelectedSubject(gradeVocabs);
         const counts = gradeVocabs.reduce((map, vocab) => {

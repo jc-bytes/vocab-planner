@@ -254,8 +254,16 @@ export class StudentRouting {
 
     async showSparksView() {
         if (this.sm.authDisabled === false) {
-            this.setRoute({ view: 'classes' }, { replace: true });
-            await this.applyRouteTarget({ view: 'classes' });
+            const { loadAssignedVocabulary } = await import('./student/studentAssignedVocabulary.js');
+            await loadAssignedVocabulary(this.sm.activities);
+            const { createClassroomView } = await import('./classroomView.js');
+            this.sm.cleanupActivity(); this.sm.currentVocab = null;
+            this.sm.switchView('student-sparks-view');
+            this.classroomView ||= createClassroomView({ root: document.getElementById('student-sparks-view'),
+                title: 'Sparks', materialKind: 'spark', getClassId: () => this.sm.selectedClassId,
+                getUserId: () => this.sm.currentUser?.uid || this.sm.currentUser?.id,
+                onSchoolReady: options => waitStudentSchoolReady(this.sm, options) });
+            await this.classroomView.show();
             return;
         }
         this.sm.cleanupActivity();
@@ -341,19 +349,8 @@ export class StudentRouting {
         try {
             await this.flushActivityProgressBeforeRoute(targetRoute);
             if (targetRoute.view === 'classes') {
-                const generation = this.gamesGeneration;
-                const { createClassroomView } = await import('./classroomView.js');
-                if (generation !== this.gamesGeneration) return;
-                this.sm.cleanupActivity();
-                this.sm.currentVocab = null;
-                this.sm.switchView('student-classes-view');
-                this.classroomView ||= createClassroomView({
-                    root: document.getElementById('student-classes-view'), role: 'student',
-                    getUserId: () => this.sm.currentUser?.uid || this.sm.currentUser?.id,
-                    onSchoolReady: options => waitStudentSchoolReady(this.sm, options),
-                    openVocabulary: assignmentId => this.navigateTo({ view: 'unit', unitId: `assignment.${assignmentId}` })
-                });
-                await this.classroomView.show();
+                this.setRoute({ view: 'units' }, { replace: true });
+                await this.showUnitsView();
                 return;
             }
 

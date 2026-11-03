@@ -384,19 +384,29 @@ test('private classes enforce ownership and verified enrollment through real aut
                 await studentPage.locator('#login-email').fill(neither.email);
                 await studentPage.locator('#login-password').fill(neither.password);
                 await studentPage.locator('#student-login-form button[type=submit]').click();
-                await studentPage.locator('#student-tab-classes').click();
-                const studentView = studentPage.locator('#student-classes-view');
-                await studentView.getByRole('button', { name: 'Join class' }).click();
-                await studentPage.waitForFunction(() => document.querySelector('#student-classes-view [role=status]')?.textContent === ''
-                    && ![...document.querySelectorAll('#student-classes-view button')].some(b => b.textContent === 'Join class'));
+                await studentPage.waitForFunction(() => studentApp.authInitialized && studentApp.currentUser);
+                const invites = await neither.repo.listMyInvitations();
+                assert.equal(invites.length, 1);
+                await neither.repo.acceptInvitation(invites[0].id);
                 assert.equal((await neither.repo.listMyClasses())[0].id, ca.id);
-                await studentView.getByRole('button', { name: 'Cell practice', exact: true }).first().click();
+                await studentPage.reload();
+                await studentPage.locator('#student-tab-vocabulary').click();
+                const unitsView = studentPage.locator('#vocab-selection-view');
+                await studentPage.waitForFunction(() => studentApp.activities.assignedVocabulary?.vocabs.some(v => v.name === 'Cell practice'));
+                await studentPage.evaluate(async () => {
+                    const vocab = studentApp.activities.assignedVocabulary.vocabs.find(v => v.name === 'Cell practice');
+                    await studentApp.navigateTo({ view: 'units', trimester: studentApp.activities.schedule.getVocabTrimesterKey(vocab),
+                        month: studentApp.activities.schedule.getVocabCalendarMonthKey(vocab) });
+                });
+                assert.equal(await studentPage.locator('#student-tab-classes').count(), 0);
+                await unitsView.getByRole('button').filter({ hasText: 'Cell practice' }).first().click();
                 await studentPage.locator('#activity-menu-view').waitFor({ state: 'visible' });
                 await studentPage.waitForFunction(() => studentApp.currentVocab?.words?.[0]?.word === 'Changed'
                     && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false');
                 assert.equal(await studentPage.evaluate(() => studentApp.currentVocab.words[0].word), 'Changed');
-                assert.equal(await studentView.getByLabel('School', { exact: true }).count(), 0, 'One school needs no chooser');
-                await studentPage.locator('#student-tab-classes').click();
+                assert.equal(await studentPage.getByLabel('School', { exact: true }).count(), 0, 'One school needs no chooser');
+                await studentPage.locator('#student-tab-sparks').click();
+                const studentView = studentPage.locator('#student-sparks-view');
                 await studentView.getByRole('button', { name: 'Private reflection', exact: true }).first().click();
                 await studentView.getByLabel('Your written response').fill('My class response is private.');
                 await studentView.getByRole('button', { name: 'Save response', exact: true }).click();
@@ -411,19 +421,19 @@ test('private classes enforce ownership and verified enrollment through real aut
                 await teacherPage.getByRole('dialog', { name: 'Export assignment results' }).getByRole('button', { name: 'Cancel', exact: true }).click();
                 await a.repo.publishMaterial({ classIds: [ca.id], kind: 'spark', materialId: sparkCheckMaterialId,
                     releaseAt: new Date(Date.now()-60000).toISOString(), publicationKey: crypto.randomUUID() });
-                await studentPage.locator('#student-tab-classes').click();
+                await studentPage.locator('#student-tab-sparks').click();
                 await studentView.getByRole('button', { name: 'Private check', exact: true }).click();
                 await studentView.getByLabel('Choose the spreadsheet cell.').selectOption('0');
                 await studentView.getByLabel('Explain your answer.').fill('This answer is reviewed by my teacher.');
                 await studentView.getByRole('button', { name: 'Check answers', exact: true }).click();
                 await studentView.getByText('1 of 1 multiple-choice answers correct.', { exact: false }).waitFor();
 
-                await studentView.getByRole('button', { name: 'Cell practice', exact: true }).first().click();
+                await studentPage.locator('#student-tab-vocabulary').click();
+                await unitsView.getByRole('button').filter({ hasText: 'Cell practice' }).first().click();
                 await studentPage.locator('#activity-menu-view').waitFor({ state: 'visible' });
                 await studentPage.waitForFunction(() => studentApp.currentVocab?.words?.[0]?.word === 'Changed'
                     && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false');
                 await studentPage.locator('#back-to-vocab').click();
-                const unitsView = studentPage.locator('#vocab-selection-view');
                 await unitsView.waitFor({ state: 'visible' });
                 await studentPage.waitForFunction(() => studentApp.activities.assignedVocabulary?.vocabs.some(v => v.name === 'Cell practice'));
                 await studentPage.evaluate(async () => {
