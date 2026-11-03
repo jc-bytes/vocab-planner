@@ -285,3 +285,8 @@ Relevant owners in the deployed release are `teacherAssignmentResults.js`, `teac
 - [Moodle activity completion reports](https://docs.moodle.org/501/en/Activity_completion_report) distinguish completion/passing conditions and teacher overrides.
 
 These documented workflows guide the plan's product behavior. They do not determine Sparks' authorization model, reward policy, or implementation readiness.
+
+
+## Reconciliation with current main, 2026-11-03
+
+The preserved completion branch has been reviewed against the newer workspace and student runtime. Its verified-completion and requirement-validation rules were ported to the current insight and roster models. Class-wide board/report RPCs and the other unfinished UI changes remain preserved for later integration and database acceptance. See [the reconciliation record](sparks-branch-reconciliation-2026-11-03.md). Earlier implementation notes in this plan describe branch work, not proof that all features reached main or a deployed release.
