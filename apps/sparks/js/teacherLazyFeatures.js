@@ -78,6 +78,7 @@ const featureDefinitions = {
                     isAuthenticationDisabled: () => manager.authDisabled,
                     getCurrentUser: () => manager.currentUser,
                     publishMaterial: context => manager.openAssignmentPublisher(context),
+                    getSchoolCalendar: () => manager.schoolCalendar,
                     refreshIcons: root => manager.refreshIcons(root),
                     feedback: notifications
                 });

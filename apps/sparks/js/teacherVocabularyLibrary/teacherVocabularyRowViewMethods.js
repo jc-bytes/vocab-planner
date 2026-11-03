@@ -55,8 +55,19 @@ createTeacherVocabularyRow({ vocab, type }, columns = this.getTeacherVocabularyR
         if (!wordCount && vocab?.path) {
             countNode.dataset.vocabWordCountPath = vocab.path;
         }
-        row.addEventListener('click', () => this.openTeacherVocabularyItem(vocab, type));
-        return row;
+        const mount = createElement('div', 'teacher-material-mount');
+        const current = this.createTeacherVocabularyOperationGuard();
+        void import('../teacherUnitCard.js').then(({ createTeacherUnitCard }) => {
+            if (!current() || !mount.isConnected) return;
+            const wrapper = createTeacherUnitCard(this, vocab, type);
+            wrapper.classList.add('teacher-material-row');
+            row.querySelector('strong').textContent = wrapper.firstElementChild.querySelector('h3').textContent;
+            wrapper.firstElementChild.replaceWith(row);
+            row.addEventListener('click', () => wrapper.querySelector('.preview-vocab-btn').click());
+            mount.replaceWith(wrapper);
+            this.refreshIcons(wrapper);
+        });
+        return mount;
     },
 
 getTeacherVocabularyWordCount(vocab = {}) {

@@ -84,7 +84,7 @@ test('teacher composition omits obsolete vocabulary and progress aliases', () =>
         false
     );
     assert.doesNotMatch(vocabularyStorageSource, /\bdeleteLocalVocab\b/);
-    assert.match(vocabularyStorageSource, /this\.removeLocalVocab\(vocab\.id\)/);
+    assert.match(vocabularyStorageSource, /createTeacherUnitCard/);
     assert.doesNotMatch(teacherSource, /\bVOCAB_COLLECTION\b/);
     assert.doesNotMatch(teacherSource, /teacherLibrary(?:Cache|Promise)/);
     assert.doesNotMatch(vocabularyDataSource, /teacherLibrary(?:Cache|Promise)/);

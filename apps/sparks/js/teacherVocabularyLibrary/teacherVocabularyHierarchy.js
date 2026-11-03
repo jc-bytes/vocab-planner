@@ -1,3 +1,4 @@
+import { renderStudentMonthNavigation } from '../student/studentMonthNavigation.js';
 import { createElement } from '../main.js';
 import { getSubjectBySlug } from '../services/vocabularyApi.js';
 
@@ -249,5 +250,11 @@ export function renderTeacherVocabularyHierarchy(host, options) {
     }
 
     renderVocabularyBreadcrumb(host, { ...options, drilldown });
+    renderStudentMonthNavigation(container, {
+        sortedMonths: [...monthGroups.keys()].sort((a, b) => host.getTeacherMonthOrder(a) - host.getTeacherMonthOrder(b)),
+        selectedMonth, monthLabel: month => host.getTeacherMonthLabel(month),
+        ariaLabel: 'Unit month navigation', showMonthStrip: true,
+        navigate: month => options.onNavigate({ ...drilldown, month })
+    });
     renderAssignments(container, monthGroups.get(selectedMonth));
 }

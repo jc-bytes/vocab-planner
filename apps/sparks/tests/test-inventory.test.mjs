@@ -42,7 +42,7 @@ test('default validation keeps established script checks, insight, and worker up
         'ui-student-class-selector-smoke', 'ui-student-loading-smoke', 'ui-student-school-context-smoke', 'ui-student-units-flow-smoke', 'ui-student-spark-library-smoke',
         'ui-teacher-class-workspace-smoke', 'ui-teacher-assignments-smoke',
         'ui-weekly-vocabulary-smoke', 'ui-teacher-data-management-smoke', 'ui-teacher-student-progress-smoke',
-        'ui-teacher-groups-smoke', 'ui-teacher-quiz-smoke', 'ui-teacher-sparks-smoke',
+        'ui-teacher-groups-smoke', 'ui-teacher-quiz-smoke', 'ui-teacher-sparks-smoke', 'ui-teacher-student-libraries-smoke',
         'ui-teacher-word-hunt-smoke', 'ui-teacher-pages-smoke', 'ui-activity-registry-smoke',
         'package-refactor-tests', 'galactic-breaker-tests', 'student-shell-regression-tests',
         'ui-smoke', 'ui-game-sandbox-smoke', 'ui-teacher-student-insight-smoke', 'ui-student-worker-lifecycle-smoke', 'ui-auth-layout-smoke'

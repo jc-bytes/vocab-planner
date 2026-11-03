@@ -174,7 +174,9 @@ test('retired quiz preview cannot return beside the current Quiz Maker', async (
 });
 
 test('the local Lucide registry covers icons present in the teacher shell', () => {
-    for (const iconName of ['ShieldPlus', 'ShieldUser', 'UsersRound']) {
+    const sidebar = teacherHtml.slice(teacherHtml.indexOf('id="teacher-tab-shell"'), teacherHtml.indexOf('</aside>'));
+    const sidebarIcons = [...sidebar.matchAll(/data-lucide="([^"]+)"/g)].map(([, name]) => name.replace(/(^|-)([a-z0-9])/g, (_, dash, letter) => letter.toUpperCase()));
+    for (const iconName of [...sidebarIcons, 'ShieldPlus', 'ShieldUser', 'UsersRound']) {
         assert.match(icons, new RegExp(`\\b${iconName}\\b`));
     }
 });

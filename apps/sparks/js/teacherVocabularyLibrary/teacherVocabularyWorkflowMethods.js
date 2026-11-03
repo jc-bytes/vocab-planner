@@ -15,7 +15,7 @@ getTeacherVocabularyViewDepth(drilldown = this.libraryDrilldown || {}) {
     },
 
 getDefaultTeacherVocabularyViewMode(depth = this.getTeacherVocabularyViewDepth()) {
-        return ['trimester', 'month'].includes(depth) ? 'rows' : 'cards';
+        return 'cards';
     },
 
 getTeacherVocabularyViewMode(drilldown = this.libraryDrilldown || {}) {

@@ -245,8 +245,7 @@ test('Teacher vocabulary views keep only data-driven color values inline', () =>
     const cardRenderer = vocabularyStorage.slice(cardStart, cardEnd);
     assert.doesNotMatch(cardRenderer, /style="(?:background|color|display|margin)/,
         'Vocabulary card renderer must use classes for fixed presentation');
-    assert.match(cardRenderer, /style="--subject-color:\$\{escapeHtml\(subject\.color\)\};"/,
-        'User-configured subject color remains a data-driven CSS custom property');
+    assert.match(cardRenderer, /createTeacherUnitCard/, 'Teacher units delegate to the shared student card renderer');
     assert.doesNotMatch(vocabularyWordEditor, /<span style=/,
         'Vocabulary image errors must use the feature-owned error class');
 

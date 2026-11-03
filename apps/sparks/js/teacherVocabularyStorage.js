@@ -1,6 +1,5 @@
-import { schoolContext } from './services/schoolContext.js';
 import { schoolSessionKey } from './services/schoolScope.js';
-import { createElement, escapeHtml, notifications } from './main.js';
+import { createElement, notifications } from './main.js';
 import { vocabularyRepository } from './services/vocabularyRepository.js';
 import {
     getVocabSubjectSlug,
@@ -81,70 +80,15 @@ class TeacherVocabularyStorageMethods {
     }
 
     createLibraryCard(container, vocab, type) {
-        const card = createElement('div', 'card teacher-vocab-card');
-        card.tabIndex = 0;
-        card.setAttribute('role', 'button');
-        card.setAttribute('aria-label', `Open ${vocab.name || vocab.id || 'vocabulary'}`);
-
-        const badgeStyles = {
-            remote: { className: 'teacher-vocab-source-badge--remote', text: 'Repo' },
-            local: { className: 'teacher-vocab-source-badge--local', text: 'Draft' },
-            cloud: { className: 'teacher-vocab-source-badge--cloud', text: 'Cloud' }
-        };
-
-        const badge = badgeStyles[type] || badgeStyles.remote;
-        const subject = this.getSubjectForVocab(vocab);
-
-        let deleteBtnHtml = '';
-        if (type === 'local' || type === 'cloud') {
-            const label = type === 'cloud' ? 'Delete Cloud' : 'Delete Draft';
-            deleteBtnHtml = `<button class="delete-vocab-btn" title="${label}" aria-label="${label}"><i data-lucide="trash-2"></i></button>`;
-        }
-
-        card.innerHTML = `
-            <div class="badge teacher-vocab-source-badge ${badge.className}">${badge.text}</div>
-            <div class="subject-badge" style="--subject-color:${escapeHtml(subject.color)};">${escapeHtml(subject.name)}</div>
-            <h3 class="card-title">${escapeHtml(vocab.name || 'Untitled')}</h3>
-            <small class="card-caption teacher-vocab-id">${escapeHtml(vocab.id)}</small>
-            ${this.formatVocabPlacementLabel(vocab) ? `<small class="card-caption teacher-vocab-placement">${escapeHtml(this.formatVocabPlacementLabel(vocab))}</small>` : ''}
-            ${type === 'cloud' && schoolContext.hasRole('teacher') ? '<button type="button" class="btn secondary-btn assign-vocab-btn">Assign</button>' : ''}
-            ${deleteBtnHtml}
-        `;
-
-        card.addEventListener('click', (e) => {
-            // Prevent click if deleting
-            if (e.target.closest('button')) return;
-            this.openTeacherVocabularyItem(vocab, type);
-        });
-        card.addEventListener('keydown', (event) => {
-            if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
-            event.preventDefault();
-            card.click();
-        });
-
-        if (type === 'local' || type === 'cloud') {
-            const deleteBtn = card.querySelector('.delete-vocab-btn');
-            if (deleteBtn) {
-                deleteBtn.addEventListener('click', async (e) => {
-                    e.stopPropagation();
-                    const label = type === 'cloud' ? 'cloud' : 'draft';
-                    if (confirm(`Delete ${label} vocabulary "${vocab.name}"? This cannot be undone.`)) {
-                        if (type === 'local') {
-                            this.removeLocalVocab(vocab.id);
-                            this.loadLibrary();
-                        } else {
-                            const deleted = await this.deleteCloudVocab(vocab.id);
-                            if (deleted) this.loadLibrary();
-                        }
-                    }
-                });
+        const mount = createElement('div', 'teacher-material-mount');
+        container.appendChild(mount);
+        const isCurrent = this.createTeacherVocabularyOperationGuard();
+        void import('./teacherUnitCard.js').then(({ createTeacherUnitCard }) => {
+            if (isCurrent() && mount.isConnected) {
+                const card = createTeacherUnitCard(this, vocab, type);
+                mount.replaceWith(card); this.refreshIcons(card);
             }
-        }
-        card.querySelector('.assign-vocab-btn')?.addEventListener('click', event => {
-            event.stopPropagation();
-            if (schoolContext.hasRole('teacher')) this.openAssignmentPublisher({ materialId: vocab.id, kind: 'vocabulary' });
         });
-        container.appendChild(card);
     }
 
     async deleteCloudVocab(id) {

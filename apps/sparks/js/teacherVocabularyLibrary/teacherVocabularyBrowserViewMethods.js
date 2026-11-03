@@ -44,6 +44,8 @@ function createLibraryBrowserOptions(owner, container) {
 export const teacherVocabularyBrowserViewMethods = {
     renderLibraryBrowser(container = $('#library-list')) {
         if (!container) return;
+        void import('../../css/teacher-student-library.css');
+        container.classList.add('teacher-student-library');
         this.renderTeacherVocabularyViewControls();
         container.classList.remove('vocab-grid');
         container.classList.add('teacher-library-browser');

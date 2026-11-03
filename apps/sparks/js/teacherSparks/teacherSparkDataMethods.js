@@ -86,7 +86,7 @@ async showSparksView() {
             const sparks = await this.getWeeklySparks({ forceRefresh });
             if (generation !== this.weeklySparkLoadGeneration) return;
             this.weeklySparkItems = sparks;
-            this.renderSparkLibrary();
+            await this.renderSparkLibrary();
         } catch (error) {
             if (generation !== this.weeklySparkLoadGeneration) return;
             console.error('Failed to load Sparks:', error);
