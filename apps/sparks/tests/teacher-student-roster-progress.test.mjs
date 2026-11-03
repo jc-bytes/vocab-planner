@@ -9,9 +9,13 @@ test('unstarted assigned activities count as unfinished and overdue',()=>{
  const p=buildStudentRosterProgress(student({}),context);
  assert.equal(p.required,2);assert.equal(p.completed,0);assert.equal(p.pending,2);assert.equal(p.overdue,2);assert.equal(p.accuracy,null);assert.equal(p.lastActive,0);
 });
-test('only verified required mastery counts; unrelated progress does not fill assigned work',()=>{
- const p=buildStudentRosterProgress(student({'assignment:a':{scores:{flashcards:{score:100,verified:true},matching:{score:100,verified:false}}},other:{scores:{matching:{isComplete:true,verified:true}}}}),context);
+test('only verified required completion counts; unrelated progress does not fill assigned work',()=>{
+ const p=buildStudentRosterProgress(student({'assignment:a':{scores:{flashcards:{score:100,verified:true,isComplete:true},matching:{score:100,verified:false,isComplete:true}}},other:{scores:{matching:{isComplete:true,verified:true}}}}),context);
  assert.equal(p.completed,1);assert.equal(p.pending,1);assert.equal(p.overdue,1);
+});
+test('a verified high score without completion does not fill assigned requirements',()=>{
+ const p=buildStudentRosterProgress(student({'assignment:a':{scores:{flashcards:{score:100,verified:true},matching:{score:150,verified:true,isComplete:false}}}}),context);
+ assert.equal(p.completed,0);assert.equal(p.pending,2);assert.equal(p.overdue,2);
 });
 test('future, withdrawn, archived and other-year assignments do not create missing work',()=>{
  const classes=[{id:'class',school_year:2026},{id:'archive',school_year:2026,archived:true},{id:'old',school_year:2025}];
@@ -28,6 +32,23 @@ test('enrollment, optional review and retired sets protect the denominator',()=>
 test('unknown requirements stay unknown rather than becoming no required work',()=>{
  const p=buildStudentRosterProgress(student({}),{...context,assignments:[{...assignment,content:{}}]});
  assert.equal(p.required,null);assert.equal(p.pending,null);
+});
+test('malformed requirements are unavailable and retired requirements are ignored',()=>{
+ for (const requiredActivities of [['quiz',null],[''],[42]]) {
+  const p=buildStudentRosterProgress(student({}),{...context,assignments:[{...assignment,content:{activitySettings:{requiredActivities}}}]});
+  assert.equal(p.required,null);assert.equal(p.completed,null);assert.equal(p.overdue,null);
+ }
+ const retired={...assignment,content:{activitySettings:{retiredWeeklySet:true}}};
+ const p=buildStudentRosterProgress(student({}),{...context,assignments:[retired,assignment]});
+ assert.equal(p.required,2);assert.equal(p.pending,2);
+});
+test('duplicate required activities count once and explicit completion works without a score',()=>{
+ const duplicate={...assignment,content:{activitySettings:{requiredActivities:['matching','matching']}}};
+ for (const flag of ['isComplete','is_complete','complete']) {
+  const s=student({'assignment:a':{scores:{matching:{verified:true,[flag]:true}}}});
+  const p=buildStudentRosterProgress(s,{...context,assignments:[duplicate]});
+  assert.equal(p.required,1);assert.equal(p.completed,1);assert.equal(p.pending,0);
+ }
 });
 test('accuracy uses latest attempts; account updates do not count as learning',()=>{
  const s=student({'assignment:a':{scores:{flashcards:{score:100,bestAccuracy:100,lastPlayed:'2026-10-02',latestAttempt:{score:50,accuracy:50}},matching:{lastPlayed:'2026-10-03',latestAttempt:{score:70,accuracy:70}}}}});
