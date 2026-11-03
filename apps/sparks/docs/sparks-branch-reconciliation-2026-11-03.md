@@ -32,3 +32,14 @@ The class-wide board, single-vocabulary completion report, scoped roster-summary
 ## Validation and scope
 
 Run the portable tests, catalog validation, source browser regression suite and official production web build. Results and any limitations are recorded in the local reconciliation receipt. No push, deployment, hosted data write or private configuration change is part of this work. Preserved branches and prior review evidence remain intact.
+
+## Local results
+
+- All 1,592 portable tests passed. The 23 focused completion/roster cases also passed; five preserved cases failed against the original model before the port.
+- Catalog validation passed for 224 units.
+- 56 of the 58 source regression commands passed. Preview layout initially timed out, then passed alone across all 13 widths with working PDF export and Back controls.
+- Password/session isolation and section recovery remain unverified. Their candidate runs timed out; running them serially on unchanged main `9933df9a6a0f2d1bab5013cc96a78c20485b6d83` also failed during fixture setup with local Auth request timeout and PostgreSQL statement timeout `57014`. This is not a clean full-suite or release acceptance result.
+- The official web build completed with the repository's `ALLOW_MISSING_SUPABASE_CONFIG=1` test-build option. Artifact identity verification and the four-version service-worker lifecycle check passed. Production service configuration, hosted behavior and physical devices were not validated.
+- No new board/report migration was applied. The larger completion-board branch remains preserved and unmerged.
+
+Logs, source patches, build identity and screenshots are retained in the local `sparks-reconciliation-2026-11-03` review receipt.
