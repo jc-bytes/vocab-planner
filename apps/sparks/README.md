@@ -45,6 +45,8 @@ npm install
 
 Browser checks own fresh Vite processes on dedicated test ports, leaving the development servers on 8000/8001 available. Existing `UI_*_PORT` overrides and explicit `UI_*_BASE_URL` reuse remain supported. An occupied test port fails clearly; checks never stop or silently reuse another listener. Run authenticated checks serially because they share dedicated local audit fixtures.
 
+Authenticated fixture setup checks Docker, local Auth and a read-only database request before writing records. An unavailable runtime now fails with a local-service diagnostic instead of appearing as a later sign-in or section-render timeout. A VM reported as running can still be unresponsive. Check `docker info` and local Supabase health before retrying; recover the existing VM without deleting its disks or volumes.
+
 Built checks verify that `dist-desktop` matches the current application inputs, public build configuration and emitted files. After changing application code or build inputs, run `npm run desktop:build:web` before requesting build reuse. The official build writes `.vite/artifact-identity.json`; a direct `vite build` does not complete the asset/worker/validation pipeline or create that identity. See [build-artifact-freshness.md](docs/build-artifact-freshness.md) for the precise scope.
 
 Run the complete source regression suite:

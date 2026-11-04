@@ -2,6 +2,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import process from 'node:process';
 import { createClient } from '@supabase/supabase-js';
 import { createClassroomRepository } from '../../js/services/classroomRepository.js';
+import { assertLocalAuditReady } from './local-audit-readiness.mjs';
 
 // Trusted local fixture operator; never a hosted database connection.
 export function runLocalAuditSql(query) {
@@ -25,6 +26,7 @@ function execFileText(command, args, options = {}) {
         execFile(command, args, {
             cwd: options.cwd || process.cwd(),
             env: options.env || process.env,
+            timeout: options.timeoutMs ?? 20000,
             maxBuffer: options.maxBuffer || 1024 * 1024
         }, (error, stdout, stderr) => {
             if (error) {
@@ -82,9 +84,14 @@ export function getBrowserSupabaseConfig(status) {
     };
 }
 
-export async function readLocalSupabaseStatus({ startIfStopped = true } = {}) {
+export async function readLocalSupabaseStatus({ startIfStopped = true, readinessTimeoutMs = 5000 } = {}) {
     if (process.env.SPARKS_TEST_SUPABASE_WORKDIR && !process.env.SPARKS_TEST_DB_CONTAINER) {
         throw new Error('A rehearsal workdir requires SPARKS_TEST_DB_CONTAINER before creating any fixtures.');
+    }
+    try {
+        await execFileText('docker', ['info', '--format', '{{.ServerVersion}}'], { timeoutMs: readinessTimeoutMs });
+    } catch {
+        throw new Error('Docker is not responding. Recover the local VM before running Supabase audit fixtures.');
     }
     let output = '';
     try {
@@ -102,6 +109,7 @@ export async function readLocalSupabaseStatus({ startIfStopped = true } = {}) {
     assertLocalUrl('DB_URL', status.DB_URL);
     if (!status.SERVICE_ROLE_KEY) throw new Error('Supabase status is missing SERVICE_ROLE_KEY.');
     getBrowserSupabaseConfig(status);
+    await assertLocalAuditReady(status, readinessTimeoutMs);
     return status;
 }
 
