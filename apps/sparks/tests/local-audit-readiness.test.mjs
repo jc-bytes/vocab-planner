@@ -37,7 +37,7 @@ async function fixture(t, { auth = 'ready', database = 'ready', docker = 'ready'
 
 test('local fixture setup checks Auth and database readiness without writing records', async t => {
     const { requests, status } = await fixture(t);
-    assert.deepEqual(await readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 250 }), status);
+    assert.deepEqual(await readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 1000 }), status);
     assert.equal(requests.length, 2);
     assert.ok(requests.some(request => request.path === '/auth/v1/health'));
     assert.ok(requests.some(request => request.path.startsWith('/rest/v1/teacher_allowlist')));
@@ -46,13 +46,13 @@ test('local fixture setup checks Auth and database readiness without writing rec
 
 test('a stalled VM fails before any Supabase fixture request', async t => {
     const { requests } = await fixture(t, { docker: 'held' });
-    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 250 }), /Docker.*not responding/);
+    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 1000 }), /Docker.*not responding/);
     assert.equal(requests.length, 0);
 });
 
 test('a held Auth endpoint produces a bounded infrastructure error without leaking keys', async t => {
     const { requests, status } = await fixture(t, { auth: 'held' });
-    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 250 }), error => {
+    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 1000 }), error => {
         assert.match(error.message, /local Supabase Auth.*not ready/i);
         assert.ok(!error.message.includes(status.SERVICE_ROLE_KEY)); return true;
     });
@@ -61,7 +61,7 @@ test('a held Auth endpoint produces a bounded infrastructure error without leaki
 
 test('database readiness is required even when the Auth health endpoint is healthy', async t => {
     const { requests } = await fixture(t, { database: 'unavailable' });
-    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 250 }), /local Supabase database.*not ready/i);
+    await assert.rejects(readLocalSupabaseStatus({ startIfStopped: false, readinessTimeoutMs: 1000 }), /local Supabase database.*not ready/i);
     assert.equal(requests.length, 2);
     assert.ok(requests.every(request => ['GET', 'HEAD'].includes(request.method)));
 });

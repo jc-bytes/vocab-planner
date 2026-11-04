@@ -21,6 +21,26 @@ globalThis.window = {
 const { parseHashLocation, writeHashLocation } = await import('../js/services/hashRouting.js');
 const { installTeacherRoutingMethods } = await import('../js/teacherRouting.js');
 
+test('completion board filters and both page positions survive a teacher route round trip', () => {
+    class TeacherManager {}
+    installTeacherRoutingMethods(TeacherManager);
+    const teacher = new TeacherManager();
+    const route = { view: 'classes', classId: 'class-a', tab: 'completion', boardKind: 'spark', boardSearch: '100% & Safety',
+        boardFrom: '2026-10-01T05:00:00.000Z', boardTo: '2026-11-01T05:00:00.000Z', studentOffset: 25, assignmentOffset: 5 };
+    const restored = teacher.parseRoute(teacher.buildRoute(route));
+    for (const key of Object.keys(route)) assert.deepEqual(restored[key], route[key], key);
+});
+
+test('student assignment links keep school, year and the exact completion board return route', () => {
+    class TeacherManager {}
+    installTeacherRoutingMethods(TeacherManager);
+    const teacher = new TeacherManager();
+    const route = { view: 'student-profile', studentId: 'student-a', tab: 'assigned', classId: 'class-a', assignmentId: 'assignment-a',
+        schoolId: 'school-a', schoolYear: 2026, returnRoute: '#/teacher/classes?class=class-a&tab=completion&boardSearch=Safety&studentOffset=25' };
+    const restored = teacher.parseRoute(teacher.buildRoute(route));
+    assert.deepEqual(restored, route);
+});
+
 test('shared hash parsing safely decodes path parts and exposes query parameters', () => {
     const location = parseHashLocation('#/unit/week%201/activity/illustration?word=3');
 

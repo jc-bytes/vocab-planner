@@ -11,10 +11,12 @@ const formatDate = value => value ? new Date(value).toLocaleString() : 'No deadl
 const metric = value => value === null || value === undefined ? 'Unavailable' : `${Math.round(Number(value))}%`;
 const pretty = value => text(JSON.stringify(value, null, 2));
 
-export async function loadStudentInsight(manager, studentId, schoolYear = manager.teacherClassOptions?.find(c => c.id === manager.getSelectedTeacherClassId?.())?.school_year || manager.studentInsightYear || new Date().getFullYear()) {
+export async function loadStudentInsight(manager, studentId, schoolYear = manager.studentProfileNavigation?.schoolYear || manager.teacherClassOptions?.find(c => c.id === manager.getSelectedTeacherClassId?.())?.school_year || manager.studentInsightYear || new Date().getFullYear()) {
     const host = document.querySelector('#student-profile-assigned-work');
     if (!host) return;
     const classId = manager.getSelectedTeacherClassId?.();
+    const assignmentId = manager.studentProfileNavigation?.assignmentId;
+    const navigation = manager.captureTeacherNavigation?.();
     const session = manager.studentProgressSessionGeneration || 0;
     const request = (manager.studentInsightRequest || 0) + 1;
     manager.studentInsightRequest = request;
@@ -22,7 +24,9 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
     manager.studentDashboardCharts = null;
     const current = () => manager.activeStudentId === studentId && manager.studentInsightRequest === request
         && (manager.studentProgressSessionGeneration || 0) === session
-        && manager.getSelectedTeacherClassId?.() === classId;
+        && manager.getSelectedTeacherClassId?.() === classId
+        && manager.studentProfileNavigation?.assignmentId === assignmentId
+        && (!navigation || manager.isTeacherNavigationCurrent(navigation));
     await import('../css/teacher-student-feedback.css');
     await import('../css/teacher-student-dashboard.css');
     if (!current()) return;
@@ -35,7 +39,8 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
     try {
         const result = await repository.studentInsight(studentId, year);
         if (!current()) return;
-        const data = classId ? { ...result, assignments: (result.assignments || []).filter(a => a.classId === classId) } : result;
+        const data = { ...result, assignments: (result.assignments || []).filter(a => (!classId || a.classId === classId) && (!assignmentId || a.id === assignmentId)) };
+        if (assignmentId && !data.assignments.length) throw new Error('This assignment is unavailable in the selected class.');
         let model = buildStudentInsight(data);
         function renderSummary() {
             if (!overview) return;

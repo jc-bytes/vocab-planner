@@ -1,0 +1,26 @@
+.teacher-completion-board { min-width: 0; }
+.classrooms .teacher-completion-back { width: fit-content; max-width: 100%; }
+.teacher-completion-filters { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 2fr) auto; gap: .75rem; align-items: end; margin-block: 1rem; }
+.classrooms .teacher-completion-filters label { display: flex; flex-direction: column; gap: .375rem; min-width: 0; width: auto; margin: 0; }
+.classrooms .teacher-completion-filters input, .classrooms .teacher-completion-filters select { width: 100%; max-width: 100%; box-sizing: border-box; margin: 0; }
+.classrooms .teacher-completion-filters > button { grid-column: 3; grid-row: 1; width: auto; margin: 0; }
+.teacher-completion-period { grid-column: 1 / -1; }
+.teacher-completion-period summary { cursor: pointer; padding-block: .5rem; }
+.teacher-completion-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .5rem; }
+.teacher-completion-pages { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-block: 1rem; }
+.teacher-completion-page-group { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.teacher-completion-page-group p { margin: 0; flex-basis: 100%; }
+.classrooms .teacher-completion-page-group button { width: auto; margin: 0; min-height: 44px; }
+.teacher-completion-scroll { max-width: 100%; overflow: auto; border-block: 1px solid var(--color-border); }
+.teacher-completion-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.teacher-completion-table caption { text-align: left; padding-block: .75rem; font-weight: 600; }
+.teacher-completion-table th, .teacher-completion-table td { padding: .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border); }
+.teacher-completion-table thead th { min-width: 11rem; max-width: 15rem; overflow-wrap: anywhere; }
+.teacher-completion-table tbody th { min-width: 10rem; max-width: 14rem; overflow-wrap: anywhere; }
+.teacher-completion-table small { display: block; margin-top: .375rem; color: var(--color-text-secondary); font-weight: 400; }
+.teacher-completion-table button { white-space: normal; text-align: left; }
+@media (max-width: 600px) {
+    .teacher-completion-table th, .teacher-completion-table td { padding: .5rem; }
+    .teacher-completion-filters, .teacher-completion-dates { grid-template-columns: minmax(0, 1fr); }
+    .classrooms .teacher-completion-filters > button { grid-column: auto; grid-row: auto; }
+}

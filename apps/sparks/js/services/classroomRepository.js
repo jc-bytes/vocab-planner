@@ -14,7 +14,8 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
     }
     async function rpc(name, args = {}, options = {}) {
         const query = (await getClient()).rpc(name, args);
-        const readOnly = /^(list_|my_|get_|read_|class_roster_|assignment_results_|assignment_student_feedback_|teacher_student_)/.test(name);
+        const readOnly = name === 'teacher_class_completion_board_v1'
+            || /^(list_|my_|get_|read_|class_roster_|assignment_results_|assignment_student_feedback_|teacher_student_)/.test(name);
         return result(readOnly ? readSectionQuery(query, options) : query, readOnly ? null : options.signal);
     }
     function studentWrite(name, args, options = {}) {
@@ -28,6 +29,11 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         }, { signal: options.signal, timeoutMs: options.timeoutMs || 30000, label: 'Saving student work' });
     }
     return Object.freeze({
+        async classCompletionBoard(filters, options = {}) {
+            const schoolId = getSchoolId();
+            const { classCompletionBoard } = await import('./teacherClassCompletionBoardReads.js');
+            return classCompletionBoard(rpc, getSchoolId, schoolId, filters, options);
+        },
         assignmentFeedback: (assignmentId, options) => rpc('assignment_student_feedback_v1', {
             p_school_id: getSchoolId(), p_assignment_id: assignmentId
         }, options),

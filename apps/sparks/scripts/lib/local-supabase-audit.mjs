@@ -91,7 +91,7 @@ export async function readLocalSupabaseStatus({ startIfStopped = true, readiness
     try {
         await execFileText('docker', ['info', '--format', '{{.ServerVersion}}'], { timeoutMs: readinessTimeoutMs });
     } catch {
-        throw new Error('Docker is not responding. Recover the local VM before running Supabase audit fixtures.');
+        throw new Error('Docker is not responding. Use npm run test:vm-free for local UI work, or start the local services before authenticated checks.');
     }
     let output = '';
     try {

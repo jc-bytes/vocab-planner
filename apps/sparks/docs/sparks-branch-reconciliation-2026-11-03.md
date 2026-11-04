@@ -43,3 +43,7 @@ Run the portable tests, catalog validation, source browser regression suite and 
 - No new board/report migration was applied. The larger completion-board branch remains preserved and unmerged.
 
 Logs, source patches, build identity and screenshots are retained in the local `sparks-reconciliation-2026-11-03` review receipt.
+
+## Completion board follow-up
+
+The later [completion-board implementation](class-completion-board.md) delivers the class matrix and student drill-down against current main. Its initial database rehearsal and the two previously failing Auth checks passed after recovering the dead local VM. Subsequent development follows the user's request to keep the VM stopped and provides an explicit `test:vm-free` workflow. The earlier deferrals above describe the previous checkpoint; unrelated preserved experiments and release verification remain separate.
