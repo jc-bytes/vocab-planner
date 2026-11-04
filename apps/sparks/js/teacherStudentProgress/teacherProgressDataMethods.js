@@ -230,6 +230,7 @@ async getStudentRosterData({ forceRefresh = false, signal, isCurrent = () => tru
         this.filteredStudentData = [];
         this.selectedStudents.clear();
         this.activeStudentId = null;
+        this.studentProfileNavigation = null;
         this.activeStudentProfile = null;
         this.activeStudentProfileModel = null;
         this.activeStudentProfileTab = 'overview';

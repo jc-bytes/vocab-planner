@@ -1,6 +1,7 @@
 import { $, $$, createElement, escapeHtml, notifications } from './main.js';
 import { supabaseService } from './supabaseService.js';
 import { buildStudentProfileModel } from './teacherStudentProfileModel.js';
+import { studentProfileContext, studentProfileRoute, safeStudentReturnRoute } from './teacherStudentNavigation.js';
 
 class TeacherStudentProgressRenderMethods {
     renderProgressTable() {
@@ -178,7 +179,8 @@ class TeacherStudentProgressRenderMethods {
         void this.applyRoute(route);
     }
 
-    async showStudentProfileById(studentId, { tab = 'overview' } = {}) {
+    async showStudentProfileById(studentId, context = {}) {
+        const { tab = 'overview' } = context;
         if (!this.ensureAuthenticated(false) || !studentId) return false;
         const classId = this.getSelectedTeacherClassId?.();
         const navigation = this.captureTeacherNavigation?.();
@@ -192,12 +194,19 @@ class TeacherStudentProgressRenderMethods {
         const insightSummary = $('#student-insight-summary');
         if (insightSummary) insightSummary.textContent = 'Loading assigned-work insight...';
         this.activeStudentId = studentId;
+        this.studentProfileNavigation = null;
         this.switchView('teacher-student-profile-view', { updateRoute: false });
         $('#student-profile-loading')?.classList.remove('hidden');
         $('#student-profile-content')?.classList.add('hidden');
         $('#student-profile-error')?.classList.add('hidden');
 
         try {
+            this.studentProfileNavigation = studentProfileContext(this, { ...context, classId });
+            const back = $('#student-profile-back-btn');
+            if (back) {
+                const destination = safeStudentReturnRoute(this.studentProfileNavigation.returnRoute, hash => this.parseRoute(hash));
+                back.textContent = destination?.tab === 'completion' ? 'Back to completion board' : 'Back to Students';
+            }
             if (classId) {
                 const repository = this.classroomRepository || (await import('./services/classroomRepository.js')).classroomRepository;
                 const roster = await repository.getRoster(classId);
@@ -237,7 +246,7 @@ class TeacherStudentProgressRenderMethods {
             this.renderStudentProfile(student, { tab });
             const { loadStudentInsight } = await import('./teacherStudentInsightView.js');
             if (request !== this.studentProfileRequest || generation !== (this.studentProgressSessionGeneration || 0) || this.activeStudentId !== studentId || (navigation && !this.isTeacherNavigationCurrent(navigation))) return false;
-            await loadStudentInsight(this, studentId);
+            await loadStudentInsight(this, studentId, context.schoolYear);
             return true;
         } catch (error) {
             if (request !== this.studentProfileRequest || generation !== (this.studentProgressSessionGeneration || 0)
@@ -422,7 +431,7 @@ class TeacherStudentProgressRenderMethods {
             $(`#student-profile-${name}-panel`)?.classList.toggle('hidden', name !== activeTab);
         });
         if (updateRoute && this.activeStudentId) {
-            this.setRoute({ view: 'student-profile', studentId: this.activeStudentId, tab: activeTab, classId: this.getSelectedTeacherClassId?.() });
+            this.setRoute({ ...studentProfileRoute(this, activeTab), classId: this.getSelectedTeacherClassId?.() });
         }
     }
 
@@ -446,7 +455,7 @@ class TeacherStudentProgressRenderMethods {
         const button = direction < 0 ? $('#student-profile-previous-btn') : $('#student-profile-next-btn');
         if (!button?.dataset.studentId) return;
         const route = {
-            view: 'student-profile',
+            ...studentProfileRoute(this),
             studentId: button.dataset.studentId,
             tab: this.activeStudentProfileTab || 'overview'
         };

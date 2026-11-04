@@ -55,7 +55,8 @@ export function installTeacherStudentProgressMethods(TeacherManager) {
     const readers = {
         allStudentData: ['getRoster', 'roster'], filteredStudentData: ['getFilteredRoster', 'filtered'],
         selectedStudents: ['getSelectedStudents', 'selected'], activeStudentId: ['getActiveStudentId', null],
-        activeStudentProfileTab: ['getActiveStudentProfileTab', null]
+        activeStudentProfileTab: ['getActiveStudentProfileTab', null],
+        studentProfileNavigation: ['getStudentProfileNavigation', null]
     };
     for (const [name, [read, fallback]] of Object.entries(readers)) {
         Object.defineProperty(TeacherManager.prototype, name, { configurable: true,

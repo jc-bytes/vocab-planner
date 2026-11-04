@@ -332,6 +332,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
             control.setAttribute('aria-label', label); viewButtons.set(value, control); viewBar.append(control);
         }
         const viewHelp = element('p', undefined, 'teacher-library-scope');
+        toolbar.append(button('Completion board', () => navigate({ classId: active.id, tab: 'completion' })));
         if (!active.archived && active.canTeach === true && onPublish) toolbar.append(button('Assign material', () => onPublish({ classId: active.id }), true));
         const scroll = element('div', undefined, 'class-directory-scroll'); scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Work table');
         const table = element('table'); table.setAttribute('aria-label', 'Class work');
@@ -399,7 +400,8 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         for (const control of [trimester, states, types, sort]) control.addEventListener('change', () => { offset = 0; render(); });
         block.append(viewBar, viewHelp, toolbar, advanced, scroll, footer); root.append(block); render();
     }
-    async function show({ classId = null, tab = 'work', workView, resetWork = false, refresh = false } = {}) {
+    async function show(context = {}) {
+        const { classId = null, tab = 'work', workView, resetWork = false, refresh = false } = context;
         if (destroyed) return;
         clearHeader();
         closeDialog?.(); closeDialog = null;
@@ -408,7 +410,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         if (stateOwner !== owner) { workStates.clear(); studentStates.clear(); directoryState = {}; stateOwner = owner; }
         if (resetWork) workStates.delete(classId);
         const changedClass = route.classId !== classId;
-        route = { classId, tab: tab === 'students' ? 'students' : 'work' };
+        route = { ...context, classId, tab: ['students', 'completion'].includes(tab) ? tab : 'work' };
         root.classList.add('classrooms');
         root.classList.toggle('class-detail', Boolean(classId));
         root.replaceChildren(element('h2', classId ? (route.tab === 'students' ? 'Students' : 'Classwork') : 'My classes', classId ? 'classrooms-page-title' : 'teacher-class-home-title'), status);
@@ -438,12 +440,21 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
                 placeholder.remove();
                 placeholder = createClassWorkspaceLoading({ classId, tab: route.tab });
                 root.append(placeholder);
-                if (route.tab === 'work') await renderWork(active, id, owner, signal, workView);
+                if (route.tab === 'completion') {
+                    const back = button('Back to classwork', () => navigate({ classId: active.id, tab: 'work' }));
+                    back.classList.add('teacher-completion-back'); root.append(back);
+                    const { showClassCompletionBoard } = await import('./teacherClassCompletionBoard.js');
+                    if (!current(id, owner)) return;
+                    await showClassCompletionBoard({ root, repository, classId: active.id, schoolYear: active.school_year,
+                        context: route, signal, isCurrent: () => current(id, owner),
+                        onNavigate: next => navigate({ ...route, ...next }),
+                        onStudentProgress: (studentId, details) => onStudent?.({ ...details, studentId, tab: 'assigned' }) });
+                } else if (route.tab === 'work') await renderWork(active, id, owner, signal, workView);
                 else await renderStudents(active, id, owner, signal);
                 if (!current(id, owner)) return;
                 const panel = root.lastElementChild;
                 panel.setAttribute('role', 'region');
-                panel.setAttribute('aria-label', route.tab === 'students' ? 'Class students' : 'Class work');
+                panel.setAttribute('aria-label', route.tab === 'completion' ? 'Completion board' : route.tab === 'students' ? 'Class students' : 'Class work');
             }
             if (current(id, owner)) status.textContent = '';
         } catch (error) {

@@ -206,7 +206,9 @@ class TeacherShellMethods {
                         ? 'subjects'
                         : undefined;
                 this.setRoute(
-                    { view: primaryPage.id, classId: options.classId, assignmentId: options.assignmentId, listTab: options.listTab, returnTo: options.returnTo, tab: options.tab || defaultTab },
+                    // The route builder owns the URL field allowlist. Preserve
+                    // report context here rather than dropping filters/pages.
+                    { view: primaryPage.id, ...options, tab: options.tab || defaultTab },
                     { replace: options.replaceRoute === true }
                 );
             }
