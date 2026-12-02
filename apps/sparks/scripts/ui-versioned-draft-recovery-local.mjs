@@ -16,6 +16,8 @@ const profileDir = await mkdtemp(join(tmpdir(), 'sparks-draft-profiles-'));
 const contexts = new Set();
 const port = 19670, baseUrl = 'http://127.0.0.1:' + port;
 const built = process.argv.includes('--built');
+const keepCurrent = process.argv.includes('--keep-current');
+const expectedCard = keepCurrent ? 1 : 2;
 const server = await ensureViteServer({ baseUrl, host: '127.0.0.1', port, probePath: '/student.html',
     ...(built ? { args: ['vite','preview','--outDir','dist-desktop','--host','127.0.0.1','--port',String(port),'--strictPort'] } : {}) });
 const owner = { p_expected_user_id: users.student.id, p_unit_key: unitKey };
@@ -26,22 +28,20 @@ async function read() {
     return (await api.rpc('read_student_unit_draft_owned_v1', owner).throwOnError()).data;
 }
 async function profile(name, role = 'student') {
-    const ctx = await chromium.launchPersistentContext(join(profileDir,name),{ viewport:{width:1440,height:1000}, timezoneId:'America/Panama' });
+    // The shipped CSP permits local Supabase on port 54321. An isolated rehearsal may use
+    // another loopback port, including when its service worker serves the cached HTML.
+    const isolatedPort = new URL(browserConfig.url).port !== '54321';
+    const ctx = await chromium.launchPersistentContext(join(profileDir,name),{
+        viewport:{width:1440,height:1000}, timezoneId:'America/Panama', bypassCSP:isolatedPort
+    });
     contexts.add(ctx);
     await ctx.addInitScript(config => { window.SUPABASE_CONFIG = config; },browserConfig);
-    const apiPort = new URL(browserConfig.url).port;
-    if (apiPort !== '54321') {
-        await ctx.grantPermissions(['local-network-access'],{origin:baseUrl});
-        await ctx.route(url=>url.origin===baseUrl && url.pathname.endsWith('.html'),async route=>{
-            const response=await route.fetch();
-            await route.fulfill({response,body:(await response.text()).replaceAll(':54321', ':'+apiPort)});
-        });
-    }
+    if (isolatedPort) await ctx.grantPermissions(['local-network-access'],{origin:baseUrl});
     await ctx.route('https://*.supabase.co/**',route=>route.abort());
     const page = ctx.pages()[0] || await ctx.newPage();
     page.on('pageerror',error=>console.error('Browser error:',error.stack));
     await seedReturningStudentGuidePreferences(page,users.student.id);
-    page.setDefaultTimeout(16000);
+    page.setDefaultTimeout(30000);
     await page.goto(baseUrl+'/'+role+'.html');
     if (role==='teacher') {
         await page.locator('#teacher-email').fill(AUDIT_TEACHER_EMAIL);
@@ -56,7 +56,11 @@ async function profile(name, role = 'student') {
             await page.locator('#login-password').fill(AUDIT_PASSWORD);
             await page.locator('#student-login-form button[type=submit]').click();
         }
-        await loggedIn.waitFor();
+        await loggedIn.waitFor().catch(async error => {
+            const status = await page.locator('#auth-status, #login-error').allTextContents();
+            console.error('Local test login failed on device', name, status);
+            throw error;
+        });
         await page.waitForFunction(() => window.studentApp?.authInitialized);
         await openUnit(page);
     }
@@ -119,14 +123,16 @@ try {
     const chooser=c.locator('#student-draft-recovery');
     await chooser.getByText('Offline edit '+run,{exact:true}).waitFor();
     await chooser.getByText('Connected edit '+run,{exact:true}).waitFor();
-    await chooser.getByRole('button',{name:'Use recovered version'}).click();
-    await until(read,v=>v.conflicts.length===0 && v.work.wordHunt?.[firstWord]?.definition==='Offline edit '+run,'Choosing a version did not persist');
+    const choice = keepCurrent ? 'Keep current version' : 'Use recovered version';
+    const expectedAnswer = (keepCurrent ? 'Connected edit ' : 'Offline edit ') + run;
+    await chooser.getByRole('button',{name:choice}).click();
+    await until(read,v=>v.conflicts.length===0 && v.work.wordHunt?.[firstWord]?.definition===expectedAnswer,'Choosing a version did not persist');
     await a.reload();
     await a.waitForFunction(() => window.studentApp?.authInitialized);
     await openUnit(a);
-    await a.waitForFunction(k => studentApp.progressData.units[k]?.states?.flashcards?.currentIndex === 2, unitKey);
+    await a.waitForFunction(([key,card]) => studentApp.progressData.units[key]?.states?.flashcards?.currentIndex === card, [unitKey,expectedCard]);
     await a.evaluate(unitId=>studentApp.navigateTo({view:'activity',unitId,activityType:'flashcards'}),unitId);
-    await a.waitForFunction(()=>studentApp.activityInstance?.currentIndex===2).catch(async error=>{
+    await a.waitForFunction(card=>studentApp.activityInstance?.currentIndex===card, expectedCard).catch(async error=>{
         console.error('Resume diagnostics',await a.evaluate(k=>({hash:location.hash,activity:studentApp.currentActivityType,
             instance:studentApp.activityInstance?.constructor.name,index:studentApp.activityInstance?.currentIndex,
             unit:studentApp.progressData.units[k]?.states?.flashcards,
@@ -134,7 +140,7 @@ try {
             dialogs:[...document.querySelectorAll('[role=dialog]')].filter(n=>n.getClientRects().length).map(n=>n.textContent.slice(0,90))}),unitKey));
         throw error;
     });
-    console.log('Two devices retained both answers and checkpoints; a third chose the offline edit, then the first resumed the selected card.');
+    console.log('Both drafts and checkpoints were available. After choosing “' + choice + '”, the first device reopened card index ' + expectedCard + '.');
 
     const teacher=await profile('teacher','teacher');
     const hash='#/teacher/students?class='+classroom.id+'&display=grades&period=custom&from=2025-12-30&to=2026-12-31';

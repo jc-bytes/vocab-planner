@@ -130,6 +130,14 @@ This project did not have physical backups or point-in-time recovery available
 at the August 2026 cutover. Enable a supported backup tier before the next
 destructive schema retirement, and perform a restore drill at least quarterly.
 
+## Assignment drafts and activity confirmations
+
+An assignment draft has one revision for its answers and activity positions. Each device saves against the revision it read. When two edits disagree, Sparks keeps the second copy until the student chooses. If another edit arrives during that choice, the student sees the updated versions before choosing again. Resolving a conflict frees the extra answer contents and keeps a small key so a retry cannot bring them back. Final attempts, grades and rewards keep their existing records.
+
+Activity saves keep their original reply for seven days. A job runs every ten minutes and converts up to 2,000 older replies at a time into duplicate checks. Through day 90, retrying the same request returns current progress without repeating the result or reward. The private wallet channel sends the current row when coins, wallet totals or XP change.
+
+Run `npm run test:draft-recovery:local` against local Supabase to exercise an offline edit, recovery on a third browser, reopening the chosen activity position and teacher grade publication. Pass `-- --keep-current` to test choosing the connected device’s draft. Pass `-- --built` to exercise a verified local build.
+
 ## Operational review cadence
 
 - Per release: repository contracts, Supabase acceptance tests, RLS tests,
