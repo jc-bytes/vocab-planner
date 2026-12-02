@@ -67,7 +67,11 @@ test('actual legacy mutation definitions reject learning attempts before touchin
  const {rows}=await db.query(`select p.proname,pg_get_functiondef(p.oid) definition from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  where n.nspname='private' and p.proname in ('submit_student_activity_progress_v2','submit_student_activity_progress_v3','submit_student_activity_progress_v3_strict_legacy','report_student_activity_time_v1')`);
  assert.equal(rows.length,4);
- for(const row of rows) assert.match(row.definition,/perform private.assert_legacy_activity_attempt_v1\(p_attempt_id::text\)/);
+ for(const row of rows) {
+  const args=row.proname==='report_student_activity_time_v1' ? 'p_attempt_id::text' : 'p_attempt_id::text,p_event_id';
+  assert.ok(row.definition.includes('begin\n    perform private.assert_legacy_activity_attempt_v1('+args+');'),row.proname);
+ }
+ await assert.rejects(db.query('select private.assert_legacy_activity_attempt_v1($1,$2)',[attemptId,'old-activity-confirmation']),/LEARNING_RESULT_WRITE_REQUIRED/);
  const {rows:[{definition}]}=await db.query("select pg_get_functiondef('private.award_uncapped_student_activity_xp()'::regprocedure) definition");
  assert.match(definition,/if new.record_protocol = 'learning-results-v1' then return new; end if/);
 });
