@@ -131,12 +131,12 @@ try {
     await a.waitForFunction(() => window.studentApp?.authInitialized);
     await openUnit(a);
     await a.waitForFunction(([key,card]) => studentApp.progressData.units[key]?.states?.flashcards?.currentIndex === card, [unitKey,expectedCard]);
-    await a.evaluate(unitId=>studentApp.navigateTo({view:'activity',unitId,activityType:'flashcards'}),unitId);
+    await a.locator('#activity-menu-view.active .activity-card[data-activity="flashcards"]').click();
     await a.waitForFunction(card=>studentApp.activityInstance?.currentIndex===card, expectedCard).catch(async error=>{
         console.error('Resume diagnostics',await a.evaluate(k=>({hash:location.hash,activity:studentApp.currentActivityType,
             instance:studentApp.activityInstance?.constructor.name,index:studentApp.activityInstance?.currentIndex,
             unit:studentApp.progressData.units[k]?.states?.flashcards,
-            initial:studentApp.activityInstance?.initialState,
+            initial:studentApp.activityInstance?.initialState, activityText:document.getElementById('activity-container')?.innerText?.slice(0,600),
             dialogs:[...document.querySelectorAll('[role=dialog]')].filter(n=>n.getClientRects().length).map(n=>n.textContent.slice(0,90))}),unitKey));
         throw error;
     });
