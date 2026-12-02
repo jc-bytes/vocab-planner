@@ -1383,3 +1383,22 @@ button.activity-card {
         grid-template-columns: 1fr;
     }
 }
+
+.student-draft-recovery {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid currentColor;
+    border-radius: .75rem;
+}
+.student-draft-versions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+}
+.student-draft-versions dl {
+    max-height: 16rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.student-draft-versions dt { font-weight: 600; }
+.student-draft-versions dd { margin: 0 0 .75rem; white-space: pre-wrap; }

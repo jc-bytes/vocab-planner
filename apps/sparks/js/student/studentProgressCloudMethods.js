@@ -59,7 +59,13 @@ export class StudentProgressCloud {
         window.addEventListener('storage', this.storageSyncHandler);
 
         this.onlineSyncHandler = () => {
-            void this.syncSavedChangesInBackground({ silent: true, ownerUserId: userId, generation });
+            const key = this.syncQueue.drafts.key();
+            void this.syncSavedChangesInBackground({ silent: true, ownerUserId: userId, generation }).then(() => {
+                if (key && key === this.syncQueue.drafts.key() && !this.sm.currentActivityType
+                    && this.isCurrentOwner(userId) && generation === this.cloudGeneration) {
+                    return this.syncQueue.drafts.open(key);
+                }
+            }).catch(() => {});
         };
         window.addEventListener('online', this.onlineSyncHandler);
 
@@ -325,6 +331,17 @@ export class StudentProgressCloud {
         const ownerUserId = this.sm.currentUser.uid;
         const generation = this.cloudGeneration;
         const content = this.syncQueue.currentUnitWork();
+        if (this.syncQueue.drafts.handles(content?.unitKey)) {
+            this.syncQueue.drafts.capture();
+            try {
+                await this.syncQueue.drafts.flush({ownerUserId,generation});
+            } catch (error) {
+                if (this.isCurrentOwner(ownerUserId) && generation === this.cloudGeneration) {
+                    this.syncQueue.setQueueStatus('Draft waiting to sync on this device', ownerUserId, generation);
+                }
+            }
+            return;
+        }
         const signature = JSON.stringify(content);
         const confirmed = this.confirmedUnitSave;
         if (confirmed && content && confirmed.ownerUserId === ownerUserId && confirmed.generation === generation

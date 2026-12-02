@@ -349,6 +349,15 @@ export class StudentActivityVocabularyData {
         }
 
         this.applyVocabularyData(vocabData);
+        if (vocabData.assignmentId && cloud?.syncQueue?.drafts) {
+            try {
+                await cloud.syncQueue.drafts.open(this.activities.getUnitProgressKey(vocabData), {signal,isCurrent:isCurrentLoad});
+            } catch {
+                // A previously loaded unit can still be edited offline. An unknown base is recovered on reconnect.
+                if (isCurrentLoad()) this.sm.setAuthStatus?.('Using the draft saved on this device');
+            }
+            if (!isCurrentLoad()) return;
+        }
 
         if (!options.fromRoute) {
             const unitId = this.sm.getCurrentVocabRouteId();

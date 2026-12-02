@@ -103,6 +103,7 @@ export class StudentActivityMenu {
             const workspace = await this.prepare(lease);
             if (current()) {
                 workspace.render(this.snapshot(lease), options);
+                this.sm.progress?.cloud?.syncQueue?.drafts?.render();
                 void this.showPublishedGrade(lease, current, view);
             }
         } catch (error) {

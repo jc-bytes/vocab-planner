@@ -5,6 +5,9 @@ const zero = '00000000-0000-0000-0000-000000000000';
 export const OWNED_RPC_PROBES = Object.freeze({
     save_class_response_owned_v1: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_response: '', p_expected_revision: 0 }),
     check_class_spark_owned_v1: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_answers: {}, p_expected_revision: 0 }),
+    read_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe' }),
+    save_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_work: { states: {} } }),
+    resolve_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_choice: 'current' }),
     start_student_activity_attempt_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_vocabulary_id: 'readiness-probe', p_activity_type: 'flashcards' }),
     submit_student_game_score_owned_v1: Object.freeze({ p_expected_user_id: zero, p_game_id: 'readiness-probe', p_score: 0, p_metadata: {} }),
     start_student_arcade_minute_owned_v1: Object.freeze({ p_expected_user_id: zero, p_event_id: 'readiness-probe', p_game_id: 'readiness-probe', p_client_id: 'readiness-probe' }),

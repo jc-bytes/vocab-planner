@@ -53,7 +53,7 @@ export class StudentActivityResultProcessor {
             lastPlayed: activity.lastPlayed || previous.lastPlayed,
             updatedAt: activity.updatedAt || progress.updatedAt
         };
-        if (!options.preserveLocalState && bestAttempt?.state !== undefined && bestAttempt.state !== null) {
+        if (!unit._draftSync && !options.preserveLocalState && bestAttempt?.state !== undefined && bestAttempt.state !== null) {
             unit.states ||= {};
             unit.states[activityType] = bestAttempt.state;
         }

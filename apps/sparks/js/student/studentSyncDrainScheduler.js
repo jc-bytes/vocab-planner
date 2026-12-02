@@ -1,7 +1,9 @@
+import { unitDraftType } from './persistence/unitDraftQueue.js';
+
 // Scheduling is owner-local; the queue still owns transport, durable receipts,
 // acknowledgements and status. Unit snapshots and activity writes share a lane.
 const laneOf = record => record.payload?.unitKey
-    && ['student-unit-work', 'student-activity-progress'].includes(record.type)
+    && ['student-unit-work', unitDraftType, 'student-activity-progress'].includes(record.type)
     ? `unit:${record.payload.unitKey}`
     : record.type === 'student-spark-response' && record.payload?.sparkId
         ? `spark:${record.payload.sparkId}` : `record:${record.id}`;

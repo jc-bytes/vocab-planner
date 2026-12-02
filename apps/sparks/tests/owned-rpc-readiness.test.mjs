@@ -30,14 +30,16 @@ test('all required signatures resolve with only anonymous browser credentials an
     const f = await fixture(t);
     assert.deepEqual((await verifyOwnedRpcReadiness({ url: f.url, key })).verified, Object.keys(OWNED_RPC_PROBES));
     assert.deepEqual(Object.keys(OWNED_RPC_PROBES), [
-        'save_class_response_owned_v1', 'check_class_spark_owned_v1', 'start_student_activity_attempt_owned_v1',
+        'save_class_response_owned_v1', 'check_class_spark_owned_v1',
+        'read_student_unit_draft_owned_v1', 'save_student_unit_draft_owned_v1', 'resolve_student_unit_draft_owned_v1',
+        'start_student_activity_attempt_owned_v1',
         'submit_student_game_score_owned_v1', 'start_student_arcade_minute_owned_v1', 'recover_student_arcade_minute_owned_v1',
         'list_student_identity_roster_by_ids_school_owned_v1', 'set_school_setting_owned_v1', 'set_school_year_owned_v1',
         'teacher_set_assignment_grading_v1', 'teacher_publish_vocabulary_grades_v1',
         'teacher_class_progress_v1', 'teacher_class_progress_v2', 'teacher_class_gradebook_v1', 'my_class_vocabulary_grades_v1',
         'save_vocabulary_revision_v1', 'vocabulary_publication_state_v1', 'preview_vocabulary_change_v1', 'apply_vocabulary_change_v1', 'publish_class_material_v2', 'audit_vocabulary_publications_v1'
     ]);
-    assert.equal(f.calls.length, 21);
+    assert.equal(f.calls.length, 24);
     for (const call of f.calls) {
         const name = call.path.split('/').at(-1);
         assert.equal(call.method, 'POST');
@@ -57,7 +59,7 @@ test('all required signatures resolve with only anonymous browser credentials an
 
 test('legacy anon keys are accepted and authenticated denial status is tolerated without using a user session', async t => {
     const f = await fixture(t, (_call, name) => ({ status: 403, body: { code: '42501', message: `permission denied for function ${name}` } }));
-    assert.equal((await verifyOwnedRpcReadiness({ url: f.url, key: jwt('anon') })).verified.length, 21);
+    assert.equal((await verifyOwnedRpcReadiness({ url: f.url, key: jwt('anon') })).verified.length, 24);
 });
 
 test('secret, service-role, signed-in and malformed keys reject before dispatch', async () => {
@@ -120,7 +122,7 @@ test('CLI logs only a count on success or a fixed diagnostic on failure', async 
     const f = await fixture(t);
     const lines = [], output = { log: value => lines.push(value), error: value => lines.push(value) };
     assert.equal(await runReadinessCli({ SUPABASE_URL: f.url, SUPABASE_PUBLISHABLE_KEY: key }, output), 0);
-    assert.deepEqual(lines, ['Verified anonymous execution denial for 21 required RPCs.']);
+    assert.deepEqual(lines, ['Verified anonymous execution denial for 24 required RPCs.']);
     const missing = await fixture(t, () => ({ status: 404, body: { code: key, message: `private ${key}` } }));
     assert.equal(await runReadinessCli({ SUPABASE_URL: missing.url, SUPABASE_PUBLISHABLE_KEY: key }, output), 1);
     assert.ok(lines.every(line => !line.includes(key) && !line.includes(f.url) && !line.includes('private')));

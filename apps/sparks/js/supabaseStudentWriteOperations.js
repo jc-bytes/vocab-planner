@@ -112,6 +112,23 @@ export const studentWriteOperations = Object.freeze({
             }
         }), options, false);
     },
+    readStudentUnitDraft(payload, options) {
+        return runStudentWrite(this, owner => ({
+            name: 'read_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey }
+        }), options);
+    },
+    saveStudentUnitDraft(payload, options) {
+        return runStudentWrite(this, owner => ({
+            name: 'save_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
+                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision ?? null, p_work: payload.workPatch }
+        }), options);
+    },
+    resolveStudentUnitDraft(payload, options) {
+        return runStudentWrite(this, owner => ({
+            name: 'resolve_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
+                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision, p_choice: payload.choice }
+        }), options);
+    },
     syncStudentUnitWork: async function syncStudentUnitWork(payload = {}, options = {}) {
         return runStudentWrite(this, expectedOwnerUserId => ({
             name: 'sync_student_unit_work_owned_v1',

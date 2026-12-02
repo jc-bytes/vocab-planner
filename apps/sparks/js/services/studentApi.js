@@ -15,6 +15,7 @@ export const STUDENT_API_METHODS = Object.freeze([
     'submitStudentActivityProgress',
     'submitStudentSparkResponse',
     'syncStudentUnitWork',
+    'readStudentUnitDraft', 'saveStudentUnitDraft', 'resolveStudentUnitDraft',
     'getOwnArcadeTime',
     'startStudentArcadeMinute',
     'recoverStudentArcadeMinute',

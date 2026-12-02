@@ -203,19 +203,23 @@ test('private classes enforce ownership and verified enrollment through real aut
             assert.ok((await neither.client.rpc('start_student_activity_attempt', start)).error);
             const { data: attempt, error } = await both.client.rpc('start_student_activity_attempt', start);
             assert.ifError(error); assert.ok(attempt.attemptId);
-            const work = { p_event_id: crypto.randomUUID(), p_unit_key: key, p_unit_context: {},
-                p_work_patch: { states: { flashcards: { cardIndex: 1 } } } };
-            assert.ifError((await both.client.rpc('sync_student_unit_work_v2', work)).error);
-            const nextWork = { ...work, p_event_id: crypto.randomUUID(),
-                p_work_patch: { states: { flashcards: { cardIndex: 2 } } } };
-            const updated = await both.client.rpc('sync_student_unit_work_v2', nextWork);
-            assert.ifError(updated.error);
-            const replay = await both.client.rpc('sync_student_unit_work_v2', work);
-            assert.ifError(replay.error);
-            assert.deepEqual(replay.data, updated.data, 'retry acknowledges the current saved work');
-            const conflict = await both.client.rpc('sync_student_unit_work_v2',
-                { ...nextWork, p_event_id: work.p_event_id });
-            assert.match(conflict.error?.message || '', /different request/);
+            const owner = { p_expected_user_id: both.id, p_unit_key: key };
+            const { data: original } = await both.client.rpc('read_student_unit_draft_owned_v1', owner).throwOnError();
+            const work = { ...owner, p_edit_id: crypto.randomUUID(), p_expected_revision: original.revision,
+                p_work: { ...original.work, states: { flashcards: { cardIndex: 1 } } } };
+            const { data: first } = await both.client.rpc('save_student_unit_draft_owned_v1', work).throwOnError();
+            const nextWork = { ...work, p_edit_id: crypto.randomUUID(), p_expected_revision: first.revision,
+                p_work: { ...first.work, states: { flashcards: { cardIndex: 2 } } } };
+            const { data: updated } = await both.client.rpc('save_student_unit_draft_owned_v1', nextWork).throwOnError();
+            const { data: retry } = await both.client.rpc('save_student_unit_draft_owned_v1', nextWork).throwOnError();
+            assert.equal(retry.revision, updated.revision);
+            assert.deepEqual(retry.work, updated.work);
+            const { data: legacy } = await both.client.rpc('sync_student_unit_work_v2', { p_event_id: crypto.randomUUID(),
+                p_unit_key: key, p_unit_context: {}, p_work_patch: work.p_work }).throwOnError();
+            assert.equal(legacy.unit.states.flashcards.cardIndex, 2);
+            assert.equal(legacy.draftRecovery.status, 'conflict');
+            const { data: recoverable } = await both.client.rpc('read_student_unit_draft_owned_v1', owner).throwOnError();
+            assert.equal(recoverable.conflicts[0].work.states.flashcards.cardIndex, 1);
             const { data: rows } = await both.client.from('student_activity_state').select('assignment_id').eq('unit_key', key);
             assert.equal(rows[0].assignment_id, assignment.id);
             await new Promise(resolve => setTimeout(resolve, (attempt.minimumSeconds + 1) * 1000));

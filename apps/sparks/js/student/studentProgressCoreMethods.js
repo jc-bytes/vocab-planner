@@ -180,6 +180,7 @@ export class StudentProgressCore {
     }
 
     saveLocalProgress(skipCloud = false, options = {}) {
+        if (!skipCloud) this.progress?.cloud?.syncQueue?.drafts?.capture();
         try {
             const canPersist = Boolean(globalThis.localStorage);
             this.sm.progressData ||= { studentProfile: {}, units: {} };
@@ -236,7 +237,7 @@ export class StudentProgressCore {
             : (progress.studentProfile || this.sm.studentProfile || {});
 
         const protectedUnit = options.preserveLocalStateForUnit;
-        let units = progress.units || {};
+        let units = this.progress?.cloud?.syncQueue?.drafts?.restoreUnits(progress.units || {}, []) || progress.units || {};
         if (protectedUnit && this.sm.progressData.units?.[protectedUnit]) {
             units = { ...units, [protectedUnit]: { ...units[protectedUnit],
                 states: options.preservedUnitStates ?? this.sm.progressData.units[protectedUnit].states ?? {} } };

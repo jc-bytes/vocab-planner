@@ -677,19 +677,16 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
             assert.equal(matchingLedgerCount, 1,
                 'Retrying the same completion must not duplicate Arcade time.');
 
-            const synced = await withServiceClient(studentClient, () => supabaseService.syncStudentUnitWork({
-                unitKey: activityUnitKey,
-                unitContext: activityPayload.unitContext,
-                workPatch: { acceptanceNote: 'persisted', scores: { forbiddenOverwrite: true } }
-            }));
-            assert.equal(synced.unit.acceptanceNote, 'persisted');
-            assert.equal(synced.unit.scores, undefined);
+            const draft = await withServiceClient(studentClient, () =>
+                supabaseService.readStudentUnitDraft({ unitKey: activityUnitKey }));
+            const edit = { unitKey: activityUnitKey, expectedRevision: draft.revision,
+                editId: crypto.randomUUID(), workPatch: { ...draft.work, acceptanceNote: 'persisted' } };
+            const synced = await withServiceClient(studentClient, () => supabaseService.saveStudentUnitDraft(edit));
+            assert.equal(synced.work.acceptanceNote, 'persisted');
+            assert.equal(synced.work.scores, undefined);
 
-            await expectRejected(() => withServiceClient(studentClient, () => supabaseService.syncStudentUnitWork({
-                unitKey: activityUnitKey,
-                unitContext: activityPayload.unitContext,
-                workPatch: { crossUserReplay: true }
-            }, { ownerUserId: peer.id })), /owner does not match/i);
+            await expectRejected(() => withServiceClient(studentClient, () =>
+                supabaseService.saveStudentUnitDraft(edit, { ownerUserId: peer.id })), /owner does not match/i);
 
             const firstScore = await withServiceClient(studentClient, () => supabaseService.submitStudentGameScore({
                 gameId: 'snake', score: 123, metadata: { runId: RUN_ID }

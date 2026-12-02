@@ -15,6 +15,7 @@ const EVENT_PREFIXES = Object.freeze({
 const LAZY_METHODS = Object.freeze([
     'submitStudentActivityProgress', 'submitStudentSparkResponse',
     'startStudentActivityAttempt', 'reportStudentActivityTime', 'syncStudentUnitWork',
+    'readStudentUnitDraft', 'saveStudentUnitDraft', 'resolveStudentUnitDraft',
     'getOwnArcadeTime', 'startStudentArcadeMinute', 'recoverStudentArcadeMinute', 'spendStudentCoins',
     'acceptStudentGiftCoins', 'claimStudentWelcomeBonus', 'giftStudentCoins',
     'submitStudentGameScore'

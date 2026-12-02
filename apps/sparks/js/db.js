@@ -1,3 +1,4 @@
+import { acknowledgeUnitDraft, claimUnitDraft, draftFailed, draftPending, enqueueUnitDraft, unitDraftType } from './student/persistence/unitDraftQueue.js';
 import { createUniqueId } from './randomUtils.js';
 import {
     MAX_SYNC_QUEUE_RECORDS,
@@ -187,6 +188,12 @@ export class ImageDB {
         const db = await this.open();
         const ownerUserId = this.resolveOwnerFromOptions(options);
         const now = new Date().toISOString();
+        if (type === unitDraftType) {
+            return enqueueUnitDraft(db, this.syncStoreName, ownerUserId, payload, (next, queueOrder) => ({
+                id: createStorageId(type), type, ownerUserId, payload: next, queueOrder,
+                status: draftPending, revision: 1, attempts: 0, createdAt: now, updatedAt: now
+            }), MAX_SYNC_QUEUE_RECORDS);
+        }
         const dedupeKey = getSyncActionDedupeKey(type, payload);
         const tx = db.transaction(this.syncStoreName, 'readwrite');
         const store = tx.objectStore(this.syncStoreName);
@@ -199,7 +206,7 @@ export class ImageDB {
             if (type === 'student-unit-work') {
                 // Also compact snapshots saved by versions that keyed unit work by event ID.
                 const unitRecords = (await store.getAll()).filter(record => record.ownerUserId === ownerUserId
-                    && record.type === type && record.payload?.unitKey === payload.unitKey);
+                    && record.type === type && !record.payload?.editId && record.payload?.unitKey === payload.unitKey);
                 existing = unitRecords.reduce((latest, record) => !latest
                     || (Number(record.payload?.snapshotOrder) || 0) > (Number(latest.payload?.snapshotOrder) || 0)
                     ? record : latest, existing);
@@ -256,6 +263,14 @@ export class ImageDB {
         return record;
     }
 
+    async claimUnitDraft(owner, payload) {
+        return claimUnitDraft(await this.open(), this.syncStoreName, owner, payload.unitKey, payload.editId);
+    }
+
+    async acknowledgeUnitDraft(owner, payload, reply) {
+        return acknowledgeUnitDraft(await this.open(), this.syncStoreName, owner, payload, reply);
+    }
+
     async retireUnitSyncActions(payload, options = {}) {
         const db = await this.open();
         const ownerUserId = this.resolveOwnerFromOptions(options);
@@ -264,7 +279,7 @@ export class ImageDB {
         const confirmedOrder = Number(payload.snapshotOrder) || 0;
         for (const record of await store.getAll()) {
             if (record.ownerUserId !== ownerUserId || record.type !== 'student-unit-work'
-                || record.payload?.unitKey !== payload.unitKey) continue;
+                || record.payload?.editId || record.payload?.unitKey !== payload.unitKey) continue;
             if ((Number(record.payload.snapshotOrder) || 0) < confirmedOrder
                 || record.payload.eventId === payload.eventId) {
                 await store.delete(record.id);
@@ -276,11 +291,8 @@ export class ImageDB {
     async getPendingSyncActions(options = {}) {
         const db = await this.open();
         const ownerUserId = this.resolveOwnerFromOptions(options);
-        const records = await db.getAllFromIndex(
-            this.syncStoreName,
-            'ownerStatus',
-            [ownerUserId, 'pending']
-        );
+        const records = (await Promise.all(['pending', draftPending].map(status =>
+            db.getAllFromIndex(this.syncStoreName, 'ownerStatus', [ownerUserId, status])))).flat();
         const now = Number(options.now) || Date.now();
         return records
             .filter(record => options.includeDeferred || !record.nextAttemptAt || Date.parse(record.nextAttemptAt) <= now)
@@ -289,7 +301,7 @@ export class ImageDB {
 
     async getNewerUnitSyncAction(record, options = {}) {
         const pending = await this.getPendingSyncActions({ ...options, includeDeferred: true });
-        return pending.filter(candidate => candidate.type === 'student-unit-work'
+        return pending.filter(candidate => (candidate.type === 'student-unit-work' || candidate.type === unitDraftType)
             && candidate.payload?.unitKey === record.payload?.unitKey
             && compareSyncOrder(candidate, record) > 0).at(-1) || null;
     }
@@ -342,7 +354,7 @@ export class ImageDB {
         const updated = {
             ...current,
             revision: (Number(current.revision) || 0) + 1,
-            status: terminal ? 'failed' : 'pending',
+            status: current.type === unitDraftType ? (terminal ? draftFailed : draftPending) : (terminal ? 'failed' : 'pending'),
             attempts,
             lastError: error?.message || String(error || 'Sync failed'),
             failureReason: String(options.reason || ''),
@@ -357,11 +369,8 @@ export class ImageDB {
     async getFailedSyncActions(options = {}) {
         const db = await this.open();
         const ownerUserId = this.resolveOwnerFromOptions(options);
-        const records = await db.getAllFromIndex(
-            this.syncStoreName,
-            'ownerStatus',
-            [ownerUserId, 'failed']
-        );
+        const records = (await Promise.all(['failed', draftFailed].map(status =>
+            db.getAllFromIndex(this.syncStoreName, 'ownerStatus', [ownerUserId, status])))).flat();
         return records.sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)));
     }
 }

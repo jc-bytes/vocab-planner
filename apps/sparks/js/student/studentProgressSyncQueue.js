@@ -1,3 +1,5 @@
+import { draftFailed, unitDraftType } from './persistence/unitDraftQueue.js';
+import { StudentUnitDrafts } from './studentUnitDrafts.js';
 import { StudentSyncDrainScheduler } from './studentSyncDrainScheduler.js';
 import { notifications } from '../notifications.js';
 import { imageDB } from '../db.js';
@@ -24,6 +26,7 @@ export class StudentProgressSyncQueue {
         this.durableUnitSnapshots = new Map();
         this.snapshotClock = 0;
         this.unitWriteLanes = new Map();
+        this.drafts = new StudentUnitDrafts(this);
         this.drainScheduler = new StudentSyncDrainScheduler((owner, generation) =>
             this.cloud.isCurrentOwner(owner)
             && (generation === undefined || generation === this.cloud.cloudGeneration));
@@ -41,10 +44,11 @@ export class StudentProgressSyncQueue {
     }
 
     async restorePendingUnitWork(units, options) {
+        await this.drafts.requeueLocal(options.ownerUserId);
         const pending = await imageDB.getPendingSyncActions({ ...options, includeDeferred: true });
         if (!this.cloud.isCurrentOwner(options.ownerUserId, options)
             || options.generation !== this.cloud.cloudGeneration) return units;
-        const restored = { ...units };
+        const restored = this.drafts.restoreUnits(units,pending);
         const pendingOrders = new Map();
         const project = (key, source, context) => {
             if (!source || typeof source !== 'object' || Array.isArray(source)) return;
@@ -63,11 +67,13 @@ export class StudentProgressSyncQueue {
             restored[key] = next;
         };
         for (const record of pending) {
-            if (record.type !== 'student-unit-work' || !record.payload?.unitKey) continue;
+            if (record.type !== 'student-unit-work' || !record.payload?.unitKey || record.payload.editId
+                || restored[record.payload.unitKey]?._draftSync?.pending) continue;
             const key = record.payload.unitKey;
             pendingOrders.set(key, Math.max(pendingOrders.get(key) || 0,
                 Number(record.payload.snapshotOrder) || 0));
             project(key, record.payload.workPatch, record.payload.unitContext);
+            if (this.drafts.handles(key)) restored[key]._draftSync = {revision:null,legacyEventId:record.payload.eventId};
         }
         // A successful concurrent replay may retire the queued row while this
         // read is held. A captured newer RAM intent still must survive hydration.
@@ -128,6 +134,7 @@ export class StudentProgressSyncQueue {
     }
 
     resetUnitSnapshots() {
+        this.drafts.reset();
         this.latestUnitSnapshots.clear();
         this.durableUnitSnapshots.clear();
         this.snapshotClock = 0;
@@ -146,6 +153,7 @@ export class StudentProgressSyncQueue {
         if (!unitKey || !unitProgress) return null;
 
         const {
+            _draftSync: _localDraft,
             scores: _scores,
             coins: _coins,
             coinData: _coinData,
@@ -307,7 +315,7 @@ export class StudentProgressSyncQueue {
                 pending = updated.skipped ? pending.filter(row => row.id !== record.id)
                     : pending.map(row => row.id === record.id ? updated : row);
                 if (updated.skipped) continue;
-                if (updated.status === 'failed') terminalFailures += 1;
+                if (updated.status === 'failed' || updated.status === draftFailed) terminalFailures += 1;
                 else retryableFailures += 1;
                 if (!options.silent) console.warn('Could not sync queued local change:', error);
             }
@@ -357,6 +365,10 @@ export class StudentProgressSyncQueue {
             error.code = 'SYNC_OWNER_MISMATCH';
             throw error;
         }
+        if (record.type === unitDraftType) {
+            await this.drafts.replay(record, {...options,ownerUserId,generation:options.generation ?? this.cloud.cloudGeneration});
+            return;
+        }
         if (record.type === 'student-unit-work' && typeof studentApi.syncStudentUnitWork === 'function') {
             const result = await this.executeUnitWork(record.payload || {}, {
                 ...options, ownerUserId, verifyOwner: true
@@ -375,7 +387,11 @@ export class StudentProgressSyncQueue {
             }
             const progress = result.progress;
             if (!isCurrent()) return;
-            if (this.isLatestUnitSnapshot(record.payload)) {
+            if (this.drafts.handles(record.payload.unitKey) && this.drafts.key() === record.payload.unitKey) {
+                await this.drafts.open(record.payload.unitKey, options);
+                return;
+            }
+            if (this.isLatestUnitSnapshot(record.payload) && !this.sm.progressData?.units?.[record.payload.unitKey]?._draftSync) {
                 this.cloud.applyUnitProgressResult(progress, record.payload || {});
             }
             return;

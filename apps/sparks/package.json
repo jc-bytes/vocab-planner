@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8000",
+    "test:draft-recovery:local": "node scripts/ui-versioned-draft-recovery-local.mjs",
     "test": "npm run test:unit && npm run catalog:validate && npm run test:checks",
     "catalog:validate": "node scripts/validate-vocabulary-catalog.mjs",
     "catalog:normalize": "node scripts/validate-vocabulary-catalog.mjs --write",
