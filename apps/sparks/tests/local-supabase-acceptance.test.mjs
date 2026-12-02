@@ -743,7 +743,7 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
 
         await t.test('Realtime delivery, unsubscribe, resubscribe, and repeated application initialization are exact', async () => {
             const { data: original, error: originalError } = await admin.from('student_progress_summary')
-                .select('version').eq('user_id', student.id).single();
+                .select('version,total_xp').eq('user_id', student.id).single();
             if (originalError) throw originalError;
             const markerCounts = new Map();
             let lastMarker = 0;
@@ -753,10 +753,12 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                 markerCounts.set(marker, (markerCounts.get(marker) || 0) + 1);
             };
             let nextMarker = Number(original.version || 0);
-            const updateMarker = async () => {
+            let nextXp = original.total_xp;
+            const updateMarker = async ({ visible = true } = {}) => {
                 nextMarker += 1;
                 const marker = nextMarker;
-                const { error } = await admin.from('student_progress_summary').update({ version: marker })
+                const { error } = await admin.from('student_progress_summary').update(
+                    visible ? { version: marker, total_xp: ++nextXp } : { version: marker })
                     .eq('user_id', student.id);
                 if (error) throw error;
                 return marker;
@@ -785,10 +787,12 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                     });
                     await waitFor(() => channelJoined(studentClient), 'Realtime channel did not join.');
                     await warmRealtimeStream('initial');
+                    const quietMarker = await updateMarker({ visible: false });
                     const deliveryMarker = await updateMarker();
                     await waitFor(() => lastMarker === deliveryMarker, 'Initial Realtime update was not delivered.');
                     await new Promise(resolve => setTimeout(resolve, 150));
                     assert.equal(markerCounts.get(deliveryMarker), 1);
+                    assert.equal(markerCounts.has(quietMarker), false, 'A version-only save should stay quiet.');
 
                     await unsubscribe();
                     await waitFor(() => studentClient.getChannels().length === 0, 'Realtime channel was not removed.');
@@ -883,7 +887,7 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                 }
             } finally {
                 await studentClient.removeAllChannels();
-                await admin.from('student_progress_summary').update({ version: original.version }).eq('user_id', student.id);
+                await admin.from('student_progress_summary').update({ version: original.version, total_xp: original.total_xp }).eq('user_id', student.id);
             }
         });
     } finally {

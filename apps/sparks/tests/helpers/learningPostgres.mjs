@@ -18,6 +18,7 @@ export const learningPlatformFixture=`create schema extensions;create schema aut
  create schema realtime;create table realtime.messages(id bigint,extension text);
  create function realtime.topic() returns text language sql stable as $$select current_setting('realtime.topic',true)$$;
  create function realtime.broadcast_changes(text,text,text,text,text,record,record) returns void language plpgsql as $$begin return;end$$;
+ create function realtime.send(jsonb,text,text,boolean) returns void language plpgsql as $$begin return;end$$;
  create schema cron;create table cron.job(jobid bigint,jobname text);create table cron.job_run_details(end_time timestamptz);
  create function cron.unschedule(bigint) returns boolean language sql as $$select true$$;
  create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
