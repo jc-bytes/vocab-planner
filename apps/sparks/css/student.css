@@ -43,6 +43,10 @@ body {
     overflow-x: hidden;
 }
 
+#student-draft-notice[hidden] {
+    display: none;
+}
+
 /* Layout */
 
 .app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) {
