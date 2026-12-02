@@ -1,0 +1,1 @@
+function t(){try{return globalThis.localStorage??null}catch{return null}}function n(){try{return globalThis.sessionStorage??null}catch{return null}}function l(n,l=t()){try{return(null==l?void 0:l.getItem(n))??null}catch{return null}}function r(n,l,r=t()){try{null==r||r.setItem(n,l)}catch{}}export{t as a,n as g,l as r,r as w};
