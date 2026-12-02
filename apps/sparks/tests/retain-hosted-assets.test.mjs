@@ -6,13 +6,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pruneCandidateAssets, retainHostedAssets } from '../scripts/retain-hosted-assets.mjs';
 
-test('live graph retains published lazy chunks, preview and CSS assets without overwriting new files', async () => {
+test('live graph retains the viewer, models, results and classroom assets without overwriting new files', async () => {
   const files = {
     '/app/index.html': '<script src="./assets/main-ABCDEFGH.js"></script>',
     '/app/student.html': '<script src="./assets/main-ABCDEFGH.js"></script>',
     '/app/teacher.html': '<script src="./assets/main-ABCDEFGH.js"></script>',
     '/app/student-preview.html': '<script src="./assets/preview-PREVIEW1.js"></script>',
     '/app/assets/preview-PREVIEW1.js': 'export const preview=true;',
+    '/app/view-models/index.html': '<script src="../assets/gallery-ABCDEFGH.js"></script>',
+    '/app/view-results/index.html': '<script src="../assets/results-ABCDEFGH.js"></script>',
+    '/app/assets/gallery-ABCDEFGH.js': 'const model=new URL("ornament-ABCDEFGH.glb",import.meta.url); import("./viewer-ABCDEFGH.js");',
+    '/app/assets/viewer-ABCDEFGH.js': 'export const render=true;',
+    '/app/assets/results-ABCDEFGH.js': 'export const results=true;',
+    '/app/assets/ornament-ABCDEFGH.glb': Buffer.from([0x67, 0x6c, 0x54, 0x46, 0xff]),
     '/app/student-sw.js': 'precache([{url:"assets/optional-IJKLMNOP.js"}]);',
     '/app/assets/main-ABCDEFGH.js': 'import "./shared-QRSTUVWX.js"; import("./lazy-ZYXWVUTS.js"); const css="assets/theme-ABCDEF12.css";',
     '/app/assets/shared-QRSTUVWX.js': 'old shared code',
@@ -35,7 +41,11 @@ test('live graph retains published lazy chunks, preview and CSS assets without o
     await assert.rejects(readFile(join(output, '.vite/manifest.json')), { code: 'ENOENT' },
       'Packaged promotion must refresh the hosted graph without hidden build metadata');
     const result = await retainHostedAssets(`http://127.0.0.1:${server.address().port}/app/`, output);
-    assert.equal(result.copied, 6);
+    assert.equal(result.copied, 10);
+    assert.deepEqual(await readFile(join(output, 'assets/ornament-ABCDEFGH.glb')), files['/app/assets/ornament-ABCDEFGH.glb']);
+    for (const name of ['gallery-ABCDEFGH.js', 'viewer-ABCDEFGH.js', 'results-ABCDEFGH.js']) {
+      assert.equal(await readFile(join(output, 'assets', name), 'utf8'), files['/app/assets/' + name]);
+    }
     assert.equal(await readFile(join(output, 'assets/preview-PREVIEW1.js'), 'utf8'), 'export const preview=true;');
     assert.equal(await readFile(join(output, 'assets/shared-QRSTUVWX.js'), 'utf8'), 'current shared code');
     assert.equal(await readFile(join(output, 'assets/lazy-ZYXWVUTS.js'), 'utf8'), files['/app/assets/lazy-ZYXWVUTS.js']);
@@ -63,7 +73,7 @@ test('A to B to C retains only candidate and live generations, including a manif
   function publish(generation) {
     for (const page of ['index.html', 'student.html', 'teacher.html']) files[`/app/${page}`] = `<script src="./assets/${main(generation)}"></script>`;
     files['/app/student-sw.js'] = '/* no optional assets */';
-    // Model the older deployment without a separate preview page.
+    // This release predates the preview, gallery and results pages.
     files[`/app/assets/${main(generation)}`] = `export const release="${generation}";`;
   }
   async function candidate(generation) {

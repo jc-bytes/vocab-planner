@@ -1,76 +1,97 @@
--- Database space audit helpers.
--- Run each section separately in the Supabase SQL Editor.
+-- Run sections independently as a database operator. All results are aggregates.
+-- Database bytes include indexes and TOAST. Storage file bytes count separately.
+select now() as measured_at, pg_database_size(current_database()) as database_bytes;
 
--- 1) Biggest public tables, including indexes.
-select
-    schemaname,
-    relname,
-    n_live_tup,
-    n_dead_tup,
-    pg_size_pretty(pg_relation_size(relid)) as table_only,
-    pg_size_pretty(pg_indexes_size(relid)) as indexes,
-    pg_size_pretty(pg_total_relation_size(relid)) as total
+-- Tables with the largest physical footprint, including Supabase service schemas.
+select schemaname, relname,
+       pg_table_size(relid) as table_and_toast_bytes,
+       pg_indexes_size(relid) as index_bytes,
+       pg_total_relation_size(relid) as total_bytes,
+       n_live_tup as estimated_live_rows, n_dead_tup as estimated_dead_rows,
+       last_vacuum, last_autovacuum
 from pg_stat_user_tables
-order by pg_total_relation_size(relid) desc;
+order by total_bytes desc, schemaname, relname;
 
--- 2) JSON column sizes most likely to grow over time.
-select
-    'student_progress.units' as item,
-    count(*) as rows,
-    pg_size_pretty(coalesce(sum(pg_column_size(units)), 0)) as total_size
-from public.student_progress
+-- Include empty buckets and flag files whose metadata cannot supply a byte count.
+with files as (
+    select id, bucket_id,
+           case when metadata->>'size' ~ '^[0-9]+$'
+                then (metadata->>'size')::numeric end as size_bytes
+    from storage.objects
+)
+select b.id as bucket_id, count(f.id) as object_count,
+       coalesce(sum(f.size_bytes), 0) as known_file_bytes,
+       count(f.id) - count(f.size_bytes) as files_without_size
+from storage.buckets b
+left join files f on f.bucket_id = b.id
+group by b.id
+order by known_file_bytes desc, b.id;
+
+-- Optional detail. These scans measure stored column values, excluding row and index overhead.
+select 'learning' as receipt_family, kind as operation, count(*) as receipts,
+       sum(pg_column_size(response)) as response_bytes
+from private.learning_result_receipts group by kind
 union all
-select
-    'student_progress.coin_history' as item,
-    count(*) as rows,
-    pg_size_pretty(coalesce(sum(pg_column_size(coin_history)), 0)) as total_size
-from public.student_progress
+select 'progress', operation, count(*), sum(pg_column_size(response_data))
+from private.student_progress_event_receipts group by operation
+order by response_bytes desc, receipt_family, operation;
+
+-- The content of receipt-backed preparations is already counted in prepare receipts above.
+select 'inline learning preparation packages' as item, count(*) as rows, coalesce(sum(pg_column_size(package)), 0) as column_bytes
+from private.learning_result_preparations where package <> '{}'::jsonb
 union all
-select
-    'classroom_activity_submissions.response_data' as item,
-    count(*) as rows,
-    pg_size_pretty(coalesce(sum(pg_column_size(response_data)), 0)) as total_size
-from public.classroom_activity_submissions
+select 'unit work', count(*), coalesce(sum(pg_column_size(work_data)), 0) from public.student_unit_progress
 union all
-select
-    'classroom_activity_assignments.activity_data' as item,
-    count(*) as rows,
-    pg_size_pretty(coalesce(sum(pg_column_size(activity_data)), 0)) as total_size
-from public.classroom_activity_assignments
-order by item;
+select 'activity states', count(*), coalesce(sum(pg_column_size(state_data)), 0) from public.student_activity_state
+union all
+select 'classroom submissions', count(*), coalesce(sum(pg_column_size(response_data)), 0) from public.classroom_activity_submissions
+union all
+select 'classroom assignments', count(*), coalesce(sum(pg_column_size(activity_data)), 0) from public.classroom_activity_assignments
+order by column_bytes desc, item;
 
--- 3) Legacy inline Excalidraw scenes still in Postgres.
-select
-    count(*) as rows_with_inline_scene,
-    pg_size_pretty(coalesce(sum(pg_column_size(response_data)), 0)) as response_data_size
-from public.classroom_activity_submissions
-where response_data ? 'excalidrawScene';
+-- Rows containing legacy inline media. Counts and sizes apply to the containing document.
+select 'classroom inline scenes' as item, count(*) as rows, coalesce(sum(pg_column_size(response_data)), 0) as column_bytes
+from public.classroom_activity_submissions where response_data ? 'excalidrawScene'
+union all
+select 'unit work containing inline images', count(*), coalesce(sum(pg_column_size(work_data)), 0)
+from public.student_unit_progress where work_data::text like '%data:image/%';
 
--- 4) Classroom scene Storage objects and total size.
-select
-    bucket_id,
-    count(*) as object_count,
-    pg_size_pretty(coalesce(sum((metadata->>'size')::bigint), 0)) as total_size
-from storage.objects
-where bucket_id = 'classroom-activity-scenes'
-group by bucket_id;
+-- Optional student-work inventory. Each value is counted where it is stored.
+-- The writing receipt already includes the answer body for linked revisions.
+select count(*) as attempts, count(state_snapshot) as captured_states,
+       coalesce(sum(pg_column_size(state_snapshot)),0) as frozen_state_bytes,
+       coalesce(sum(pg_column_size(details)),0) as result_detail_bytes,
+       coalesce(sum(pg_column_size(metrics)),0) as inline_metric_bytes
+from private.student_activity_attempts;
 
--- 5) Legacy base64 images still inside student progress.
-select
-    count(*) as rows_with_legacy_base64_images,
-    pg_size_pretty(coalesce(sum(pg_column_size(units)), 0)) as matching_units_size
-from public.student_progress
-where units::text like '%data:image/%';
+select count(*) as submissions,
+       coalesce(sum(pg_column_size(response)),0) as submitted_text_bytes,
+       coalesce(sum(pg_column_size(answers)),0) as structured_answer_bytes,
+       coalesce(sum(pg_column_size(evaluation)),0) as evaluation_bytes
+from public.class_assignment_responses;
 
--- 6) Autovacuum/bloat signal after deletes or backfills.
-select
-    schemaname,
-    relname,
-    n_live_tup,
-    n_dead_tup,
-    last_vacuum,
-    last_autovacuum,
-    pg_size_pretty(pg_total_relation_size(relid)) as total
-from pg_stat_user_tables
-where n_dead_tup > 0
-order by n_dead_tup desc;
+select count(*) as revisions, coalesce(sum(pg_column_size(responses))
+       filter (where responses <> '{}'::jsonb),0) as inline_answer_bytes
+from private.learning_result_writing_revisions;
+
+select (r.validation_status='validated' and r.full_task_finished_at is not null) is true as finished,
+       count(*) as attempts, coalesce(sum(pg_column_size(a.state)),0) as resume_bytes,
+       count(a.accepted_validation) as cached_attempts,
+       coalesce(sum(pg_column_size(a.accepted_validation)),0) as scoring_cache_bytes
+from private.learning_result_attempts a
+left join private.learning_result_results r on r.attempt_id=a.id
+group by 1 order by 1;
+
+-- Optional comparisons scan both sides and compare the full JSON text. A match
+-- describes today's overlap; a student can edit the resume state on their next run.
+select 'frozen attempts matching current resume state' as comparison,
+       count(*) as matches, coalesce(sum(pg_column_size(a.state_snapshot)),0) as matching_column_bytes
+from private.student_activity_attempts a
+join public.student_activity_state s using (user_id,unit_key,activity_type)
+where a.finished_at is not null and a.state_snapshot::text=s.state_data::text
+union all
+select 'summaries matching best attempt details', count(*), coalesce(sum(pg_column_size(p.details)),0)
+from public.student_activity_progress p
+join private.student_activity_attempts a
+  on a.id=p.best_attempt_id and a.user_id=p.user_id and a.unit_key=p.unit_key and a.activity_type=p.activity_type
+where p.details <> '{}'::jsonb and p.details::text=a.details::text;

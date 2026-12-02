@@ -42,7 +42,7 @@ export class LearningSession {
                 if(terminal) {
                     next.status='submitted';
                     intents.push({id:this.newId(),ownerUserId:next.ownerUserId,attemptId:next.id,kind:'submit',status:'pending',localRevision:next.localRevision+1,
-                        throughSequence:next.events.length,finishDeclaration:{originalSetSubmitted:true,requiredReviewSubmitted:finished(next)},state});
+                        throughSequence:next.events.length,finishDeclaration:{originalSetSubmitted:true,requiredReviewSubmitted:finished(next)},state:{writingRevisionId:state.writingRevisionId}});
                 }
                 await this.store.commit(next,intents,prior.localRevision);
                 this.assertOwner(); this.attempt=next;
@@ -63,7 +63,7 @@ export class LearningSession {
         if(!['study','help','feedback','paused','reading','writing'].includes(phase)) fail('INVALID_PHASE');
         return this.mutate('phase',()=>({phase}),phase);
     }
-    draft(value) { return this.mutate('draft',next=>{next.state.draft=copy(value);return {draft:value};}); }
+    draft(value) { return this.mutate('draft',next=>{next.state.draft=copy(value);return {draft:next.state.draft};}); }
     assist(opportunityIds) { return this.mutate('assist',next=>{
         for(const id of opportunityIds) {
             if(!next.schedule.some(o=>o.id===id)) fail('INVALID_OPPORTUNITY');

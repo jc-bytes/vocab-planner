@@ -31,8 +31,11 @@ export async function pruneCandidateAssets(outputDirectory) {
 export async function retainHostedAssets(siteUrl, outputDirectory = 'dist-desktop') {
   const base = new URL(siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`);
   const assetPrefix = `${base.pathname}assets/`;
-  const preview = new URL('student-preview.html', base).href;
-  const pending = ['index.html', 'student.html', 'teacher.html', 'student-preview.html', 'student-sw.js'].map(path => new URL(path, base));
+  // Older releases may predate preview, the gallery, or its separate results page.
+  // All section, claim and ballot pages load the same gallery program.
+  const optionalPages = new Set(['student-preview.html', 'view-models/index.html', 'view-results/index.html']
+    .map(path => new URL(path, base).href));
+  const pending = ['index.html', 'student.html', 'teacher.html', 'student-sw.js', ...optionalPages].map(path => new URL(path, base));
   const seen = new Set();
   let copied = 0;
   while (pending.length) {
@@ -51,8 +54,7 @@ export async function retainHostedAssets(siteUrl, outputDirectory = 'dist-deskto
       }
       if (!contents) {
         const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(30000) });
-        // Older releases did not publish a separate preview entry.
-        if (url.href === preview && response.status === 404) return;
+        if (response.status === 404 && optionalPages.has(url.href)) return;
         if (!response.ok) throw new Error(`Could not retain published asset ${url.pathname}: HTTP ${response.status}`);
         contents = Buffer.from(await response.arrayBuffer());
         if (asset) {
@@ -63,7 +65,7 @@ export async function retainHostedAssets(siteUrl, outputDirectory = 'dist-deskto
       }
       if (!/\.(?:html|js|css)$/.test(url.pathname)) return;
       const source = contents.toString('utf8');
-      const references = [...source.matchAll(/["'`]([^"'`\s<>]+?\.(?:js|css|woff2?|png|svg|jpe?g|webp|ico|gif|mp3|ogg|wav))(?:\?[^"'`\s<>]*)?["'`]/g),
+      const references = [...source.matchAll(/["'`]([^"'`\s<>]+?\.(?:js|css|woff2?|png|svg|jpe?g|webp|ico|gif|mp3|ogg|wav|glb))(?:\?[^"'`\s<>]*)?["'`]/g),
         ...source.matchAll(/url\(\s*([^\s"')]+)\s*\)/g)];
       for (const [, reference] of references) {
         let dependency;

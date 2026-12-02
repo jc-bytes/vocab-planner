@@ -115,3 +115,142 @@ test('unpublished scoring is a normal server response and never becomes a downlo
  await assert.rejects(coordinator.download({source:{kind:'assignment',id:crypto.randomUUID()},grade:7,activity:'flashcards'}),{code:'TASK_NOT_PUBLISHED'});
  assert.equal(saved,false);assert.equal(assetsLoaded,false);
 });
+
+test('a cancelled or timed-out learning drain keeps its frozen request available for replay', async () => {
+    const owner = 'student';
+    const database = new ImageDB();
+    database.dbName = `deadline-${crypto.randomUUID()}`;
+    const store = new LearningStore({database, activeOwner: () => owner});
+    const task = {id: crypto.randomUUID(), contractVersion: 'learning-results-v1', activity: 'quiz',
+        sharedTargetMilliseconds: 10000, words: [{id: 'cat', word: 'CAT',
+            options: [{id: 'yes'}, {id: 'no'}], correctOptionId: 'yes'}]};
+    let now = 0, start;
+    const firstStarted = new Promise(resolve => { start = resolve; });
+    const calls = [], signals = [];
+    const repository = {async mutate(kind, args, user, {signal}) {
+        calls.push(structuredClone(args));
+        signals.push(signal);
+        if (calls.length === 1) start();
+        if (calls.length <= 2) return new Promise(() => {}); // Transport may ignore cancellation.
+        const payload = JSON.parse(args.p_payload);
+        return {status: 'accepted', revision: 0, acceptedThroughSequence: 0, acceptedEvidenceBytes: 0,
+            acceptedStateHash: await sha256(bytes(null)), acceptedPrefixHash: await initialHash(payload.attemptId, task.id)};
+    }};
+    const sync = new LearningSync({store, repository, activeOwner: () => owner, now: () => now, timeoutMs: 30});
+    const delivery = new LearningDelivery({store, sync, activeOwner: () => owner, now: () => now, random: () => 0.5});
+    let drain;
+    delivery.register({registerDrain(_name, handler) { drain = handler; }});
+    try {
+        await LearningSession.create({task, ownerUserId: owner, preparationId: 'prepared', seed: 1, store, owner: () => owner});
+        const controller = new AbortController();
+        const first = drain({ownerUserId: owner, signal: controller.signal});
+        await firstStarted;
+        controller.abort();
+        await assert.rejects(first, {name: 'AbortError'});
+        assert.equal(signals[0].aborted, true);
+        assert.equal((await store.get('learningOutbox', owner, calls[0].p_operation_id)).attempts, undefined);
+        const paused = await drain({ownerUserId: owner});
+        assert.deepEqual(paused, {pending: 1, held: 0, retryAt: 1000});
+        assert.equal(signals[1].aborted, true);
+        now = 1000;
+        assert.deepEqual(await drain({ownerUserId: owner}), {pending: 0, held: 0, retryAt: null});
+        assert.deepEqual(calls[2], calls[1]);
+        assert.deepEqual(calls[1], calls[0]);
+    } finally {
+        await database.close();
+        await deleteDB(database.dbName);
+    }
+});
+
+test('confirmed payload retention follows the receipt date and keeps results, retries and unresolved work', async t => {
+    const owner = 'student', day = 86400000;
+    let now = 1000, active = owner;
+    const database = new ImageDB();
+    database.dbName = `retention-${crypto.randomUUID()}`;
+    const store = new LearningStore({database, activeOwner: () => active, now: () => now});
+    const task = {id: crypto.randomUUID(), contractVersion: 'learning-results-v1', activity: 'quiz',
+        sharedTargetMilliseconds: 10000, words: [{id: 'cat', word: 'CAT',
+            options: [{id: 'yes'}, {id: 'no'}], correctOptionId: 'yes'}]};
+    let head;
+    const receipts = new Map();
+    const repository = {async mutate(kind, args) {
+        const payload = JSON.parse(args.p_payload);
+        if (kind === 'claim') {
+            head = {revision: 0, acceptedThroughSequence: 0, acceptedPrefixHash: await initialHash(payload.attemptId, task.id),
+                acceptedStateHash: await sha256(bytes(null)), acceptedEvidenceBytes: 0};
+        } else if (kind === 'checkpoint') {
+            head = {revision: head.revision + 1, acceptedThroughSequence: payload.throughSequence, acceptedPrefixHash: payload.throughHash,
+                acceptedStateHash: await sha256(bytes(payload.recoverableState)),
+                acceptedEvidenceBytes: head.acceptedEvidenceBytes + payload.events.reduce((total, event) => total + frame(event).length, 0)};
+        } else head = {...head, revision: head.revision + 1};
+        const response = {...head, status: kind === 'submit' ? 'confirmed' : 'accepted', result: kind === 'submit' ? {points: 1000} : null};
+        receipts.set(args.p_operation_id, response);
+        return response;
+    }};
+    try {
+        const session = await LearningSession.create({task, ownerUserId: owner, preparationId: 'prepared', seed: 1, store, owner: () => owner});
+        const sync = new LearningSync({store, repository, activeOwner: () => active});
+        await session.resume();
+        await sync.drain(owner);
+        for (let i = 0; i < 20; i++) {
+            await session.draft({entry: 'a'.repeat(240) + i});
+            if (i % 4 === 3) await sync.drain(owner);
+        }
+        await session.original('cat:0', {optionId: 'yes'});
+        await session.submit();
+        await sync.drain(owner);
+        const db = await database.open(), id = session.attempt.id;
+        const original = await store.get('learningAttempts', owner, id);
+        const fullOutbox = await store.list('learningOutbox', owner);
+        assert.equal(original.confirmedAt, now);
+        assert.equal(original.confirmed, true);
+        assert.equal(fullOutbox.length, 25);
+        assert.deepEqual(await store.activeOperations(owner), []);
+        // A pre-upgrade confirmation has no reliable date. An old offline save date is insufficient.
+        const historic = {...original, id: 'legacy', attemptId: 'legacy', updatedAt: 1};
+        delete historic.confirmedAt;
+        await db.put('learningAttempts', historic);
+        const foreign = {...original, ownerUserId: 'other'};
+        await db.put('learningAttempts', foreign);
+        const terminal = fullOutbox.find(row => row.kind === 'submit');
+        await db.put('learningOutbox', {...terminal, id: 'legacy-terminal', attemptId: historic.id});
+        const at = timestamp => { now = timestamp; return store.listAttempts(owner); };
+        await at(1000 + day * 29);
+        assert.equal((await store.get('learningAttempts', owner, historic.id)).confirmedAt, now);
+        assert.deepEqual((await store.get('learningAttempts', owner, id)).events, original.events);
+        const held = {ownerUserId: owner, attemptId: id, id: 'unresolved', kind: 'writing', status: 'held', payload: {responses: {q: 'draft'}}};
+        for (const status of ['held', 'pending']) {
+            await db.put('learningOutbox', {...held, status});
+            await at(1000 + day * 30);
+            assert.deepEqual((await store.get('learningAttempts', owner, id)).events, original.events);
+            assert.deepEqual(await store.activeOperations(owner), [{...held, status}]);
+        }
+        await db.delete('learningOutbox', [owner, held.id]);
+        const compacted = (await at(now)).find(row => row.id === id);
+        assert.deepEqual(compacted.events, []);
+        assert.deepEqual(compacted.eventHashes, []);
+        assert.equal(compacted.prefixHash, original.prefixHash);
+        assert.deepEqual(compacted.result, original.result);
+        const reopened = new LearningSession({attempt: compacted, store, owner: () => owner});
+        assert.deepEqual(reopened.preview(), session.preview());
+        assert.deepEqual(reopened.combo(), session.combo());
+        assert.deepEqual(compacted.writingSnapshot, original.writingSnapshot);
+        const markers = (await store.list('learningOutbox', owner)).filter(row => row.attemptId === id);
+        assert.equal(markers.length, fullOutbox.length);
+        assert.ok(markers.every(row => !row.request && !row.state && !row.payload));
+        assert.ok(byteLength(markers) < byteLength(fullOutbox) / 3);
+        t.diagnostic(`Serialized outbox: ${byteLength(fullOutbox)} bytes before retention, ${byteLength(markers)} after.`);
+        for (const marker of markers.filter(row => row.status === 'accepted')) {
+            await store.acknowledge(owner, marker.id, receipts.get(marker.id), {});
+            await assert.rejects(store.acknowledge(owner, marker.id, {different: true}, {}), {code: 'OPERATION_CONFLICT'});
+        }
+        assert.deepEqual((await store.get('learningAttempts', owner, historic.id)).events, original.events);
+        assert.deepEqual(await db.get('learningAttempts', ['other', id]), foreign);
+        await at(1000 + day * 59);
+        assert.deepEqual((await store.get('learningAttempts', owner, historic.id)).events, []);
+        assert.deepEqual(await store.activeOperations(owner), []);
+    } finally {
+        await database.close();
+        await deleteDB(database.dbName);
+    }
+});

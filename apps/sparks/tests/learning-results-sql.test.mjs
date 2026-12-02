@@ -253,6 +253,8 @@ test('failure after reward insertion rolls finalization back and the frozen requ
   await db.exec(`create function private.learning_test_fail_after_awards() returns trigger language plpgsql as $$begin raise exception 'injected after awards';end$$;
    create trigger learning_test_fail_after_awards before update on public.student_progress_summary for each row execute function private.learning_test_fail_after_awards();`);
   await assert.rejects(sync.drain(user),/injected after awards/);
+  const validation=(await db.query('select accepted_validation from private.learning_result_attempts where id=$1',[session.attempt.id])).rows[0].accepted_validation;
+  assert.ok(validation.replayState);assert.equal(validation.evaluation.finished,true);
   assert.deepEqual((await db.query('select coins,total_xp from public.student_progress_summary where user_id=$1',[user])).rows[0],before);
   const {rows:[row]}=await db.query(`select a.completed_at,l.bridge_revision,l.completion_applied_at,(select count(*)::integer from private.learning_result_results where attempt_id=a.id and validation_status='validated') results,
    (select count(*)::integer from public.student_coin_ledger where event_key like 'learning:'||a.id::text||':%') ledger,
@@ -290,6 +292,8 @@ test('practice cannot earn full-attempt completion, rewards, support changes or 
   (select count(*)::integer from private.learning_result_support where user_id=$1 and context_key=$2) support,
   (select count(*)::integer from private.learning_result_board_entries where attempt_id=$3) board`,[user,context,result.attemptId]);
  assert.deepEqual(row,{progress:0,support:0,board:0});
+ const cache=(await db.query('select accepted_validation from private.learning_result_attempts where id=$1',[result.attemptId])).rows[0];
+ assert.equal(cache.accepted_validation,null);
 });
 
 test('independent SQL puzzle validation accepts generated complete grids and rejects altered geometry',async()=>{
@@ -351,8 +355,23 @@ test('teacher publication binds current source, grade authority, revisions and c
  const preparationsBefore=(await db.query('select count(*)::int n from private.learning_result_preparations')).rows[0].n;
  assert.deepEqual(await call('learning_prepare_v1',user,{...prepare,activity:'flashcards',expectedTaskId:null}),{status:'unavailable',code:'TASK_NOT_PUBLISHED'});
  assert.equal((await db.query('select count(*)::int n from private.learning_result_preparations')).rows[0].n,preparationsBefore);
- const prepared=await call('learning_prepare_v1',user,prepare);
+ const prepareOperation=crypto.randomUUID();
+ const readPrepared=async (payload=prepare,operation=prepareOperation)=>(await db.query(
+  'select public.prepare_student_learning_task_owned_v1($1,$2,$3) as result',
+  [user,operation,canonical({contractVersion:'learning-results-v1',...payload})])).rows[0].result;
+ const prepared=await readPrepared();
+ assert.deepEqual(Object.keys(prepared).sort(),['content','manifestHash','ownerUserId','passingTarget','preparationId','startContext','status','task','writing']);
+ assert.deepEqual(prepared.task,prepared.content.task);
+ assert.deepEqual(prepared.startContext,prepared.content.startContext);
+ assert.deepEqual(prepared.writing,prepared.content.writing);
  assert.equal(prepared.passingTarget,80);
+ const stored=(await db.query('select response from private.learning_result_receipts where operation_id=$1',[prepareOperation])).rows[0].response;
+ assert.deepEqual(Object.keys(stored).sort(),['_receiptFormat','content','manifestHash','ownerUserId','preparationId']);
+ assert.equal(stored._receiptFormat,'prepare-shared-v1');
+ const {task:sharedTask,source:sharedSource,...personalContent}=prepared.content;
+ assert.deepEqual(stored.content,personalContent);
+ const shared=(await db.query('select s.content from private.learning_lesson_snapshots s join private.learning_result_receipts r on r.lesson_key=s.key where r.user_id=$1 and r.operation_id=$2',[user,prepareOperation])).rows[0].content;
+ assert.deepEqual(shared,{task:sharedTask,source:sharedSource});
  (await import('../js/learningResults/task.js')).validateTask(prepared.task);
  const sqlContent=(await db.query('select private.learning_json_canonical_v1($1::json) text',[JSON.stringify(prepared.content)])).rows[0].text;
  assert.equal(sqlContent,canonical(prepared.content));
@@ -371,10 +390,52 @@ test('teacher publication binds current source, grade authority, revisions and c
  const republished=await call('learning_publish_v1',teacher,{...payload,expectedRevision:1,sharedTargetMilliseconds:20000});
  assert.notEqual(republished.taskId,published.taskId);
  await assert.rejects(call('learning_prepare_v1',user,prepare),/TASK_CHANGED/);
- assert.equal((await db.query('select package->\'task\'->>\'id\' id from private.learning_result_preparations where id=$1',[prepared.preparationId])).rows[0].id,published.taskId);
+ const frozen=(await db.query('select p.package,p.receipt_operation_id,private.learning_preparation_content_v1(p) as content from private.learning_result_preparations p where p.id=$1',[prepared.preparationId])).rows[0];
+ assert.deepEqual(frozen.package,{});
+ assert.equal(frozen.receipt_operation_id,prepareOperation);
+ assert.deepEqual(frozen.content,prepared.content);
+ await assert.rejects(db.query("update private.learning_result_receipts set response='{}' where user_id=$1 and operation_id=$2",[user,prepareOperation]),/IMMUTABLE_LEARNING_RECORD/);
+ await assert.rejects(db.query('delete from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,prepareOperation]),/foreign key constraint/);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[teacher]);
  await db.query("update public.vocabularies set words=words||'[{\"id\":\"cab\",\"word\":\"cab\",\"definition\":\"A taxi\"}]'::jsonb where id='publication-vocabulary'");
  assert.equal((await call('learning_prepare_v1',user,{...prepare,expectedTaskId:republished.taskId})).task.words.length,3);
+ // Assignment removal keeps the issued receipt while removing its preparation.
+ await db.exec('begin');
+ try {
+  // This fixture's normal progress rows independently prevent assignment deletion.
+  // Remove the synthetic prerequisite inside the rolled-back transaction.
+  await db.query('delete from public.student_activity_progress where assignment_id=$1',[assignment]);
+  await db.query('delete from public.student_unit_progress where assignment_id=$1',[assignment]);
+  await db.query('delete from public.class_assignments where id=$1',[assignment]);
+  assert.equal((await db.query('select id from private.learning_result_preparations where id=$1',[prepared.preparationId])).rows.length,0);
+  assert.deepEqual(await readPrepared(),prepared);
+ } finally { await db.exec('rollback'); }
+ // Both rows cascade on account deletion. The same operation UUID on a different
+ // account cannot be used as the preparation's content source.
+ const other=crypto.randomUUID(),otherPrepared=crypto.randomUUID();
+ await db.exec('alter table auth.users disable trigger user');
+ try { await db.query('insert into auth.users(id) values($1)',[other]); } finally { await db.exec('alter table auth.users enable trigger user'); }
+ const copyPreparation=()=>db.query(`insert into private.learning_result_preparations select
+  (jsonb_populate_record(null::private.learning_result_preparations,to_jsonb(p)||jsonb_build_object('id',$2::text,'user_id',$3::text))).*
+  from private.learning_result_preparations p where p.id=$1`,[prepared.preparationId,otherPrepared,other]);
+ await assert.rejects(copyPreparation(),/foreign key constraint/);
+ await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response)
+  values ($1,$2,'prepare','test',0,$3)`,[other,prepareOperation,{...stored,_receiptFormat:'prepare-content-v1',content:prepared.content,preparationId:otherPrepared,ownerUserId:other}]);
+ await copyPreparation();
+ await db.query('delete from auth.users where id=$1',[other]);
+ const remaining=await db.query(`select (select count(*) from private.learning_result_preparations where user_id=$1)
+  + (select count(*) from private.learning_result_receipts where user_id=$1) as count`,[other]);
+ assert.equal(Number(remaining.rows[0].count),0);
+ // Replaying an old preparation must work even after the private source row is gone.
+ await db.query('delete from private.learning_result_preparations where id=$1',[prepared.preparationId]);
+ assert.deepEqual(await readPrepared(),prepared);
+ await assert.rejects(readPrepared({...prepare,expectedTaskId:republished.taskId}),/OPERATION_CONFLICT/);
+ // Existing full receipts keep their exact wire response. No rewrite is required.
+ const legacyOperation=crypto.randomUUID();
+ await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response)
+  values ($1,$2,'prepare',private.learning_request_v1($1,$2,$3,'prepare')->>'requestHash',0,$4)`,
+  [user,legacyOperation,canonical({contractVersion:'learning-results-v1',...prepare}),prepared]);
+ assert.deepEqual(await readPrepared(prepare,legacyOperation),prepared);
  await assert.rejects(db.query('select private.learning_source_v1($1,7,false)',[JSON.stringify({kind:'vocabulary',id:'publication-vocabulary'})]),/ACTIVITY_UNAVAILABLE/);
  await assert.rejects(db.query('select private.learning_source_v1($1,6,false)',[JSON.stringify(source)]),/ACTIVITY_UNAVAILABLE/);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
@@ -419,8 +480,17 @@ test('append rejects invalid semantic transitions immediately and freezes origin
   }
   await db.query('update private.learning_result_attempts set accepted_validation=$2 where id=$1',[session.attempt.id,cached]);
   await sync.drain(user);
-  const refreshed=(await db.query('select accepted_validation value from private.learning_result_attempts where id=$1',[session.attempt.id])).rows[0].value;
-  assert.ok(refreshed.revision>cached.revision);assert.equal(refreshed.evaluation.finished,true);
+  const finalHead=(await db.query('select accepted_revision,bridge_revision,accepted_validation from private.learning_result_attempts where id=$1',[session.attempt.id])).rows[0];
+  assert.ok(finalHead.accepted_revision>cached.revision);
+  assert.equal(finalHead.bridge_revision,finalHead.accepted_revision);
+  assert.equal(finalHead.accepted_validation,null);
+  const request=JSON.stringify({attemptId:session.attempt.id,afterSequence:0});
+  const recovery=(await db.query('select public.get_student_learning_result_owned_v1($1,$2) as page',[user,request])).rows[0].page;
+  assert.deepEqual(recovery.events,session.attempt.events);
+  assert.equal(recovery.acceptedPrefixHash,session.attempt.prefixHash);
+  const replay=(await db.query('select private.learning_evaluate_v1($1,$2,$3,$4) as result',
+    [session.attempt.task,session.attempt.schedule,recovery.events,session.attempt.passingTarget])).rows[0].result;
+  assert.equal(replay.points,locked.points);assert.equal(replay.finished,true);
 
   const finalized=(await db.query('select points,recorded_milliseconds,validation_status from private.learning_result_results where attempt_id=$1',[claimed.id])).rows[0];
   assert.equal(finalized.points,locked.points);assert.equal(finalized.recorded_milliseconds,locked.recorded_milliseconds);assert.equal(finalized.validation_status,'validated');
@@ -455,10 +525,11 @@ test('reading publication derives automatic questions only and immutable writing
  await assert.rejects(call('learning_writing_v1',user,{...payload,writingRevisionId:crypto.randomUUID(),expectedWritingRevisionId:id,responses:{written:'Too short'}}),/WRITING_INCOMPLETE/);
  const retry=await call('learning_prepare_v1',user,{source,grade:7,activity:'reading-check',expectedTaskId:published.taskId});
  assert.equal(retry.task.id,prepared.task.id);assert.deepEqual(retry.writing.responses,responses);assert.equal(retry.writing.writingRevisionId,id);
- assert.deepEqual((await db.query('select responses from private.learning_result_writing_revisions where id=$1',[id])).rows[0].responses,responses);
+ const short=(await db.query('select responses,receipt_operation_id from private.learning_result_writing_revisions where id=$1',[id])).rows[0];
+ assert.deepEqual(short,{responses,receipt_operation_id:null});
  assert.deepEqual((await db.query("select answers,is_complete,evaluation from public.student_spark_responses where user_id=$1 and spark_id='writing-reading'",[user])).rows[0],{answers:responses,is_complete:false,evaluation:{}});
  const database=new ImageDB();database.dbName=`reading-submit-${crypto.randomUUID()}`;const store=new LearningStore({database,activeOwner:()=>user});
- let loseWriting=true;const edited={written:'Bats use their wings to fly through the air.'};
+ let loseWriting=true;const edited={written:Array(8).fill('Bats use their wings to fly and their ears to find food.').join(' ')};
  const repository={async mutate(kind,args,owner){const name={claim:'learning_claim_v1',checkpoint:'learning_checkpoint_v1',submit:'learning_submit_v1',writing:'learning_writing_v1'}[kind];const result=(await db.query(`select private.${name}($1,$2,$3) result`,[owner,args.p_operation_id,args.p_payload])).rows[0].result;if(kind==='writing' && loseWriting){loseWriting=false;throw new Error('lost writing response');}return result;}};
  try {
   const session=await LearningSession.create({task:prepared.task,preparationId:prepared.preparationId,ownerUserId:user,seed:1,startContext:prepared.startContext,writingSnapshot:retry.writing,store,owner:()=>user});
@@ -471,6 +542,42 @@ test('reading publication derives automatic questions only and immutable writing
   const projection=(await db.query("select answers,is_complete,evaluation from public.student_spark_responses where user_id=$1 and spark_id='writing-reading'",[user])).rows[0];
   assert.deepEqual(projection.answers,{...edited,mc:0});assert.equal(projection.is_complete,true);assert.equal(projection.evaluation.automaticTotal,1);
   const savedAttempt=await store.get('learningAttempts',user,session.attempt.id);assert.equal(savedAttempt.confirmed,true);assert.equal(savedAttempt.result.rewards.coins,0);assert.equal(savedAttempt.result.rewards.xp,0);
+  const recovered=(await db.query('select public.get_student_learning_result_owned_v1($1,$2) as result',
+   [user,JSON.stringify({mode:'recovery',attemptId:session.attempt.id})])).rows[0].result.recovery;
+  assert.deepEqual(recovered.content,prepared.content);
+  assert.deepEqual(recovered.writing.responses,edited);
+  const repeat=await call('learning_prepare_v1',user,{source,grade:7,activity:'reading-check',expectedTaskId:published.taskId});
+  assert.deepEqual(repeat.writing.responses,edited);
+  assert.equal(repeat.writing.writingRevisionId,editedId);
+  assert.equal(recovered.manifestHash,prepared.manifestHash);
+  const revision=async ()=>(await db.query(`select to_jsonb(w) as stored, private.learning_writing_answers_v1(w) as answers
+   from private.learning_result_writing_revisions w where id=$1`,[editedId])).rows[0];
+  const linked=await revision();
+  assert.deepEqual(linked.answers,edited);
+  assert.deepEqual(linked.stored.responses,{});
+  const frozenOp=linked.stored.receipt_operation_id;assert.ok(frozenOp);
+  assert.deepEqual((await db.query('select response from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,frozenOp])).rows[0].response.responses,edited);
+  await assert.rejects(db.query("update private.learning_result_writing_revisions set receipt_operation_id=null,responses='{}' where id=$1",[editedId]),/IMMUTABLE_LEARNING_RECORD/);
+  // A receipt can still be edited or removed independently. In either case the
+  // revision remains an immutable copy of exactly what the student submitted.
+  for(const action of ["update private.learning_result_receipts set response=jsonb_set(response,'{responses}','{}')",
+                       'delete from private.learning_result_receipts']){
+   await db.exec('begin');
+   try {
+    // A private receipt-maintenance role previously needed only receipt privileges.
+    await db.exec('create role writing_receipt_maintenance bypassrls; grant usage on schema private to writing_receipt_maintenance; grant select,update,delete on private.learning_result_receipts to writing_receipt_maintenance; set local role writing_receipt_maintenance');
+    await db.query(action+' where user_id=$1 and operation_id=$2',[user,frozenOp]);
+    await db.exec('reset role');
+    const detached=await revision();
+    assert.equal(detached.stored.receipt_operation_id,null);
+    assert.deepEqual(detached.stored.responses,edited);assert.deepEqual(detached.answers,edited);
+    const stale=(await db.query('select private.learning_writing_answers_v1(jsonb_populate_record(null::private.learning_result_writing_revisions,$1)) as answers',[linked.stored])).rows[0];
+    assert.deepEqual(stale.answers,edited);
+   } finally { await db.exec('rollback'); }
+  }
+  assert.equal((await revision()).stored.receipt_operation_id,frozenOp);
+  const questionSnapshot=(await db.query("select question_snapshot from public.student_spark_responses where user_id=$1 and spark_id='writing-reading'",[user])).rows[0].question_snapshot;
+  assert.deepEqual(questionSnapshot,prepared.content.source.questions);
  }finally{await database.close();await deleteDB(database.dbName);}
 
 });
@@ -604,16 +711,71 @@ test('offline classroom reading retries deliver writing and results in causal or
  const database=new ImageDB();database.dbName=`reading-chain-${crypto.randomUUID()}`;const store=new LearningStore({database,activeOwner:()=>user});
  try{
   const first=await LearningSession.create({task:prepared.task,preparationId:prepared.preparationId,ownerUserId:user,seed:1,startContext:prepared.startContext,writingSnapshot:prepared.writing,store,owner:()=>user});
-  const writing=await first.stageWriting({written:'My first written explanation.'});await first.resume();await first.submitReading({responses:{'mc:0':{optionId:'option:1'}},writingRevisionId:writing});
+  const originalWriting={written:Array(10).fill('My first written explanation.').join(' ')};
+  const writing=await first.stageWriting(originalWriting);await first.resume();await first.submitReading({responses:{'mc:0':{optionId:'option:1'}},writingRevisionId:writing});
   const second=await LearningSession.create({task:prepared.task,preparationId:prepared.preparationId,ownerUserId:user,seed:2,startContext:prepared.startContext,writingSnapshot:first.attempt.writingSnapshot,predecessorAttemptId:first.attempt.id,store,owner:()=>user});
   const edited=await second.stageWriting({written:'My edited explanation is preserved.'});await second.resume();await second.submitReading({responses:{'mc:0':{optionId:'option:0'}},writingRevisionId:edited});
-  const repository={async mutate(kind,args,owner){const name={claim:'learning_claim_v1',checkpoint:'learning_checkpoint_v1',submit:'learning_submit_v1',writing:'learning_writing_v1'}[kind];return (await db.query(`select private.${name}($1,$2,$3) value`,[owner,args.p_operation_id,args.p_payload])).rows[0].value;}};
+  const writingOperations=[];
+  const counts=async tx=>(await tx.query(`select n_tup_ins::int as inserted,n_tup_upd::int as updated
+   from pg_stat_xact_user_tables where schemaname='public' and relname='class_assignment_responses'`)).rows[0];
+  const repository={async mutate(kind,args,owner){
+   const name={claim:'learning_claim_v1',checkpoint:'learning_checkpoint_v1',submit:'learning_submit_v1',writing:'learning_writing_v1'}[kind];
+   return db.transaction(async tx=>{
+    const before=kind==='writing' && await counts(tx);
+    const result=(await tx.query(`select private.${name}($1,$2,$3) value`,[owner,args.p_operation_id,args.p_payload])).rows[0].value;
+    if(before){
+     const after=await counts(tx);
+     writingOperations.push({inserted:after.inserted-before.inserted,updated:after.updated-before.updated});
+    }
+    return result;
+   });
+  }};
   await new LearningSync({store,repository,activeOwner:()=>user}).drain(user);
+  assert.deepEqual(writingOperations,[{inserted:1,updated:0},{inserted:0,updated:2}]);
+  assert.equal((await db.query(`select count(*)::int n from pg_publication_tables where tablename='class_assignment_responses' and schemaname='public'`)).rows[0].n,0);
   assert.equal((await store.get('learningAttempts',user,first.attempt.id)).confirmed,true);assert.equal((await store.get('learningAttempts',user,second.attempt.id)).confirmed,true);
+  const historical=(await db.query('select receipt_operation_id,private.learning_writing_answers_v1(w) as answers from private.learning_result_writing_revisions w where id=$1',[writing])).rows[0];
+  assert.ok(historical.receipt_operation_id);assert.deepEqual(historical.answers,originalWriting);
   const response=(await db.query('select answers,evaluation,revision from public.class_assignment_responses where assignment_id=$1 and student_id=$2',[assignment,user])).rows[0];assert.equal(response.answers.written,'My edited explanation is preserved.');assert.equal(response.answers.mc,0);assert.equal(response.evaluation.points,1000);assert.equal(response.revision,4);
  }finally{await database.close();await deleteDB(database.dbName);}
 });
 
+
+test('archived writing survives assignment deletion and owner-bound copies cascade on account removal',async()=>{
+ const other=crypto.randomUUID(),assignment=crypto.randomUUID(),version='synthetic-version',answers={written:'An archived student explanation.'};
+ await db.exec('begin');
+ try {
+  await db.exec('alter table auth.users disable trigger user');
+  await db.query('insert into auth.users(id) values($1)',[other]);await db.exec('alter table auth.users enable trigger user');
+  await db.query(`insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key)
+   select $1,school_id,owner_id,class_id,version_id,'Writing archive fixture',kind,release_at,gen_random_uuid()
+   from public.class_assignments where title='Offline reading' limit 1`,[assignment]);
+  const addRevision=async assignmentId=>{
+   const id=crypto.randomUUID(),op=crypto.randomUUID(),response={status:'saved',writingRevisionId:id,responses:answers,legacyRevision:2};
+   await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response)
+    values($1,$2,'writing','fixture',2,$3)`,[other,op,response]);
+   await db.query(`insert into private.learning_result_writing_revisions(id,user_id,assignment_id,context_key,spark_id,content_version,responses,receipt_operation_id)
+    values($1,$2,$3,'fixture','writing-reading',$4,'{}',$5)`,[id,other,assignmentId,version,op]);
+   return {id,op,response};
+  };
+  const assigned=await addRevision(assignment);
+  await db.query('delete from public.class_assignments where id=$1',[assignment]);
+  assert.equal((await db.query('select id from private.learning_result_writing_revisions where id=$1',[assigned.id])).rows.length,0);
+  assert.deepEqual((await db.query('select response from private.learning_result_receipts where user_id=$1 and operation_id=$2',[other,assigned.op])).rows[0].response,assigned.response);
+  const independent=await addRevision(null);
+  await db.exec('savepoint owner_mismatch');
+  await assert.rejects(db.query(`insert into private.learning_result_writing_revisions(id,user_id,context_key,spark_id,content_version,responses,receipt_operation_id)
+   values(gen_random_uuid(),$1,'fixture','writing-reading',$2,'{}',$3)`,[user,version,independent.op]),/foreign key constraint/);
+  await db.exec('rollback to owner_mismatch');
+  // The hosted Auth admin owns auth.users and has no application-table grant.
+  await db.exec('create role supabase_auth_admin; grant usage on schema auth to supabase_auth_admin; grant select,delete on auth.users to supabase_auth_admin; set local role supabase_auth_admin');
+  await db.query('delete from auth.users where id=$1',[other]);
+  await db.exec('reset role');
+  const remaining=(await db.query(`select (select count(*) from private.learning_result_receipts where user_id=$1)
+   + (select count(*) from private.learning_result_writing_revisions where user_id=$1) as n`,[other])).rows[0];
+  assert.equal(Number(remaining.n),0);
+ } finally { await db.exec('rollback'); }
+});
 
 test('incremental validation equals full replay across clue, out-of-order originals, correction and combo boundaries',async()=>{
  const task={activity:'matching',appearances:2,sharedTargetMilliseconds:10000,words:[{id:'cat',word:'CAT'},{id:'bat',word:'BAT'}]};
@@ -629,10 +791,28 @@ test('incremental validation equals full replay across clue, out-of-order origin
    const chunk=events.slice(offset,offset+size),through=offset+chunk.length;
    const incremental=(await db.query('select private.learning_evaluate_incremental_v1($1,$2,$3,80,null,false,$4) result',[task,schedule,chunk,previous])).rows[0].result;
    previous=incremental.replayState;delete incremental.replayState;
+   assert.equal(previous.version,2);
+   for(const outcome of previous.originalOutcomes) if(outcome) assert.equal(Object.hasOwn(outcome,'wordId'),false);
    const full=(await db.query('select private.learning_evaluate_v1($1,$2,$3,80,null,false) result',[task,schedule,events.slice(0,through)])).rows[0].result;
    assert.deepEqual(incremental,full,`chunk size ${size}, prefix ${through}`);
   }
  }
+ // Continue an actual pre-upgrade checkpoint and compare against the original
+ // evaluator's complete result, including corrections after a wrong answer.
+ const legacy=await createLearningPostgres({beforeMigration:'20261202054358_reuse_schedule_keys_in_learning_validation.sql'});
+ try {
+  const prefix=(await legacy.db.query('select private.learning_evaluate_incremental_v1($1,$2,$3,80,null,false,null) as result',
+   [task,schedule,events.slice(0,5)])).rows[0].result.replayState;
+  assert.equal(prefix.version,1);
+  assert.ok(prefix.originalOutcomes.some(outcome=>outcome?.wordId));
+  const expected=(await legacy.db.query('select private.learning_evaluate_v1($1,$2,$3,80) as result',[task,schedule,events])).rows[0].result;
+  const migrated=(await db.query('select private.learning_evaluate_incremental_v1($1,$2,$3,80,null,true,$4) as result',
+   [task,schedule,events.slice(5),prefix])).rows[0].result;
+  const {replayState,...scored}=migrated;
+  assert.equal(replayState.version,2);
+  assert.ok(replayState.originalOutcomes.every(outcome=>!Object.hasOwn(outcome,'wordId')));
+  assert.deepEqual(scored,expected);
+ } finally { await legacy.db.close(); }
  const rights=(await db.query("select has_function_privilege('authenticated','private.learning_evaluate_incremental_v1(jsonb,jsonb,jsonb,integer,uuid,boolean,jsonb)','EXECUTE') allowed")).rows[0];
  assert.equal(rights.allowed,false);
 });
@@ -669,5 +849,39 @@ test('pair insertion rejects mismatched sources and mutable updates retain froze
  for(const name of columns){
   const value=original[name]===null?(name==='assignment_id'?crypto.randomUUID():'changed'):null;
   await assert.rejects(db.query(`update private.student_activity_attempts set ${name}=(jsonb_populate_record(null::private.student_activity_attempts,jsonb_build_object($1::text,$2::jsonb))).${name} where id=$3`,[name,value===null?null:JSON.stringify(value),attemptId]),name==='assignment_id'?/IMMUTABLE_ATTEMPT_PROTOCOL|Assignment context does not match the unit key/:/IMMUTABLE_ATTEMPT_PROTOCOL/,name);
+ }
+});
+
+test('evidence pages respect the exact UTF-8 byte and row limits across cursor digit boundaries', async () => {
+ const firstSequence = 9999;
+ const events = Array.from({ length: 1001 }, (_,i) => ({
+  type:'resume', attemptId, eventId:crypto.randomUUID(), sequence:firstSequence+i, recordedMilliseconds:i
+ }));
+ const read = async (afterSequence, summary) => (await db.query(
+  'select private.learning_evidence_page_v1($1,$2,$3) as page',[attemptId,afterSequence,summary]
+ )).rows[0].page;
+ await db.query(`insert into private.learning_result_evidence(attempt_id,sequence,event_id,event_type,canonical_bytes,prefix_hash)
+  select $1,(event->>'sequence')::int,(event->>'eventId')::uuid,'resume',convert_to(encoded,'UTF8'),repeat('0',64)
+  from jsonb_array_elements_text($2) encoded cross join lateral (select encoded::jsonb as event) parsed`,
+  [attemptId,JSON.stringify(events.map(canonical))]);
+ try {
+  const summary = {note:'revisión\n𐀀',padding:''};
+  const candidate = {...summary,events:events.slice(0,2),hasMore:true,nextAfterSequence:10000};
+  summary.padding = 'x'.repeat(196608-byteLength(candidate));
+  const exact = await read(firstSequence-1,summary);
+  assert.deepEqual(exact.events,events.slice(0,2));
+  assert.equal(exact.nextAfterSequence,10000);
+  assert.equal(exact.hasMore,true);
+  assert.equal(byteLength(exact),196608);
+  const tooLarge = await read(firstSequence-1,{...summary,padding:summary.padding+'x'});
+  assert.deepEqual(tooLarge.events,events.slice(0,1));
+  const first = await read(firstSequence-1,{});
+  assert.deepEqual(first.events,events.slice(0,1000));assert.equal(first.hasMore,true);
+  const last = await read(first.nextAfterSequence,{});
+  assert.deepEqual(last,{events:events.slice(1000),hasMore:false,nextAfterSequence:events.at(-1).sequence});
+  assert.deepEqual(await read(last.nextAfterSequence,{}),{events:[],hasMore:false,nextAfterSequence:last.nextAfterSequence});
+ } finally {
+  await db.query('delete from private.learning_result_evidence where attempt_id=$1 and sequence between $2 and $3',
+   [attemptId,firstSequence,events.at(-1).sequence]);
  }
 });

@@ -1,23 +1,55 @@
 import { readSectionQuery } from './sectionRead.js';
 
-// Callers own filters and a deterministic order ending in a unique key.
-// Count the first page because a server cap may be smaller than our page size.
-export async function readCollection(getClient, build, signal, client) {
+// The last visible row supplies the cursor for the next live page.
+// Callers supply an order ending in a unique key. This avoids page shifts from
+// inserts/deletes; concurrent edits to ordering values are not a frozen snapshot.
+function afterCursor(order, row) {
+    const alternatives = [], prefix = [];
+    for (const [column, ascending = true] of order) {
+        const value = row[column];
+        if (value === undefined) throw new Error(`Missing collection cursor column: ${column}`);
+        const quoted = '"' + String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"';
+        const nullsFirst = !ascending;
+        const following = value === null
+            ? (nullsFirst ? [`${column}.not.is.null`] : [])
+            : [`${column}.${ascending ? 'gt' : 'lt'}.${quoted}`,
+                ...(!nullsFirst ? [`${column}.is.null`] : [])];
+        for (const condition of following) {
+            alternatives.push(prefix.length ? `and(${[...prefix, condition].join(',')})` : condition);
+        }
+        prefix.push(value === null ? `${column}.is.null` : `${column}.eq.${quoted}`);
+    }
+    return alternatives.join(',');
+}
+
+export async function readCollection(getClient, build, { order, signal, client } = {}) {
+    if (!order?.length || order.some(([column]) => !/^[a-z_][a-z0-9_]*$/.test(column))) {
+        throw new TypeError('Collections require explicit cursor columns ending in a unique key.');
+    }
     signal?.throwIfAborted();
     client ||= await getClient();
     signal?.throwIfAborted();
     const rows = [];
-    let total = null;
-    do {
+    let cursor;
+    for (;;) {
         signal?.throwIfAborted();
-        let query = build(client, rows.length ? undefined : { count: 'exact' })
-            .range(rows.length, rows.length + 499);
+        let query = build(client, cursor ? undefined : { count: 'exact' });
+        for (const [column, ascending = true] of order) query = query.order(column, { ascending, nullsFirst: !ascending });
+        if (cursor) query = query.or(afterCursor(order, cursor));
+        query = query.range(0, 499);
         const { data, error, count } = await readSectionQuery(query, { signal });
         signal?.throwIfAborted();
         if (error) throw error;
-        if (count != null) total = count;
         if (!data?.length) break;
+        const next = data.at(-1);
+        if (cursor && order.every(([column]) => cursor[column] === next[column])) {
+            throw new Error('Collection cursor did not advance.');
+        }
         rows.push(...data);
-    } while (total === null || rows.length < total);
+        // A complete first response is one database statement and needs no cursor.
+        // Once paging starts, its original count cannot describe a changing list.
+        if (!cursor && count != null && data.length === count) break;
+        cursor = next;
+    }
     return rows;
 }

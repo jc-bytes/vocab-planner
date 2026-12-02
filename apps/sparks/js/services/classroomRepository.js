@@ -13,7 +13,7 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         const snapshot = JSON.parse(JSON.stringify(args));
         return write(client => client.rpc(name, snapshot), options);
     };
-    const collection = (build, signal, client) => readCollection(getClient, build, signal, client);
+    const collection = (build, order, signal, client) => readCollection(getClient, build, {order, signal, client});
     async function result(query, signal) {
         const { data, error } = await (signal ? query.abortSignal(signal) : query);
         if (error) throw error;
@@ -76,7 +76,7 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         async listSubjects(options = {}) {
             const schoolId = getSchoolId();
             return collection((client, count) => client.from('teacher_subjects').select('*', count)
-                .eq('school_id', schoolId).order('name').order('id'), options.signal);
+                .eq('school_id', schoolId), [['name'], ['id']], options.signal);
         },
         async createSubject(name, options) {
             const schoolId = getSchoolId();
@@ -98,9 +98,9 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
             if (!user) throw new Error('Sign in to assign materials.');
             const [vocabulary, sparks] = await Promise.all([
                 collection((client, count) => client.from('vocabularies').select('id,name,content_revision', count)
-                    .eq('school_id', schoolId).is('archived_at', null).order('name').order('id'), options.signal, client),
+                    .eq('school_id', schoolId).is('archived_at', null), [['name'], ['id']], options.signal, client),
                 collection((client, count) => client.from('weekly_sparks').select('id,title', count)
-                    .eq('school_id', schoolId).order('title').order('id'), options.signal, client)
+                    .eq('school_id', schoolId), [['title'], ['id']], options.signal, client)
             ]);
             return [...vocabulary.map(v => ({ id: v.id, title: v.name, revision: v.content_revision, kind: 'vocabulary' })),
                 ...sparks.map(s => ({ id: s.id, title: s.title, kind: 'spark' }))];
@@ -130,20 +130,18 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         async listAssignments(classId, options = {}) {
             const schoolId = classId ? null : getSchoolId();
             return collection((client, count) => client.from('class_assignments').select('*', count)
-                .eq(classId ? 'class_id' : 'school_id', classId || schoolId)
-                .order('release_at', { ascending: false }).order('id', { ascending: false }), options.signal);
+                .eq(classId ? 'class_id' : 'school_id', classId || schoolId), [['release_at', false], ['id', false]], options.signal);
         },
         async listResponses(assignmentId, options = {}) {
             return collection((client, count) => client.from('class_assignment_responses').select('*', count)
-                .eq('assignment_id', assignmentId).order('submitted_at').order('student_id'), options.signal);
+                .eq('assignment_id', assignmentId), [['submitted_at'], ['student_id']], options.signal);
         },
         async listReviewResponses(assignmentIds, options = {}) {
             const rows = [], ids = [...new Set(assignmentIds)];
             for (let offset = 0; offset < ids.length; offset += 50) {
                 rows.push(...await collection((client, count) => client.from('class_assignment_responses')
                     .select('assignment_id,student_id,revision,evaluation', count)
-                    .in('assignment_id', ids.slice(offset, offset + 50))
-                    .order('assignment_id').order('student_id'), options.signal));
+                    .in('assignment_id', ids.slice(offset, offset + 50)), [['assignment_id'], ['student_id']], options.signal));
             }
             return rows;
         },

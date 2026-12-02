@@ -257,10 +257,15 @@ async function auditTeacherStudentProfile(page, baseUrl) {
     if (!new URL(page.url()).hash.startsWith('#/teacher/students?class=')) throw new Error('Profile Back did not restore the selected Students class.');
 }
 
+async function openTeacherSettings(page, baseUrl) {
+    await page.goto(`${baseUrl}/teacher.html#/teacher/settings`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#teacher-data-management-view.active[aria-labelledby="tab-settings"]').waitFor();
+    await page.locator('#tab-settings[aria-selected="true"]').waitFor({ state: 'attached' });
+}
+
 async function assertTeacherMobileMenu(page, baseUrl) {
     await page.setViewportSize({ width: 390, height: viewportHeight });
-    await page.goto(`${baseUrl}/teacher.html#/teacher/settings`, { waitUntil: 'domcontentloaded' });
-    await waitForApp(page);
+    await openTeacherSettings(page, baseUrl);
 
     const closedState = await page.evaluate(() => {
         const visibleRect = (selector) => {
@@ -333,8 +338,7 @@ async function assertTeacherMobileMenu(page, baseUrl) {
 
 async function assertDataAndSettingsTabs(page, baseUrl) {
     await page.setViewportSize({ width: 390, height: viewportHeight });
-    await page.goto(`${baseUrl}/teacher.html#/teacher/settings`, { waitUntil: 'domcontentloaded' });
-    await waitForApp(page);
+    await openTeacherSettings(page, baseUrl);
 
     const settingsState = await page.evaluate(() => {
         const visiblePanels = Array.from(document.querySelectorAll('.data-tab-content'))

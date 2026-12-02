@@ -23,12 +23,13 @@ export const learningPlatformFixture=`create schema extensions;create schema aut
  create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
  create publication supabase_realtime;
  `;
-export async function createLearningPostgres() {
+export async function createLearningPostgres({beforeMigration} = {}) {
 const db=new PGlite({extensions:{citext,pgcrypto}});await db.waitReady;
 try {
  await db.exec(learningPlatformFixture);
  let count=0;
  for(const name of (await readdir(root)).filter(n=>n.endsWith('.sql')).sort()) {
+  if (name === beforeMigration) break;
   try {await db.exec((await readFile(new URL(name,root),'utf8')).replace('create extension if not exists pg_cron;','-- pg_cron scheduling is a platform stub in this isolated test.'));count++;}catch(error){console.error(name+': '+error.message);throw error;}
  }
  return {db,migrationCount:count};

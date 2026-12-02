@@ -81,6 +81,42 @@ async function createPersistence() {
     return { persistence, sm, localSaves, coinAwards };
 }
 
+test('untimed clock ticks do not submit another progress receipt for the same work', async t => {
+    const previousOwner = getActiveStudentStorageOwner();
+    t.after(() => setActiveStudentStorageOwner(previousOwner));
+    setActiveStudentStorageOwner('student-1');
+    const { persistence, sm } = await createPersistence();
+    const session = persistence.activities.session;
+    const clock = { activeSeconds: 5, timeLimitSeconds: null };
+    session.getActivityTimeSnapshot = () => clock;
+    const requests = [], timeReports = [];
+    t.mock.method(supabaseService, 'submitStudentActivityProgress', async payload => {
+        requests.push(payload);
+        return { totalXp: 0 };
+    });
+    t.mock.method(persistence, 'reportActiveTime', async snapshot => timeReports.push(snapshot.activeSeconds));
+    t.mock.method(persistence, 'applyActivityProgressResult', () => {});
+    const partial = { score: 20 };
+    for (const seconds of [5, 10, 15, 20]) {
+        clock.activeSeconds = seconds;
+        await persistence.syncActivityProgressToCloud('matching', partial);
+    }
+    assert.equal(requests.length, 1);
+    assert.deepEqual(timeReports, []);
+    await persistence.syncActivityProgressToCloud('matching', { score: 40 });
+    sm.studentProfile.grade = '7';
+    await persistence.syncActivityProgressToCloud('matching', { score: 40 });
+    sm.progress.clientId = 'replacement-client';
+    await persistence.syncActivityProgressToCloud('matching', { score: 40 });
+    assert.equal(requests.length, 4);
+    clock.timeLimitSeconds = 60;
+    await persistence.syncActivityProgressToCloud('matching', { score: 40 });
+    clock.activeSeconds = 25;
+    await persistence.syncActivityProgressToCloud('matching', { score: 40 });
+    assert.deepEqual(timeReports, [20, 25]);
+    assert.equal(requests.length, 6);
+});
+
 for (const recovery of ['same completion', 'new progress', 'explicit flush']) {
     test(`uncertain activity save plus quota failure preserves its receipt for ${recovery}`, async t => {
         const previousOwner = getActiveStudentStorageOwner();

@@ -1,4 +1,5 @@
 import { schoolSessionKey } from './services/schoolScope.js';
+import { getOptionalLocalStorage } from './services/optionalPreferences.js';
 import '../css/teacherGroups.css';
 import { $, createElement, notifications } from './main.js';
 import { classroomRepository } from './services/classroomRepository.js';
@@ -30,7 +31,7 @@ class TeacherGroupsFeature {
         refreshIcons,
         repository = teacherGroupRestrictionsRepository,
         feedback = notifications,
-        storage = globalThis.localStorage,
+        storage = getOptionalLocalStorage(),
         clipboard = globalThis.navigator?.clipboard,
         createRestrictionId = () => createUniqueId(),
         query = $

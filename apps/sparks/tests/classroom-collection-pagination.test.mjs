@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createClassroomRepository } from '../js/services/classroomRepository.js';
 
+// Minimal PostgREST expression evaluator for the in-memory transport fixture.
+function terms(text) {
+    const result = []; let depth = 0, quoted = false, escaped = false, start = 0;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (escaped) { escaped = false; continue; }
+        if (quoted && c === '\\') { escaped = true; continue; }
+        if (c === '"') quoted = !quoted;
+        if (quoted) continue;
+        if (c === '(') depth++;
+        if (c === ')') depth--;
+        if (c === ',' && !depth) { result.push(text.slice(start, i)); start = i + 1; }
+    }
+    result.push(text.slice(start)); return result;
+}
+function matches(row, expression) {
+    if (expression.startsWith('and(')) return terms(expression.slice(4, -1)).every(term => matches(row, term));
+    const [, key, op, raw] = expression.match(/^(\w+)\.(not\.is|is|eq|gt|lt)\.(.*)$/s);
+    const value = raw === 'null' ? null : raw.slice(1, -1).replace(/\\(.)/gs, '$1');
+    if (op === 'is') return row[key] == null;
+    if (op === 'not.is') return row[key] != null;
+    if (op === 'eq') return row[key] === value;
+    return row[key] != null && (op === 'gt' ? row[key] > value : row[key] < value);
+}
+
 function fixture({ cap = 1000, count = true, beforePage = () => {} } = {}) {
     const calls = [], tables = {}, controller = new AbortController();
     let scope = 'school-a', clientCalls = 0;
@@ -14,12 +39,14 @@ function fixture({ cap = 1000, count = true, beforePage = () => {} } = {}) {
             is(key, value) { call.filters.push([key, value]); return query; },
             in(key, values) { call.filters.push([key, values]); return query; },
             order(key, options) { call.orders.push([key, options?.ascending !== false]); return query; },
+            or(expression) { call.cursor = expression; return query; },
             range(start, end) { call.start = start; call.end = end; return query; },
             abortSignal(signal) { call.signal = signal; return query; },
             then(resolve, reject) { return Promise.resolve().then(() => {
                 beforePage(call, { controller, setScope: value => { scope = value; } });
                 let rows = (tables[table] || []).filter(row => call.filters.every(([key, value]) => Array.isArray(value) ? value.includes(row[key]) : (row[key] ?? null) === value));
-                rows = rows.toSorted((a, b) => { for (const [key, asc] of call.orders) { const comparison = String(a[key]).localeCompare(String(b[key])); if (comparison) return asc ? comparison : -comparison; } return 0; });
+                if (call.cursor) rows = rows.filter(row => terms(call.cursor).some(term => matches(row, term)));
+                rows = rows.toSorted((a, b) => { for (const [key, asc] of call.orders) { const comparison = a[key] == null ? (b[key] == null ? 0 : 1) : b[key] == null ? -1 : String(a[key]).localeCompare(String(b[key])); if (comparison) return asc ? comparison : -comparison; } return 0; });
                 return { data: rows.slice(call.start, Math.min(call.end + 1, call.start + cap)), error: null,
                     count: count && call.count === 'exact' ? rows.length : null };
             }).then(resolve, reject); }
@@ -90,16 +117,16 @@ test('pre-aborted reads do not initialize the client', async () => {
 });
 
 test('later-page cancellation rejects instead of returning partial results', async () => {
-    const f = fixture({ beforePage: (call, { controller }) => { if (call.start > 0) controller.abort(); } });
+    const f = fixture({ beforePage: (call, { controller }) => { if (call.cursor) controller.abort(); } });
     f.tables.class_assignments = rows(1200);
     await assert.rejects(f.repository.listAssignments(undefined, { signal: f.controller.signal }), { name: 'AbortError' });
     assert.equal(f.calls.length, 2);
-    assert.equal(f.calls.at(-1).signal.aborted, true, 'caller cancellation aborts the active page transport');
+    assert.equal(f.calls.at(-1).signal.aborted, true);
 });
 
 test('later-page failures reject instead of returning partial results', async () => {
     const failure = new Error('Page failed');
-    const f = fixture({ beforePage: call => { if (call.start > 0) throw failure; } }); f.tables.class_assignments = rows(1200);
+    const f = fixture({ beforePage: call => { if (call.cursor) throw failure; } }); f.tables.class_assignments = rows(1200);
     await assert.rejects(f.repository.listAssignments(), error => error === failure);
 });
 
@@ -107,4 +134,34 @@ test('assignment repository is loaded only inside the optional student assignmen
     const source = await readFile(new URL('../js/student/studentActivityVocabularyDataMethods.js', import.meta.url), 'utf8');
     assert.doesNotMatch(source, /^import .*classroomRepository.*from/m);
     assert.match(source, /if \(vocabMeta.assignmentId\) \{\s*try \{\s*const \{ classroomRepository, assignmentVocabulary \} = await import\('\.\.\/services\/classroomRepository.js'\);\s*if \(!isCurrentLoad\(\)\) return;\s*const detail = await classroomRepository.readAssignment/);
+});
+
+
+test('inserts and deletes before the cursor do not duplicate or omit existing assignments', async () => {
+    for (const operation of ['insert', 'delete']) {
+        let f, pages = 0;
+        f = fixture({ cap: 2, beforePage: () => {
+            if (++pages !== 2) return;
+            if (operation === 'insert') f.tables.class_assignments.push(...rows(1, { id: '99999' }));
+            else f.tables.class_assignments = f.tables.class_assignments.filter(row => row.id !== '00004');
+        } });
+        f.tables.class_assignments = rows(5);
+        const result = await f.repository.listAssignments('class-a');
+        assert.deepEqual(result.map(row => row.id), ['00004', '00003', '00002', '00001', '00000']);
+    }
+});
+
+test('cursor values preserve punctuation and null dates without skipping tied rows', async () => {
+    const f = fixture({ cap: 1 });
+    f.tables.teacher_subjects = [
+        { id: 'a', school_id: 'school-a', name: 'A,\n(quoted) "subject" \\ name' },
+        { id: 'b', school_id: 'school-a', name: 'A,\n(quoted) "subject" \\ name' },
+        { id: 'c', school_id: 'school-a', name: 'Z' },
+        { id: 'd', school_id: 'school-a', name: null }
+    ];
+    assert.deepEqual((await f.repository.listSubjects()).map(row => row.id), ['a', 'b', 'c', 'd']);
+    f.tables.class_assignment_responses = ['a', 'b', 'c'].map((student_id, i) => ({
+        assignment_id: 'assignment', student_id, submitted_at: i ? null : '2026-01-01'
+    }));
+    assert.deepEqual((await f.repository.listResponses('assignment')).map(row => row.student_id), ['a', 'b', 'c']);
 });

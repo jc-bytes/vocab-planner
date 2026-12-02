@@ -196,7 +196,7 @@ export class StudentProgressCore {
             });
             this.updateLevelDisplay();
             if (!navigator.onLine && this.sm.currentUser) {
-                this.sm.setAuthStatus('Saved locally - offline');
+                this.sm.setAuthStatus(canPersist ? 'Saved locally - offline' : 'Local storage unavailable');
             }
             if (!skipCloud) {
                 this.sm.scheduleCloudSync();

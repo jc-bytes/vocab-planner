@@ -95,8 +95,11 @@ export class StudentActivitySyncCoordinator {
     }
 
     getActivityProgressFingerprint(payload = {}) {
+        const timeLimit = Number(payload.timeLimitSeconds) || 0;
         return JSON.stringify([
             payload.unitKey || '',
+            payload.unitContext || {},
+            payload.clientId || '',
             payload.activityType || '',
             Number(payload.score) || 0,
             Boolean(payload.isComplete),
@@ -106,8 +109,10 @@ export class StudentActivitySyncCoordinator {
             payload.stateSnapshot || null,
             payload.activitySettings || {},
             payload.attemptId || '',
-            Number(payload.activeSeconds) || 0,
-            Number(payload.timeLimitSeconds) || 0,
+            // Untimed attempts report elapsed time through the work timer.
+            // Timed saves also report it immediately before submitting progress.
+            timeLimit > 0 ? Number(payload.activeSeconds) || 0 : 0,
+            timeLimit,
             Boolean(payload.isRequired),
             Boolean(payload.notifyArcadeRefresh)
         ]);

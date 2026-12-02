@@ -244,7 +244,7 @@ export class StudentProgressSyncQueue {
             let hasLearningWork=false;
             try {
                 const db=await imageDB.open();
-                if(db.objectStoreNames.contains('learningOutbox'))hasLearningWork=(await db.getAllFromIndex('learningOutbox','owner',ownerUserId)).some(row=>row.status==='pending');
+                if(db.objectStoreNames.contains('learningOutbox'))hasLearningWork=(await db.countFromIndex('learningOutbox','ownerStatus',[ownerUserId,'pending'])) > 0;
                 if(hasLearningWork){const {ensureLearningQueue}=await import('../learningResults/queue.js');ensureLearningQueue(this);}
             }catch(error){if(hasLearningWork)this.scheduleRetry({...options,ownerUserId,generation},5000);}
             if(!this.cloud.isCurrentOwner(ownerUserId,options) || generation!==this.cloud.cloudGeneration)return;

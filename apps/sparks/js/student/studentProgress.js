@@ -7,14 +7,16 @@ import { StudentProgressCloud } from './studentProgressCloudMethods.js';
 import { StudentProgressCoins } from './studentProgressCoinMethods.js';
 import { StudentProgressCore } from './studentProgressCoreMethods.js';
 import { StudentCoinNotifications } from './studentCoinNotifications.js';
+import { getOptionalSessionStorage, readOptionalPreference, writeOptionalPreference } from '../services/optionalPreferences.js';
 import { createUniqueId } from '../randomUtils.js';
 
 export class StudentProgress {
     constructor(studentManager) {
         this.sm = studentManager;
-        this.clientId = sessionStorage.getItem('student_coin_client_id') ||
+        const storage = getOptionalSessionStorage();
+        this.clientId = readOptionalPreference('student_coin_client_id', storage) ||
             createUniqueId('client-');
-        sessionStorage.setItem('student_coin_client_id', this.clientId);
+        writeOptionalPreference('student_coin_client_id', this.clientId, storage);
         this.scheduledCloudSaveTimeout = null;
         this.core = new StudentProgressCore(this);
         this.cloud = new StudentProgressCloud(this);
