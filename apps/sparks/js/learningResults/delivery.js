@@ -9,12 +9,13 @@ export function learningFailure(error) {
 // Uses the existing owner/session scheduler. The learning outbox retains its own immutable requests.
 export class LearningDelivery {
     constructor({sync,store,activeOwner,now=()=>Date.now(),random=Math.random}) {Object.assign(this,{sync,store,activeOwner,now,random});}
-    register(queue) {return queue.registerDrain('learning-results',({ownerUserId})=>this.run(ownerUserId));}
-    async run(owner) {
+    register(queue) {return queue.registerDrain('learning-results',({ownerUserId,signal})=>this.run(ownerUserId,{signal}));}
+    async run(owner, {signal} = {}) {
         if(!owner || owner!==this.activeOwner())fail('OWNER_CHANGED');
         for(let failures=0;failures<4;failures++) {
-            try {await this.sync.drain(owner);break;}
+            try {await this.sync.drain(owner, {signal});break;}
             catch(error) {
+                signal?.throwIfAborted();
                 const failure=learningFailure(error);
                 if(failure.ownerChanged || owner!==this.activeOwner())throw error;
                 const id=error.learningOperationId || this.sync.currentOperationId;
@@ -24,7 +25,7 @@ export class LearningDelivery {
                 await this.store.markFailure(owner,id,{code:failure.code,hold:failure.hold,retryAt:failure.hold?0:this.now()+delay});
             }
         }
-        const rows=await this.store.list('learningOutbox',owner),heads=new Map();
+        const rows=await this.store.activeOperations(owner),heads=new Map();
         for(const row of rows.filter(row=>row.status==='pending').sort((a,b)=>a.localRevision-b.localRevision || a.id.localeCompare(b.id)))if(!heads.has(row.attemptId))heads.set(row.attemptId,row);
         return {pending:heads.size,held:rows.filter(row=>row.status==='held').length,retryAt:heads.size?Math.min(...[...heads.values()].map(row=>Math.max(row.retryAt || 0,this.now()+1000))):null};
     }

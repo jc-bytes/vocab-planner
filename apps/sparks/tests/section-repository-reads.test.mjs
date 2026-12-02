@@ -37,10 +37,10 @@ test('a held school-access read cancels even when its transport ignores abort', 
 test('a held paginated collection cancels without publishing partial rows', async () => {
     let transport;
     const controller = new AbortController(), entered = Promise.withResolvers();
-    const query = { range() { return this; }, abortSignal(signal) {
+    const query = { order() { return this; }, range() { return this; }, abortSignal(signal) {
         transport = signal; entered.resolve(); return new Promise(() => {});
     } };
-    const pending = readCollection(async () => ({}), () => query, controller.signal);
+    const pending = readCollection(async () => ({}), () => query, { order: [['id']], signal: controller.signal });
     await entered.promise;
     controller.abort();
     await assert.rejects(pending, { name: 'AbortError' });
@@ -49,8 +49,8 @@ test('a held paginated collection cancels without publishing partial rows', asyn
 
 test('paginated permission failures retain HTTP status for stale-content retirement', async () => {
     const failure = { message: 'Membership changed.' };
-    const query = { range() { return this; }, abortSignal() {
+    const query = { order() { return this; }, range() { return this; }, abortSignal() {
         return Promise.resolve({ error: failure, status: 403 });
     } };
-    await assert.rejects(readCollection(async () => ({}), () => query), error => error === failure && error.status === 403);
+    await assert.rejects(readCollection(async () => ({}), () => query, { order: [['id']] }), error => error === failure && error.status === 403);
 });

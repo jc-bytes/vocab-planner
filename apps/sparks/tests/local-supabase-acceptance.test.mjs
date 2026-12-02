@@ -819,9 +819,7 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                     navigator: globalThis.navigator,
                     sessionStorage: globalThis.sessionStorage
                 };
-                let applicationCallbacks = 0;
-                let applicationLastMarker = 0;
-                let repeatedInitMarker = 0;
+                const applicationDeliveries = new Map();
                 const previousStorageOwner = getActiveStudentStorageOwner();
                 try {
                     const storage = new Map();
@@ -848,10 +846,9 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                         logStudentDomUpdate() {}
                     });
                     progress.cloud.applyRemoteCoinProgress = snapshot => {
-                        applicationLastMarker = Number(snapshot?.version || 0);
-                        if (applicationLastMarker === repeatedInitMarker) {
-                            applicationCallbacks += 1;
-                        }
+                        const marker = Number(snapshot?.version || 0);
+                        // The socket can deliver this marker before the HTTP update returns.
+                        applicationDeliveries.set(marker, (applicationDeliveries.get(marker) || 0) + 1);
                     };
                     setActiveStudentStorageOwner(student.id);
 
@@ -864,17 +861,17 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                         for (let attempt = 1; attempt <= 6; attempt += 1) {
                             const marker = await updateMarker();
                             try {
-                                await waitFor(() => applicationLastMarker === marker,
+                                await waitFor(() => applicationDeliveries.has(marker),
                                     'Application Realtime stream did not warm up.', 1500);
                                 break;
                             } catch {
                                 if (attempt === 6) throw new Error('Application Realtime stream did not become ready.');
                             }
                         }
-                        repeatedInitMarker = await updateMarker();
-                        await waitFor(() => applicationCallbacks === 1, 'Repeated initialization update was not delivered exactly once.');
+                        const repeatedInitMarker = await updateMarker();
+                        await waitFor(() => applicationDeliveries.has(repeatedInitMarker), 'Repeated initialization update was not delivered.');
                         await new Promise(resolve => setTimeout(resolve, 150));
-                        assert.equal(applicationCallbacks, 1);
+                        assert.equal(applicationDeliveries.get(repeatedInitMarker), 1);
                         progress.stopCoinSync();
                         await waitFor(() => studentClient.getChannels().length === 0, 'Application teardown did not remove channels.');
                     });

@@ -1,4 +1,5 @@
 import { studentApi as supabaseService } from './services/studentApi.js';
+import { readOptionalPreference, writeOptionalPreference } from './services/optionalPreferences.js';
 import {
     DEFAULT_SUBJECT_SLUG,
     getSubjectBySlug,
@@ -13,7 +14,7 @@ export class StudentSubjects {
     constructor(studentManager) {
         this.sm = studentManager;
         this.subjects = [];
-        this.selectedSubjectSlug = localStorage.getItem('student_selected_subject') || DEFAULT_SUBJECT_SLUG;
+        this.selectedSubjectSlug = readOptionalPreference('student_selected_subject') || DEFAULT_SUBJECT_SLUG;
         this.vocabularyDrilldown = {
             trimester: null,
             month: null
@@ -37,7 +38,7 @@ export class StudentSubjects {
 
     selectSubject(subjectSlug) {
         this.selectedSubjectSlug = getVocabSubjectSlug({ subjectSlug });
-        localStorage.setItem('student_selected_subject', this.selectedSubjectSlug);
+        writeOptionalPreference('student_selected_subject', this.selectedSubjectSlug);
         this.resetStudentVocabularyDrilldown();
         this.vocabularyAutoSelect = true;
         const routeView = this.sm.parseRoute()?.view;
@@ -62,7 +63,7 @@ export class StudentSubjects {
         if (!subjectSlugs.has(this.selectedSubjectSlug)) {
             this.selectedSubjectSlug = activeSubjects[0]?.slug || DEFAULT_SUBJECT_SLUG;
         }
-        localStorage.setItem('student_selected_subject', this.selectedSubjectSlug);
+        writeOptionalPreference('student_selected_subject', this.selectedSubjectSlug);
         return this.selectedSubjectSlug;
     }
 
@@ -82,14 +83,14 @@ export class StudentSubjects {
 
     getStoredStudentVocabularyLocation() {
         return {
-            trimester: localStorage.getItem(STUDENT_VOCABULARY_TRIMESTER_KEY),
-            month: localStorage.getItem(STUDENT_VOCABULARY_MONTH_KEY)
+            trimester: readOptionalPreference(STUDENT_VOCABULARY_TRIMESTER_KEY),
+            month: readOptionalPreference(STUDENT_VOCABULARY_MONTH_KEY)
         };
     }
 
     rememberStudentVocabularyLocation(trimester, month) {
         if (!trimester || !month) return;
-        localStorage.setItem(STUDENT_VOCABULARY_TRIMESTER_KEY, trimester);
-        localStorage.setItem(STUDENT_VOCABULARY_MONTH_KEY, month);
+        writeOptionalPreference(STUDENT_VOCABULARY_TRIMESTER_KEY, trimester);
+        writeOptionalPreference(STUDENT_VOCABULARY_MONTH_KEY, month);
     }
 }

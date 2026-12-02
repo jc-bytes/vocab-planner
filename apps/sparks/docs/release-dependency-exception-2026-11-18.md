@@ -1,5 +1,7 @@
 # Temporary release dependency exception — November 18, 2026
 
+**Closed December 1, 2026.** GitHub withdrew the picomatch advisory on November 18. The exception expired on November 25. Local release checks and CI now run the standard npm audit for development and production dependencies and fail on high or critical findings. The notes below record the original decision.
+
 The user authorized this exception on November 18, 2026 to allow the teacher Home refresh release to continue. It expires at **November 25, 2026, 00:00 UTC**. It is a release risk acceptance, not a vulnerability fix.
 
 The exception covers only GHSA-fc5q-39xc-vjpf in the locked development dependency `picomatch@4.0.5`, plus npm's findings inherited solely from that advisory. The advisory describes excessive regular expression work for crafted repeated extglob patterns. The registry and advisory had no patched release when checked. The production dependency audit reported no vulnerabilities.

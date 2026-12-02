@@ -22,7 +22,20 @@ const strict = 'private.submit_student_activity_progress_v3_strict_legacy(text,t
 const targets = [provision, strict];
 const timestamp = '2000-01-01T00:00:00+00:00';
 const stateTables = ['public.profiles', 'public.student_progress_summary', 'public.student_unit_progress', 'public.student_activity_progress', 'public.student_activity_state', 'private.student_activity_attempts', 'private.student_progress_event_receipts', 'public.student_coin_ledger', 'public.student_xp_events'];
-const stateSql = () => `jsonb_build_object(${stateTables.flatMap(table => [q(table), `(select coalesce(jsonb_agg(${table.endsWith('student_xp_events') ? "to_jsonb(t)-'id'" : 'to_jsonb(t)'} order by to_jsonb(t)::text),'[]') from ${table} t)`]).join(',')})`;
+function tableStateQuery(table) {
+    let row = 'to_jsonb(t)', order = 'to_jsonb(t)::text';
+    if (table === 'public.student_xp_events') row = "to_jsonb(t)-'id'";
+    if (table === 'private.student_progress_event_receipts') {
+        // The two runs have different transaction clocks. Expose the fields of a
+        // packed reply to canonical(), retaining its distinct storage format.
+        row = `case when jsonb_typeof(t.response_data) = 'string'
+            then jsonb_set(to_jsonb(t), '{response_data}', jsonb_build_array('compact-v1'::text, (t.response_data #>> '{}')::jsonb))
+            else to_jsonb(t) end`;
+        order = 't.user_id,t.event_id';
+    }
+    return `(select coalesce(jsonb_agg(${row} order by ${order}), '[]') from ${table} t)`;
+}
+const stateSql = () => `jsonb_build_object(${stateTables.flatMap(table => [q(table), tableStateQuery(table)]).join(',')})`;
 const state = () => JSON.parse(sql(`select ${stateSql()}`));
 function canonical(value, clocks) {
     if (typeof value === 'string') return Object.hasOwn(clocks, value) ? clocks[value] : value;
@@ -227,7 +240,16 @@ try {
         const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
         const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ ...jwt(role, user), exp: Math.floor(Date.now() / 1000) + 1800 })}`;
         const token = `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
-        const client = createClient(base, 'fixture-publishable-key', { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: (url, options) => fetch(String(url).replace('/rest/v1/', '/'), options) } });
+        // Synchronous SQL fixtures between cases can outlast PostgREST's idle
+        // connection timeout while Node's event loop is blocked.
+        const client = createClient(base, 'fixture-publishable-key', {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+            global: { fetch: (url, options) => {
+                const headers = new Headers(options.headers);
+                headers.set('Connection', 'close');
+                return fetch(String(url).replace('/rest/v1/', '/'), { ...options, headers });
+            } }
+        });
         await new Promise(r => setImmediate(r)); client.auth.getSession = async () => ({ data: { session: { access_token: token } }, error: null }); return client;
     }
     async function rpc(client, name, args, started, seedClock) {

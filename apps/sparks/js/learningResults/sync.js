@@ -1,3 +1,4 @@
+import { requestWithTimeout } from '../services/requestReliability.js';
 import { CONTRACT_VERSION, LIMITS, canonical, bytes, byteLength, sha256, initialHash, extendHash, frame, rpcArguments, fail, integer, unhex } from './contract.js';
 export function recoverableState(attempt, state, throughSequence) {
     // Originals and correction history belong to the immutable event stream, never a second editable transcript.
@@ -55,19 +56,34 @@ export function acceptedHead(response) {
     return {revision:response.revision,sequence:response.acceptedThroughSequence,hash:response.acceptedPrefixHash,stateHash:response.acceptedStateHash,evidenceBytes:response.acceptedEvidenceBytes};
 }
 export class LearningSync {
-    constructor({store,repository,activeOwner,newId=()=>crypto.randomUUID(),requestLimit=65536,now=()=>Date.now()}) {this.now=now;this.store=store;this.repository=repository;this.activeOwner=activeOwner;this.newId=newId;this.running=null;this.requestLimit=requestLimit;}
-    drain(owner) {
-        if(this.running) {
-            if(this.runningOwner===owner)return this.running;
-            return this.running.catch(()=>{}).then(()=>this.drain(owner));
-        }
-        this.runningOwner=owner;
-        const work=this.run(owner);this.running=work.finally(()=>{this.running=null;this.runningOwner=null;});return this.running;
+    constructor({store, repository, activeOwner, newId = () => crypto.randomUUID(), requestLimit = 65536, now = () => Date.now(), timeoutMs = 30000}) {
+        Object.assign(this, {store, repository, activeOwner, newId, requestLimit, now, timeoutMs});
+        this.running = null;
     }
-    check(owner){if(this.activeOwner()!==owner)fail('OWNER_CHANGED');}
-    async reconcileConflict(owner,operation,attempt) {
+    async drain(owner, {signal} = {}) {
+        signal?.throwIfAborted();
+        if (this.running && (this.running.owner !== owner || this.running.controller.signal.aborted)) {
+            await this.running.work.catch(() => {});
+            return this.drain(owner, {signal});
+        }
+        if (!this.running) {
+            const controller = new AbortController();
+            this.running = {owner, controller, work: this.run(owner, controller.signal).finally(() => { this.running = null; })};
+        }
+        const {work, controller} = this.running;
+        const cancel = () => controller.abort(signal.reason);
+        signal?.addEventListener('abort', cancel, {once: true});
+        try { return await work; }
+        finally { signal?.removeEventListener('abort', cancel); }
+    }
+    check(owner, signal){signal?.throwIfAborted();if(this.activeOwner()!==owner)fail('OWNER_CHANGED');}
+    async reconcileConflict(owner,operation,attempt,signal) {
         if(!this.repository.read || !this.store.reconcile)fail('ATTEMPT_CONFLICT');
-        const remote=await this.repository.read({attemptId:attempt.id},owner);this.check(owner);
+        const remote = await requestWithTimeout(
+            requestSignal => this.repository.read({attemptId: attempt.id}, owner, {signal: requestSignal}),
+            {signal, timeoutMs: this.timeoutMs, label: 'Reading saved learning progress'}
+        );
+        this.check(owner, signal);
         if(remote?.status!=='ok')fail('ATTEMPT_CONFLICT');
         const head=acceptedHead(remote);
         if(head.sequence>attempt.events.length || head.hash!==(head.sequence?attempt.eventHashes[head.sequence-1]:await initialHash(attempt.id,attempt.task.id)))fail('ATTEMPT_CONFLICT');
@@ -83,13 +99,13 @@ export class LearningSync {
         if(continuation)delete continuation.request;
         await this.store.reconcile(owner,operation.id,head,continuation);
     }
-    async run(owner) {
-        this.check(owner);
+    async run(owner, signal) {
         for(;;) {
+            this.check(owner, signal);
             await this.store.coalesceCheckpoints?.(owner);
-            const pending=(await this.store.list('learningOutbox',owner)).filter(row=>row.status==='pending').sort((a,b)=>a.localRevision-b.localRevision || (a.id<b.id?-1:1));
+            const allOperations = await this.store.activeOperations(owner);
+            const pending=allOperations.filter(row=>row.status==='pending').sort((a,b)=>a.localRevision-b.localRevision || (a.id<b.id?-1:1));
             const first=new Map();for(const row of pending)if(!first.has(row.attemptId))first.set(row.attemptId,row);
-            const allOperations=await this.store.list('learningOutbox',owner);
             let operation=null;
             for(const candidate of first.values()){
                 if((candidate.retryAt || 0)>this.now())continue;
@@ -109,7 +125,7 @@ export class LearningSync {
             }
             if(!operation){this.currentOperationId=null;return;}
             this.currentOperationId=operation.id;
-            this.check(owner);const attempt=await this.store.get('learningAttempts',owner,operation.attemptId);if(!attempt)fail('MISSING_ATTEMPT');
+            this.check(owner, signal);const attempt=await this.store.get('learningAttempts',owner,operation.attemptId);if(!attempt)fail('MISSING_ATTEMPT');
             let request=operation.request;
             if(!request) {
                 if(operation.kind==='writing') request=rpcArguments(operation.id,operation.payload,LIMITS.request,owner);
@@ -126,14 +142,19 @@ export class LearningSync {
                 } else fail('UNKNOWN_OPERATION');
                 try {await this.store.saveRequest(owner,operation.id,request);}catch(error){if(error.code==='OPERATION_SUPERSEDED')continue;throw error;}
             }
-            this.check(owner);
+            this.check(owner, signal);
             let response;
-            try {response=await this.repository.mutate(operation.kind,request,owner);}catch(error) {
-                if(operation.kind==='checkpoint' && /^(ATTEMPT_CONFLICT|HEAD_CONFLICT)$/.test(error.message || error.code || '')) {await this.reconcileConflict(owner,operation,attempt);continue;}
+            try {
+                response = await requestWithTimeout(
+                    requestSignal => this.repository.mutate(operation.kind, request, owner, {signal: requestSignal}),
+                    {signal, timeoutMs: this.timeoutMs, label: 'Syncing saved learning progress'}
+                );
+            } catch(error) {
+                if(operation.kind==='checkpoint' && /^(ATTEMPT_CONFLICT|HEAD_CONFLICT)$/.test(error.message || error.code || '')) {await this.reconcileConflict(owner,operation,attempt,signal);continue;}
                 error.learningOperationId=operation.id;throw error;
             }
-            this.check(owner);
-            if(operation.kind==='claim' && response?.existingClaim && response.revision>0) {await this.reconcileConflict(owner,operation,attempt);continue;}
+            this.check(owner, signal);
+            if(operation.kind==='claim' && response?.existingClaim && response.revision>0) {await this.reconcileConflict(owner,operation,attempt,signal);continue;}
             if(operation.kind==='writing') {
                 const sent=JSON.parse(request.p_payload);
                 if(response?.status!=='saved' || response.writingRevisionId!==sent.writingRevisionId || canonical(response.responses)!==canonical(sent.responses))fail('INVALID_RECEIPT');

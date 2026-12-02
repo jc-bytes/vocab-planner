@@ -44,6 +44,55 @@ globalThis.window = {
 const { StudentManager } = await import('../js/student.js');
 const { StudentSubjects } = await import('../js/studentSubjectMethods.js');
 
+for (const access of ['denied', 'missing']) {
+    test(`student construction tolerates ${access} browser storage without acknowledging a progress save`, t => {
+        const keys = ['localStorage', 'sessionStorage'];
+        const descriptors = keys.map(key => Object.getOwnPropertyDescriptor(globalThis, key));
+        t.mock.method(StudentManager.prototype, 'init', () => {});
+        t.mock.method(console, 'error', () => {});
+        try {
+            for (const key of keys) {
+                if (access === 'missing') delete globalThis[key];
+                else Object.defineProperty(globalThis, key, {configurable: true,
+                    get() { throw new DOMException('Storage blocked', 'SecurityError'); }});
+            }
+            const manager = new StudentManager();
+            assert.equal(manager.subjectSelection.selectedSubjectSlug, 'technology');
+            assert.match(manager.progress.clientId, /^client-/);
+            t.mock.method(manager.progress.core, 'updateLevelDisplay', () => {});
+            manager.currentUser = {uid: 'test-student'};
+            const statuses = [];
+            manager.setAuthStatus = status => statuses.push(status);
+            assert.equal(manager.progress.saveLocalProgress(true), false);
+            assert.equal(statuses.includes('Saved locally - offline'), false);
+        } finally {
+            for (const [index, key] of keys.entries()) {
+                if (descriptors[index]) Object.defineProperty(globalThis, key, descriptors[index]);
+                else delete globalThis[key];
+            }
+        }
+    });
+}
+
+test('subject navigation keeps working when preference writes fail', () => {
+    const original = globalThis.localStorage;
+    const manager = createManager();
+    let rendered = 0;
+    manager.activities.renderDashboard = () => rendered++;
+    try {
+        globalThis.localStorage = { getItem: () => null,
+            setItem() { throw new DOMException('Storage full', 'QuotaExceededError'); } };
+        const subjects = new StudentSubjects(manager);
+        subjects.selectSubject('science');
+        assert.equal(subjects.selectedSubjectSlug, 'science');
+        assert.equal(rendered, 1);
+        subjects.subjects = [{ slug: 'science', active: true }];
+        assert.equal(subjects.ensureSelectedSubject(), 'science');
+        subjects.rememberStudentVocabularyLocation('trimester-3', 'november');
+        assert.deepEqual(subjects.getStoredStudentVocabularyLocation(), { trimester: null, month: null });
+    } finally { globalThis.localStorage = original; }
+});
+
 function createManager() {
     return {
         authDisabled: true,

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { resolveLocalDatabaseSource } from '../scripts/lib/localDatabaseRehearsal.mjs';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { readLocalSupabaseStatus, createLocalAdminClient, getBrowserSupabaseConfig, runLocalAuditSql } from '../scripts/lib/local-supabase-audit.mjs';
@@ -9,7 +12,11 @@ test('private classes enforce ownership and verified enrollment through real aut
     const status = await readLocalSupabaseStatus({ startIfStopped: false });
     const config = getBrowserSupabaseConfig(status);
     const dbContainer = process.env.SPARKS_TEST_DB_CONTAINER || 'supabase_db_ifofhiypzffruzhiukst';
-    assert.ok(['supabase_db_ifofhiypzffruzhiukst', 'supabase_db_sparks_private_rehearsal', 'supabase_db_sparks_school_full_20260917', 'supabase_db_sparks-release-20261013'].includes(dbContainer));
+    const configPath = process.env.SPARKS_TEST_SUPABASE_WORKDIR
+        ? resolve(process.env.SPARKS_TEST_SUPABASE_WORKDIR, 'supabase/config.toml')
+        : new URL('../supabase/config.toml', import.meta.url);
+    const configured = resolveLocalDatabaseSource(await readFile(configPath, 'utf8'));
+    assert.equal(dbContainer, configured.container, 'SQL fixtures must target the selected local Supabase project');
     const admin = createLocalAdminClient(status);
     const run = crypto.randomUUID();
     let sparkCheckMaterialId;
@@ -160,7 +167,6 @@ test('private classes enforce ownership and verified enrollment through real aut
 
         });
         await t.test('account administration rejects teachers even with forged user metadata', async () => {
-            const { readFile } = await import('node:fs/promises');
             const { stripTypeScriptTypes } = await import('node:module');
             await a.client.auth.updateUser({ data: { school_admin: true } });
             for (const name of ['reset-student-password', 'create-student-account']) {
@@ -337,9 +343,9 @@ test('private classes enforce ownership and verified enrollment through real aut
                     await seedReturningStudentGuidePreferences(page, neither.id);
                     if (new URL(config.url).port !== '54321') {
                         await page.context().grantPermissions(['local-network-access'], { origin: baseUrl });
-                        // The disposable stack uses a different loopback port. Keep CSP,
-                        // replacing only its fixed development-port allowlist in this test.
-                        await page.route('**/*.html', async route => {
+                        // The offline worker also fetches and caches the student HTML.
+                        // Give its requests the same loopback CSP as the first navigation.
+                        await page.context().route(url => url.origin === baseUrl && url.pathname.endsWith('.html'), async route => {
                             const response = await route.fetch();
                             const body = (await response.text()).replaceAll(':54321', ':' + new URL(config.url).port);
                             await route.fulfill({ response, body });
@@ -470,17 +476,14 @@ test('private classes enforce ownership and verified enrollment through real aut
     } finally {
         // Local test data only, in dependency order. Private invitation rows are
         // cleaned using the local database, never a hosted URL or token.
-        const { execFileSync } = await import('node:child_process');
         if (classes.length) {
             const ids = classes.map(id => `'${id}'`).join(',');
-            execFileSync('docker', ['exec', dbContainer, 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c',
-                `delete from public.student_xp_events where user_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from public.student_unit_progress where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from private.student_activity_attempts where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from public.class_assignments where class_id in (${ids}); delete from private.class_material_versions where owner_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from private.class_invitations where class_id in (${ids}); delete from public.class_memberships where class_id in (${ids}); delete from public.class_teachers where class_id in (${ids}); delete from public.teaching_classes where id in (${ids});`], { stdio: 'pipe' });
+            runLocalAuditSql(`delete from public.student_xp_events where user_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from public.student_unit_progress where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from private.student_activity_attempts where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from public.class_assignments where class_id in (${ids}); delete from private.class_material_versions where owner_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from private.class_invitations where class_id in (${ids}); delete from public.class_memberships where class_id in (${ids}); delete from public.class_teachers where class_id in (${ids}); delete from public.teaching_classes where id in (${ids});`);
         }
         if (sparks.length) await admin.from('weekly_sparks').delete().in('id', sparks).throwOnError();
         if (materials.length) await admin.from('vocabularies').delete().in('id', materials).throwOnError();
         if (subjects.length) await admin.from('teacher_subjects').delete().in('id', subjects).throwOnError();
-        execFileSync('docker',['exec',dbContainer,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-c',
-            `delete from private.vocabulary_change_receipts where school_id in ('${schoolA}','${schoolB}'); delete from private.school_admin_events where school_id in ('${schoolA}','${schoolB}'); delete from private.school_invitations where school_id in ('${schoolA}','${schoolB}'); delete from public.school_settings where school_id in ('${schoolA}','${schoolB}'); delete from public.school_member_roles where school_id in ('${schoolA}','${schoolB}'); delete from public.school_memberships where school_id in ('${schoolA}','${schoolB}'); delete from public.school_academic_years where school_id in ('${schoolA}','${schoolB}'); delete from public.schools where id in ('${schoolA}','${schoolB}');`],{stdio:'pipe'});
+        runLocalAuditSql(`delete from private.vocabulary_change_receipts where school_id in ('${schoolA}','${schoolB}'); delete from private.school_admin_events where school_id in ('${schoolA}','${schoolB}'); delete from private.school_invitations where school_id in ('${schoolA}','${schoolB}'); delete from public.school_settings where school_id in ('${schoolA}','${schoolB}'); delete from public.school_member_roles where school_id in ('${schoolA}','${schoolB}'); delete from public.school_memberships where school_id in ('${schoolA}','${schoolB}'); delete from public.school_academic_years where school_id in ('${schoolA}','${schoolB}'); delete from public.schools where id in ('${schoolA}','${schoolB}');`);
         for (const user of users) {
             await admin.auth.admin.deleteUser(user.id);
             if (user.role === 'teacher') await admin.from('teacher_allowlist').delete().eq('email', user.email);

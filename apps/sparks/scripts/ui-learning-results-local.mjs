@@ -102,7 +102,41 @@ try{
  await page.evaluate(()=>window.clock+=500000);assert.equal(await page.evaluate(()=>window.learningSession.attempt.events.filter(e=>e.type==='reading-submission').length),0);
  await page.getByRole('button',{name:'Submit whole reading check',exact:true}).click();await page.waitForFunction(()=>!document.getElementById('test').hasAttribute('aria-busy'));
  await page.getByText('990 / 1000 points',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.learningSession.attempt.state.recordedMilliseconds),12000);assert.equal(await page.getByRole('radio').count(),0,'submitted choices are locked');console.log('PASS reading: separate timed MC section, retained writing and whole-check locking');
- await page.evaluate(async runtimeModule=>{await window.runtime.destroy();const {prepareSourceLearning}=await import(runtimeModule);const calls=[],pkg={preparationId:'recovered-package'},session={attempt:{preparationId:pkg.preparationId}},coordinator={owner:()=> 'local-dev',store:{list:async()=>[],get:async()=>pkg},history:async(context,activity,options)=>{calls.push(options.afterId || null);return options.afterId?{attempts:[{attemptId:'unfinished',finishedAt:null}],nextAfterId:null}:{attempts:Array.from({length:100},(_,i)=>({attemptId:`done-${i}`,finishedAt:'2026-11-16'})),nextAfterId:'done-99'};},recover:async id=>{if(id!=='unfinished')throw new Error('Wrong recovery');return session;}};const result=await prepareSourceLearning({currentUser:{uid:'local-dev'},learningResults:{coordinator}},{source:{kind:'assignment',id:crypto.randomUUID()},grade:7,activity:'quiz'});if(result.session!==session || JSON.stringify(calls)!==JSON.stringify([null,'done-99']))throw new Error('Unfinished attempt beyond the first history page was lost');},runtimeModule);
+ await page.evaluate(async runtimeModule => {
+  await window.runtime.destroy();
+  const { prepareSourceLearning } = await import(runtimeModule);
+  const cursors = [];
+  const pkg = { preparationId: 'recovered-package' };
+  const session = { attempt: { preparationId: pkg.preparationId } };
+  const coordinator = {
+   owner: () => 'local-dev',
+   store: {
+    listAttempts: async () => [],
+    list: async name => {
+     if (name !== 'learningPackages') throw new Error('Expected indexed attempt lookup');
+     return [];
+    },
+    get: async () => pkg
+   },
+   history: async (_context, _activity, { afterId }) => {
+    cursors.push(afterId ?? null);
+    if (afterId) return { attempts: [{ attemptId: 'unfinished', finishedAt: null }], nextAfterId: null };
+    const attempts = Array.from({ length: 100 }, (_, i) => ({ attemptId: `done-${i}`, finishedAt: '2026-11-16' }));
+    return { attempts, nextAfterId: 'done-99' };
+   },
+   recover: async id => {
+    if (id !== 'unfinished') throw new Error('Recovered the wrong attempt');
+    return session;
+   }
+  };
+  const result = await prepareSourceLearning(
+   { currentUser: { uid: 'local-dev' }, learningResults: { coordinator } },
+   { source: { kind: 'assignment', id: crypto.randomUUID() }, grade: 7, activity: 'quiz' }
+  );
+  if (result.session !== session || JSON.stringify(cursors) !== JSON.stringify([null, 'done-99'])) {
+   throw new Error('Unfinished attempt beyond the first history page was lost');
+  }
+ }, runtimeModule);
  console.log('PASS replacement recovery: unfinished attempt found beyond 100 finished attempts');
  await page.evaluate(async teacherModule=>{const {mountLearningResultsSettings}=await import(teacherModule);window.teacherCalls=[];window.teacherOwner='teacher';window.teacherWords=[{id:'cat',word:'CAT'}];const repository={read:async()=>({source:{sourceDigest:'digest'},scoredContent:{words:window.teacherWords},settings:{revision:4,shared_target_milliseconds:60000,appearances:5,enabled:true},affectedSections:[{name:'7A'},{name:'7B'}],timing:{finishedAttempts:4,medianMilliseconds:42000},students:[{studentId:'pupil',name:'Student One',target:null,revision:0}]}),operation:async(kind,payload,owner)=>{window.teacherCalls.push({kind,payload,owner});return {revision:5,taskId:'published'};}};window.teacherView=mountLearningResultsSettings({root:document.getElementById('test'),source:{kind:'assignment',id:crypto.randomUUID()},grades:[7],getOwner:()=>window.teacherOwner,activities:['matching'],repository});},teacherModule);
  await page.getByText('4 finished attempts. Median scored answer time: 42 seconds.',{exact:true}).waitFor();await page.getByLabel('Shared speed target in seconds').fill('90');assert.equal(await page.getByLabel('Scheduled appearances per word').inputValue(),'5');await page.getByRole('button',{name:'Publish settings',exact:true}).click();await page.getByText('Settings published. Existing attempts keep their saved settings.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.teacherCalls.at(-1).payload.sharedTargetMilliseconds),90000);

@@ -55,7 +55,7 @@ export const sparksRepository = {
             await supabaseService.init();
             return supabaseService.getClient();
         }, (client, count) => client.from('weekly_sparks').select('*', count)
-            .eq('school_id', schoolId).order('id'), options.signal);
+            .eq('school_id', schoolId), { order: [['id']], signal: options.signal });
         return rows.map(mapSparkRow);
     },
     async listScheduledForStudent({ subjectSlug, onOrAfter = '', onOrBefore, targetGrade = '', limit = 20 }) {

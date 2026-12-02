@@ -19,7 +19,7 @@ export function scheduleLearningSync(sm){const queue=sm.progress?.syncQueue,owne
 export async function prepareSourceLearning(sm,{source,grade,activity,signal}) {
     if(sm.isTeacherUnitPreview || sm.authDisabled || !sm.currentUser)return null;
     const coordinator=studentLearningCoordinator(sm),contextKey=source.kind==='assignment'?`assignment:${source.id}`:`spark:${source.id}`;
-    const attempts=await coordinator.store.list('learningAttempts',coordinator.owner()),packages=await coordinator.store.list('learningPackages',coordinator.owner());
+    const attempts=await coordinator.store.listAttempts(coordinator.owner()),packages=await coordinator.store.list('learningPackages',coordinator.owner());
     const packageIds=new Set(packages.filter(p=>p.content?.contextKey===contextKey && p.activity===activity).map(p=>p.preparationId));
     const local=attempts.filter(a=>packageIds.has(a.preparationId) && a.syncStatus!=='held').sort((a,b)=>(b.updatedAt || b.createdAt || 0)-(a.updatedAt || a.createdAt || 0));
     if(local.length){const pkg=packages.find(p=>p.preparationId===local[0].preparationId);if(globalThis.navigator?.onLine===false && (!pkg.offlineReady || !await learningAssetsReady()))throw new Error('PREVIOUS_DOWNLOAD_REQUIRED');return {coordinator,session:await coordinator.resume(local[0].id),pkg};}

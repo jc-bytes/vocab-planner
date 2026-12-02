@@ -1,4 +1,5 @@
 import { notifications } from './main.js';
+import { getOptionalLocalStorage } from './services/optionalPreferences.js';
 import { supabaseService } from './supabaseService.js';
 import { serverStateQuery } from './services/serverStateQuery.js';
 import { teacherWordHuntReviewDataMethods } from './teacherWordHuntReview/teacherWordHuntReviewDataMethods.js';
@@ -42,7 +43,7 @@ export function createTeacherWordHuntReviewFeature({
         downloadImage: path => supabaseService.downloadWordHuntImage(path)
     },
     feedback = notifications,
-    storage = globalThis.localStorage,
+    storage = getOptionalLocalStorage(),
     objectUrls = {
         create: blob => globalThis.URL.createObjectURL(blob),
         revoke: url => globalThis.URL.revokeObjectURL(url)

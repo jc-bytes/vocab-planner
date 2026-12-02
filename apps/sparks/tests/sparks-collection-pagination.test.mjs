@@ -19,11 +19,14 @@ async function fixture(run, { cap = 123, count = true, beforePage = () => {}, af
             select(columns, options) { call.columns = columns; call.count = options?.count; return query; },
             eq(key, value) { call.filters.push([key, value]); return query; },
             order(key, options) { call.orders.push([key, options?.ascending !== false]); return query; },
+            or(expression) { call.cursor = expression; return query; },
             range(start, end) { call.start = start; call.end = end; return query; },
             abortSignal(signal) { call.signal = signal; return query; },
             then(resolve, reject) { return Promise.resolve().then(() => {
                 const error = beforePage(call, controller);
-                return { data: rows.slice(call.start, Math.min(call.end + 1, call.start + cap)), error,
+                const after = call.cursor ? JSON.parse(call.cursor.match(/^id\.gt\.("(?:[^"\\]|\\.)*")/)[1]) : null;
+                const remaining = after === null ? rows : rows.filter(row => row.id > after);
+                return { data: remaining.slice(call.start, Math.min(call.end + 1, call.start + cap)), error,
                     count: count && call.count === 'exact' ? rows.length : null };
             }).then(resolve, reject); }
         };
@@ -62,7 +65,7 @@ test('teacher Sparks returns over 1000 rows despite a lower server cap and keeps
 test('teacher Sparks continues until empty when count is unavailable', async () => {
     await fixture(async f => {
         assert.equal((await sparksRepository.list()).length, 1201);
-        assert.equal(f.calls.at(-1).start, 1201);
+        assert.match(f.calls.at(-1).cursor, /01200/);
     }, { count: false });
 });
 
@@ -71,7 +74,7 @@ test('later-page server errors reject instead of returning partial Sparks', asyn
     await fixture(async f => {
         await assert.rejects(sparksRepository.list(), error => error === failure);
         assert.equal(f.calls.length, 2);
-    }, { beforePage: call => call.start > 0 ? failure : null });
+    }, { beforePage: call => call.cursor ? failure : null });
 });
 
 test('pre-aborted Sparks reads do not initialize or query', async () => {
@@ -94,6 +97,6 @@ test('cancellation during a later page rejects instead of returning partial Spar
     await fixture(async f => {
         await assert.rejects(sparksRepository.list({ signal: f.controller.signal }), { name: 'AbortError' });
         assert.equal(f.calls.length, 2);
-        assert.equal(f.calls.at(-1).signal.aborted, true, 'caller cancellation aborts the active page transport');
-    }, { beforePage: (call, controller) => { if (call.start > 0) controller.abort(); } });
+        assert.equal(f.calls.at(-1).signal.aborted, true);
+    }, { beforePage: (call, controller) => { if (call.cursor) controller.abort(); } });
 });
