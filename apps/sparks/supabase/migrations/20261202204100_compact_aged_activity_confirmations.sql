@@ -111,6 +111,11 @@ returns void language sql security definer set search_path='' as $$
     select private.assert_legacy_activity_attempt_v1($1,null);
 $$;
 
+-- Restored installations can have older SECURITY DEFINER functions owned by
+-- postgres and new helpers owned by the migration administrator.
+grant execute on function private.assert_legacy_activity_attempt_v1(text,text),
+    private.get_student_progress_event_receipt(uuid,text,text,text,text,text) to postgres;
+
 -- Preserve the current validation, sanitation, attempt locking and scoring
 -- implementations. Change only the existing guard and replay lookup in them.
 do $adapters$
