@@ -10,10 +10,10 @@ function readable(key) {
 
 // Keep every answer and checkpoint available, including activity-specific fields.
 // Separate nested objects and arrays into named values so long answers can wrap.
-function describe(value, parent, path = []) {
+export function describeDraft(value, parent, path = []) {
     if (value && typeof value === 'object' && Object.keys(value).length) {
         for (const [key,item] of Object.entries(value)) {
-            describe(item,parent,[...path, Array.isArray(value) ? String(Number(key)+1) : readable(key)]);
+            describeDraft(item,parent,[...path, Array.isArray(value) ? String(Number(key)+1) : readable(key)]);
         }
         return;
     }
@@ -26,7 +26,7 @@ function version(label,work) {
     const section = node('section');
     section.append(node('h4',label));
     const list = node('dl');
-    describe(work,list);
+    describeDraft(work,list);
     section.append(list.childElementCount ? list : node('p','No answers or resume point yet.'));
     return section;
 }

@@ -1,6 +1,7 @@
 import { studentApi } from '../services/studentApi.js';
 import { createRequestError } from '../services/requestReliability.js';
 import { runActivityStartupStage } from './studentActivityStartupRecovery.js';
+import { observedProgressVersion, startProgressWriter } from './activityProgressVersions.js';
 import { createUniqueId } from '../randomUtils.js';
 
 export class StudentActivityAttemptService {
@@ -32,6 +33,7 @@ export class StudentActivityAttemptService {
             if (!isCurrent()) throw createRequestError('Activity launch changed.', 'REQUEST_ABORTED');
             return studentApi.startStudentActivityAttempt({
                 unitKey,
+                versionedProgress: true,
                 vocabularyId,
                 activityType,
                 signal
@@ -39,7 +41,7 @@ export class StudentActivityAttemptService {
         }, options);
         if (!isCurrent()) return null;
         if (!attempt?.attemptId) throw new Error('The server did not create a verified activity attempt.');
-        this.activities.session.activityAttempt = attempt;
+        this.activities.session.activityAttempt = startProgressWriter(attempt);
         return attempt;
     }
 
@@ -54,6 +56,7 @@ export class StudentActivityAttemptService {
         );
         return {
             eventId: createUniqueId('activity-progress:'),
+            ...observedProgressVersion(this.activities.session.activityAttempt),
             unitKey: this.activities.getUnitProgressKey(this.sm.currentVocab),
             unitContext: {
                 unitId: unitProgress.unitId || this.sm.getVocabRouteId?.(this.sm.currentVocab) || this.sm.currentVocab.id || '',

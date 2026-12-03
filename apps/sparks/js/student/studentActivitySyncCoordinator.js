@@ -6,6 +6,7 @@ import {
     isActiveStudentStorageOwner
 } from './persistence/studentStorage.js';
 import { ARCADE_MINUTE_SECONDS } from './studentArcadePolicy.js';
+import { prepareProgressVersion, rememberProgressDelivery, acceptedActivityProgress, progressConflictMessage } from './activityProgressVersions.js';
 import { requireActivityProgressResult } from './studentActivityProgressResult.js';
 import { clearActivitySyncStates } from './studentActivitySyncRegistry.js';
 
@@ -187,6 +188,7 @@ export class StudentActivitySyncCoordinator {
         let outcome;
         state.inFlightFingerprint = pending.fingerprint;
         try {
+            prepareProgressVersion(pending.payload, this.activities.session?.activityAttempt);
             const result = await this.persistence.submitActivityProgressPayload(JSON.parse(JSON.stringify(pending.payload)), {
                 ownerUserId: pending.ownerUserId,
                 onPersistenceOutcome: value => { outcome = value; }
@@ -243,6 +245,8 @@ export class StudentActivitySyncCoordinator {
         const ownerUserId = options.ownerUserId || getActiveStudentStorageOwner();
         const session = this.activities.session;
         const timer = session.workTimer;
+        const attempt = session.activityAttempt;
+        prepareProgressVersion(payload, attempt);
         const isCurrentAttempt = () => isActiveStudentStorageOwner(ownerUserId)
             && this.sm.currentUser?.uid === ownerUserId
             && this.activities.session === session
@@ -261,6 +265,11 @@ export class StudentActivitySyncCoordinator {
         };
         try {
             const previousTotalXp = Number(this.sm.progressData?.totalXp) || 0;
+            if (payload.progressSave?.queueAfterParent) {
+                const error = new Error('An earlier change from this device is queued.');
+                error.code = 'ACTIVITY_PARENT_QUEUED';
+                throw error;
+            }
             if (Number(payload.timeLimitSeconds) > 0) {
                 await this.persistence.reportActiveTime({
                     attemptId: payload.attemptId,
@@ -270,7 +279,7 @@ export class StudentActivitySyncCoordinator {
             }
             let progress;
             try {
-                progress = await studentApi.submitStudentActivityProgress(payload, { ownerUserId });
+                progress = acceptedActivityProgress(await studentApi.submitStudentActivityProgress(payload, { ownerUserId }), payload);
             } catch (error) {
                 const isMinimumTimeRejection = payload.isComplete
                     && error?.code === 'P0001'
@@ -285,12 +294,14 @@ export class StudentActivitySyncCoordinator {
                 await imageDB.enqueueSyncAction('student-activity-progress', {
                     ...payload, retryNotBefore: Date.now() + delayMs
                 }, { ownerUserId });
+                rememberProgressDelivery(payload, attempt, true);
                 reportOutcome('queued');
                 this.sm.setAuthStatus('Saved locally - checking in background');
                 this.sm.progress.syncQueue?.scheduleRetry({ ownerUserId, generation: queueGeneration }, delayMs);
                 return null;
             }
             requireActivityProgressResult(progress);
+            rememberProgressDelivery(payload, attempt);
             reportOutcome('acknowledged');
             if (!isActiveStudentStorageOwner(ownerUserId)
                 || this.sm.currentUser?.uid !== ownerUserId) return null;
@@ -310,10 +321,27 @@ export class StudentActivitySyncCoordinator {
             if (!isActiveStudentStorageOwner(ownerUserId)
                 || this.sm.currentUser?.uid !== ownerUserId) return null;
             console.warn(`Could not sync activity progress event: ${getSyncErrorSummary(error)}`);
+            if (error?.code === 'ACTIVITY_PROGRESS_CONFLICT') {
+                try {
+                    const row = await imageDB.enqueueSyncAction('student-activity-progress', payload, { ownerUserId });
+                    await imageDB.markSyncActionFailed(row, error, { ownerUserId, terminal: true, reason: 'activity-progress-conflict' });
+                    reportOutcome('queued');
+                    if (isActiveStudentStorageOwner(ownerUserId) && this.sm.currentUser?.uid === ownerUserId) {
+                        this.sm.setAuthStatus('Newer activity progress kept');
+                        this.sm.showToast?.(progressConflictMessage);
+                        void this.sm.progress?.syncQueue?.refreshActivityConflicts?.(ownerUserId);
+                    }
+                } catch {
+                    reportOutcome('unsaved');
+                    this.showUnsavedProgress(ownerUserId);
+                }
+                return null;
+            }
             const failure = classifySyncError(error, { online: navigator.onLine });
             if (failure.retryable) {
                 try {
                     await imageDB.enqueueSyncAction('student-activity-progress', payload, { ownerUserId });
+                    rememberProgressDelivery(payload, attempt, true);
                     reportOutcome('queued');
                     this.sm.progress.syncQueue?.scheduleRetry({ ownerUserId, generation: queueGeneration });
                     this.sm.setAuthStatus(navigator.onLine ? 'Sync failed - saved locally' : 'Saved locally - offline');

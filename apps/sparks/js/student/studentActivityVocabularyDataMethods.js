@@ -349,6 +349,7 @@ export class StudentActivityVocabularyData {
         }
 
         this.applyVocabularyData(vocabData);
+        void cloud?.syncQueue?.refreshActivityConflicts?.();
         if (vocabData.assignmentId && cloud?.syncQueue?.drafts) {
             try {
                 await cloud.syncQueue.drafts.open(this.activities.getUnitProgressKey(vocabData), {signal,isCurrent:isCurrentLoad});

@@ -10,7 +10,7 @@ const RETRYABLE_ERROR_CODES = new Set([
     'ECONNABORTED',
     'ECONNRESET',
     'ETIMEDOUT',
-    'UNIT_WORK_NEWER_DRAFT'
+    'UNIT_WORK_NEWER_DRAFT', 'ACTIVITY_PARENT_QUEUED'
 ]);
 
 const TERMINAL_ERROR_CODES = new Set([
@@ -37,6 +37,7 @@ export function classifySyncError(error, options = {}) {
         .map(value => String(value || '').toLowerCase())
         .join(' ');
 
+    if (code === 'ACTIVITY_PROGRESS_CONFLICT') return { retryable: false, reason: 'activity-progress-conflict', status };
     if (code === 'P0001' && String(error?.message || '') === 'The activity was completed too quickly to verify.') {
         return { retryable: true, reason: 'minimum-activity-time', status };
     }

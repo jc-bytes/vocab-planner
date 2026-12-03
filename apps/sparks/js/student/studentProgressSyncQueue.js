@@ -8,6 +8,7 @@ import { mapSparkResponseRow } from '../services/sparkResponsesRepository.js';
 import { classifySyncError } from '../services/syncQueuePolicy.js';
 import { getActiveStudentStorageOwner } from './persistence/studentStorage.js';
 import { createUniqueId } from '../randomUtils.js';
+import { acceptedActivityProgress, rememberProgressDelivery } from './activityProgressVersions.js';
 import { requireActivityProgressResult } from './studentActivityProgressResult.js';
 
 export class StudentProgressSyncQueue {
@@ -133,7 +134,52 @@ export class StudentProgressSyncQueue {
         this.retryTimer?.unref?.();
     }
 
+    clearActivityConflicts() {
+        this.conflictRead = null;
+        this.conflictScope = null;
+        this.conflictSelection = null;
+        const root = globalThis.document?.getElementById?.('student-activity-save-recovery');
+        if (root?.replaceChildren) { root.replaceChildren(); root.hidden = true; }
+    }
+
+    async refreshActivityConflicts(owner = this.sm.currentUser?.uid, failed) {
+        const root = globalThis.document?.getElementById?.('student-activity-save-recovery');
+        if (!root?.replaceChildren) return;
+        const unit = this.drafts.key();
+        const scope = JSON.stringify([owner,unit]);
+        if (scope !== this.conflictScope || !unit || !this.cloud.isCurrentOwner(owner)) {
+            this.clearActivityConflicts();
+            this.conflictScope = scope;
+        }
+        const token = this.conflictRead = {};
+        const current = () => this.conflictRead === token && this.cloud.isCurrentOwner(owner) && unit === this.drafts.key();
+        if (!unit || !current()) return;
+        try {
+            const rows = (failed || await imageDB.getFailedSyncActions({ ownerUserId: owner })).filter(row =>
+                row.ownerUserId === owner && row.type === 'student-activity-progress'
+                && row.failureReason === 'activity-progress-conflict' && row.payload?.unitKey === unit);
+            if (!current()) return;
+            const selection = JSON.stringify(rows.map(row => [row.id,row.revision]));
+            if (selection === this.conflictSelection) return;
+            if (!rows.length) { this.conflictSelection = selection; root.replaceChildren(); root.hidden = true; return; }
+            const { renderActivityConflicts } = await import('./studentActivityProgressRecovery.js');
+            if (!current()) return;
+            renderActivityConflicts(root, rows, async row => {
+                if (scope !== this.conflictScope || !this.cloud.isCurrentOwner(owner)) return;
+                await imageDB.completeSyncAction(row.id, { ownerUserId: owner, expectedRevision: row.revision });
+                if (scope === this.conflictScope && this.cloud.isCurrentOwner(owner)) await this.refreshActivityConflicts(owner);
+            });
+            this.conflictSelection = selection;
+        } catch {
+            if (current()) {
+                root.hidden = false;
+                root.textContent = 'Saved activity changes could not be opened. Reopen this unit to try again.';
+            }
+        }
+    }
+
     resetUnitSnapshots() {
+        this.clearActivityConflicts();
         this.drafts.reset();
         this.latestUnitSnapshots.clear();
         this.durableUnitSnapshots.clear();
@@ -335,6 +381,7 @@ export class StudentProgressSyncQueue {
         }
         if (!this.cloud.isCurrentOwner(ownerUserId, options)
             || generation !== this.cloud.cloudGeneration) return;
+        void this.refreshActivityConflicts(ownerUserId, failed);
         const additionalPending=additional.some(state=>state?.pending>0),additionalHeld=additional.some(state=>state?.held>0);
         const retryTimes=additional.map(state=>state?.retryAt).filter(value=>Number.isFinite(value));
         if(remaining.length>0)retryTimes.push(cycle.finish(remaining));
@@ -343,7 +390,8 @@ export class StudentProgressSyncQueue {
             || remaining.some(record => record.failureReason === 'unit_work_newer_draft')) {
             this.setQueueStatus('Newer work is not synced. Keep this page open.', ownerUserId, generation);
         } else if (terminalFailures > 0 || failed.length > 0 || additionalHeld) {
-            this.setQueueStatus('Some local changes need attention', ownerUserId, generation);
+            const allActivityConflicts = !additionalHeld && failed.length > 0 && failed.every(row => row.failureReason === 'activity-progress-conflict');
+            this.setQueueStatus(allActivityConflicts ? 'Newer activity progress kept' : 'Some local changes need attention', ownerUserId, generation);
             if (!options.silent) {
                 notifications.warning('Some saved changes were rejected, but other work continued syncing.');
             }
@@ -398,13 +446,15 @@ export class StudentProgressSyncQueue {
         }
         if (record.type === 'student-activity-progress'
             && typeof studentApi.submitStudentActivityProgress === 'function') {
-            const progress = await studentApi.submitStudentActivityProgress(record.payload || {}, {
+            const reply = await studentApi.submitStudentActivityProgress(record.payload || {}, {
                 ...options,
                 ownerUserId,
                 verifyOwner: true
             });
             if (!isCurrent()) return;
+            const progress = acceptedActivityProgress(reply, record.payload);
             requireActivityProgressResult(progress);
+            rememberProgressDelivery(record.payload, this.sm.activities?.session?.activityAttempt);
             // An older receipt can acknowledge its score without replacing a
             // newer draft that neither the server nor local queue has accepted.
             const unitKey = record.payload?.unitKey;

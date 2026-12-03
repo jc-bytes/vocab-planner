@@ -1,4 +1,5 @@
 import { runOwnedMutation, serviceMutationIdentity } from './services/ownedMutation.js';
+import { activityVersionPayload } from './student/activityProgressVersions.js';
 import { mapScoreRow } from './services/supabaseValues.js';
 
 const firstRow = (data) => Array.isArray(data) ? data[0] : data;
@@ -54,6 +55,14 @@ function assertCoinOperationCurrent(options) {
 
 export const studentWriteOperations = Object.freeze({
     submitStudentActivityProgress: async function submitStudentActivityProgress(payload = {}, options = {}) {
+        if (payload.progressSave) {
+            const { base, predecessor } = payload.progressSave;
+            return runStudentWrite(this, owner => ({
+                name: 'save_versioned_activity_progress_owned_v1',
+                params: { p_expected_user_id: owner, p_base_revision: base, p_payload: activityVersionPayload(payload),
+                    ...(predecessor ? { p_predecessor: predecessor } : {}) }
+            }), options);
+        }
         return runStudentWrite(this, expectedOwnerUserId => ({
             name: 'submit_student_activity_progress_owned_v1',
             params: {
@@ -90,7 +99,7 @@ export const studentWriteOperations = Object.freeze({
         const ownerUserId = await resolveExpectedStudentOwner(this, options);
         options.isCurrent?.();
         options.signal?.throwIfAborted();
-        let query = this.client.rpc('start_student_activity_attempt_owned_v1', {
+        let query = this.client.rpc(payload.versionedProgress ? 'start_versioned_activity_progress_owned_v1' : 'start_student_activity_attempt_owned_v1', {
             p_expected_user_id: ownerUserId,
             p_unit_key: payload.unitKey,
             p_vocabulary_id: payload.vocabularyId,

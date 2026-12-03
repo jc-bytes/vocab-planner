@@ -1395,10 +1395,10 @@ button.activity-card {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: 1rem;
 }
-.student-draft-versions dl {
+.student-draft-versions dl, #student-activity-save-recovery dl {
     max-height: 16rem;
     overflow: auto;
     overflow-wrap: anywhere;
 }
-.student-draft-versions dt { font-weight: 600; }
-.student-draft-versions dd { margin: 0 0 .75rem; white-space: pre-wrap; }
+.student-draft-versions dt, #student-activity-save-recovery dt { font-weight: 600; }
+.student-draft-versions dd, #student-activity-save-recovery dd { margin: 0 0 .75rem; white-space: pre-wrap; }

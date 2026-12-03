@@ -61,16 +61,19 @@ test('typed learning protocol and frozen attempt sources cannot be changed',asyn
  await assert.rejects(db.query("update private.learning_result_attempts set target=1 where id=$1",[attemptId]),/IMMUTABLE_ATTEMPT_IDENTITY/);
  await assert.rejects(db.query("update private.learning_result_preparations set target=1 where id=$1",[preparation]),/IMMUTABLE_LEARNING_RECORD/);
 });
-test('actual legacy mutation definitions reject learning attempts before touching rewards',async()=>{
+test('legacy mutation entry points reject learning attempts before touching rewards',async()=>{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
- await assert.rejects(db.query('select private.assert_legacy_activity_attempt_v1($1)',[attemptId]),/LEARNING_RESULT_WRITE_REQUIRED/);
- const {rows}=await db.query(`select p.proname,pg_get_functiondef(p.oid) definition from pg_proc p join pg_namespace n on n.oid=p.pronamespace
- where n.nspname='private' and p.proname in ('submit_student_activity_progress_v2','submit_student_activity_progress_v3','submit_student_activity_progress_v3_strict_legacy','report_student_activity_time_v1')`);
- assert.equal(rows.length,4);
- for(const row of rows) {
-  const args=row.proname==='report_student_activity_time_v1' ? 'p_attempt_id::text' : 'p_attempt_id::text,p_event_id';
-  assert.ok(row.definition.includes('begin\n    perform private.assert_legacy_activity_attempt_v1('+args+');'),row.proname);
+ const snapshot=async()=> (await db.query(`select (select count(*) from private.student_progress_event_receipts) receipts,
+    (select count(*) from public.student_xp_events) xp,(select count(*) from public.student_coin_ledger) coins,
+    (select count(*) from public.student_activity_progress) activities`)).rows[0];
+ const before=await snapshot();
+ for(const fn of ['submit_student_activity_progress_v2','submit_student_activity_progress_v3','submit_student_activity_progress_v3_strict_legacy']) {
+    await assert.rejects(db.query(`select private.${fn}(p_event_id=>'mixed-protocol',p_unit_key=>'spark:learning-reading',
+        p_unit_context=>'{}',p_activity_type=>'reading-check',p_score=>100,p_is_complete=>true,p_attempt_id=>$1)`,[attemptId]),
+        /LEARNING_RESULT_WRITE_REQUIRED/,fn);
  }
+ await assert.rejects(db.query('select private.report_student_activity_time_v1($1,2)',[attemptId]),/LEARNING_RESULT_WRITE_REQUIRED/);
+ assert.deepEqual(await snapshot(),before);
  await assert.rejects(db.query('select private.assert_legacy_activity_attempt_v1($1,$2)',[attemptId,'old-activity-confirmation']),/LEARNING_RESULT_WRITE_REQUIRED/);
  const {rows:[{definition}]}=await db.query("select pg_get_functiondef('private.award_uncapped_student_activity_xp()'::regprocedure) definition");
  assert.match(definition,/if new.record_protocol = 'learning-results-v1' then return new; end if/);
