@@ -31,3 +31,7 @@ The classroom submission now keeps a link to the student's original scored attem
 ## Regular written drafts with several questions
 
 Each device has its own draft version. For an eligible multi-question form, each answered question belongs to that device’s draft. Editing one answer leaves the other question’s database row unchanged. An empty answer does not require a child row. One-paragraph work, single-question forms and older formats keep their simpler representation. The submitted copy that a teacher sees stays separate from any future draft.
+
+## Wallet entries
+
+Keep one transaction per event. Repeated device identifiers can refer to one student-owned device row. The public ledger still returns the original ID, amount, balance, source, description and metadata for each event. Unique event keys protect awards and purchases from a second payment on retry. Daily maintenance targets the two physical wallet tables. Database operators doing table-specific exports, native upserts or identity overrides must use the physical entries table. The public ledger still supports normal reads, inserts, updates and deletes.

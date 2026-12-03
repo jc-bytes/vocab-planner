@@ -98,6 +98,12 @@ group by 1 order by 1;
 select count(*) as regular_draft_question_rows, coalesce(sum(pg_column_size(answer)),0) as answer_field_bytes
 from private.class_draft_question_answers;
 
+select count(*) as wallet_transactions,count(device_slot) as transactions_with_device,
+       (select count(*) from private.wallet_devices) as student_devices,
+       pg_total_relation_size('private.wallet_entries') as transaction_bytes,
+       pg_total_relation_size('private.wallet_devices') as device_bytes
+from private.wallet_entries;
+
 -- Optional comparisons scan both sides and compare the full JSON text. A match
 -- describes today's overlap; a student can edit the resume state on their next run.
 select 'remaining inline frozen attempts matching current resume state' as comparison,
