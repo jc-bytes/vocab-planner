@@ -721,7 +721,7 @@ test('offline classroom reading retries deliver writing and results in causal or
   const edited=await second.stageWriting({written:'My edited explanation is preserved.'});await second.resume();await second.submitReading({responses:{'mc:0':{optionId:'option:0'}},writingRevisionId:edited});
   const writingOperations=[];
   const counts=async tx=>(await tx.query(`select n_tup_ins::int as inserted,n_tup_upd::int as updated
-   from pg_stat_xact_user_tables where schemaname='public' and relname='class_assignment_responses'`)).rows[0];
+   from pg_stat_xact_user_tables where schemaname='private' and relname='class_response_records'`)).rows[0];
   const repository={async mutate(kind,args,owner){
    const name={claim:'learning_claim_v1',checkpoint:'learning_checkpoint_v1',submit:'learning_submit_v1',writing:'learning_writing_v1'}[kind];
    return db.transaction(async tx=>{
@@ -735,7 +735,7 @@ test('offline classroom reading retries deliver writing and results in causal or
    });
   }};
   await new LearningSync({store,repository,activeOwner:()=>user}).drain(user);
-  assert.deepEqual(writingOperations,[{inserted:1,updated:0},{inserted:0,updated:2}]);
+  assert.deepEqual(writingOperations,[{inserted:1,updated:0},{inserted:0,updated:1}]);
   assert.equal((await db.query(`select count(*)::int n from pg_publication_tables where tablename='class_assignment_responses' and schemaname='public'`)).rows[0].n,0);
   assert.equal((await store.get('learningAttempts',user,first.attempt.id)).confirmed,true);assert.equal((await store.get('learningAttempts',user,second.attempt.id)).confirmed,true);
   const historical=(await db.query('select receipt_operation_id,private.learning_writing_answers_v1(w) as answers from private.learning_result_writing_revisions w where id=$1',[writing])).rows[0];

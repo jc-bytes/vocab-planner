@@ -34,13 +34,24 @@ try{
   select p.oid,p.prosrc from pg_proc p
   join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
   where n.nspname='private' and l.lanname='plpgsql' and p.prorettype<>'trigger'::regtype
-    and (p.proname ~ '(^|_)(learning|reading)_' or p.proname='apply_student_activity_reward_delta_v1')
+    and (p.proname ~ '(^|_)(learning|reading)_' or p.proname in (
+      'apply_student_activity_reward_delta_v1','class_response_display_v1','store_class_response_v2','check_class_spark_v1',
+      'save_student_assignment_feedback_v1','expand_referenced_preparation_v1'))
+ ), trigger_routines as materialized (
+  select distinct p.oid,p.prosrc,t.tgrelid from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+  join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname in (
+   'write_class_response_view_v1','detach_referenced_preparation_v1','detach_archived_writing_receipt_v1',
+   'collect_prepared_answer_archive_v1','learning_preserve_writing_revision_v1','preserve_prepared_answers_v1')
  ), issues as (
   select to_jsonb(issue)||jsonb_build_object('functionHash',encode(sha256(convert_to(r.prosrc,'UTF8')),'hex')) as diagnostic
   from routines r cross join lateral extensions.plpgsql_check_function_tb(r.oid) issue
   where issue.level='error' or issue.level like 'warning%'
+  union all
+  select to_jsonb(issue)||jsonb_build_object('functionHash',encode(sha256(convert_to(r.prosrc,'UTF8')),'hex'))
+  from trigger_routines r cross join lateral extensions.plpgsql_check_function_tb(r.oid,r.tgrelid) issue
+  where issue.level='error' or issue.level like 'warning%'
  )
- select jsonb_build_object('routineCount',(select count(*) from routines),
+ select jsonb_build_object('routineCount',(select count(*) from routines)+(select count(*) from trigger_routines),
    'diagnostics',coalesce((select jsonb_agg(diagnostic) from issues),'[]'::jsonb));`));
  assert.ok(lint.routineCount>0,'Expected learning and reading functions in the native lint gate');
  if(lint.diagnostics.length)writeFileSync('/tmp/sparks-learning-native-lint.json',JSON.stringify(lint.diagnostics,null,2));
