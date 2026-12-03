@@ -17,7 +17,13 @@ try {
   const StudentRouting=window.studentApp.routing.constructor;
   const record=(id,date,extra={})=>({id,kind:'spark',title:id==='backup'?content.title:`Spark ${id}`,release_at:`${date}T12:00:00Z`,content:{sparkText:content.spark_text,whyItMatters:content.why_it_matters,question:content.question},...extra});
   const records=[record('march','2026-03-04'),record('june','2026-06-10'),record('september','2026-09-16'),record('backup','2026-10-07'),record('closed','2026-10-01',{close_at:'2026-10-02',title:'One copy is not enough · Part 1'}),record('future','2026-12-20'),record('withdrawn','2026-10-03',{withdrawn:true})];
-  const responses=new Map();let resolveSlow;window.libraryWrites=[];
+  const responses=new Map(),writingDrafts=new Map();
+  function writingState(id,status) {
+   const saved=responses.get(id);
+   return {status,responseRevision:saved?.revision || 0,submitted:saved?{response:saved.response}:null,
+    drafts:writingDrafts.has(id)?[writingDrafts.get(id)]:[]};
+  }
+  let resolveSlow;window.libraryWrites=[];
   const selection={selectedId:'a',classes:[{id:'a'},{id:'b'}]};
   const sm={authDisabled:false,currentUser:{id:'fixture'},activities:{vocabularyData:{classSelection:selection,loadClassSelection:async()=>{},renderSubjectPicker(){}}},
    cleanupActivity(){},switchView(id){document.querySelector('#student-tab-shell').classList.remove('hidden');document.querySelectorAll('main>.view').forEach(el=>{el.classList.toggle('hidden',el.id!==id);el.classList.toggle('active',el.id===id);});},
@@ -26,7 +32,17 @@ try {
   routing.sparkRepository={listAssignments:async id=>id==='b'?[]:records,
    readAssignment:async id=>{if(window.holdRead===id)await new Promise(resolve=>resolveSlow=resolve);return records.find(r=>r.id===id);},
    listResponses:async id=>responses.has(id)?[responses.get(id)]:[],
-   saveResponse:async(id,response,revision)=>{window.libraryWrites.push({id,response,revision});const saved={response,revision:revision+1};responses.set(id,saved);return saved;}};
+   readWritingDrafts:async id=>writingState(id,'ready'),
+   saveWritingDraft:async(id,edit)=>{
+    writingDrafts.set(id,{id:edit.writer,version:edit.version,answers:edit.answers,responseRevision:edit.responseRevision});
+    return writingState(id,'saved');
+   },
+   saveResponse:async(id,response,revision)=>{
+    window.libraryWrites.push({id,response,revision});
+    const saved={response,revision:revision+1};responses.set(id,saved);
+    if(writingDrafts.get(id)?.answers.response===response)writingDrafts.delete(id);
+    return saved;
+   }};
   window.libraryRender=()=>routing.showSparksView(routing.parseRoute());
   window.libraryForgetViewMode=()=>{delete routing.sparkViewMode;return window.libraryRender();};
   window.librarySwitchClass=id=>{selection.selectedId=id;return window.libraryRender();};
