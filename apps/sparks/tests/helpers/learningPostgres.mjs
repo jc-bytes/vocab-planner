@@ -19,9 +19,11 @@ export const learningPlatformFixture=`create schema extensions;create schema aut
  create function realtime.topic() returns text language sql stable as $$select current_setting('realtime.topic',true)$$;
  create function realtime.broadcast_changes(text,text,text,text,text,record,record) returns void language plpgsql as $$begin return;end$$;
  create function realtime.send(jsonb,text,text,boolean) returns void language plpgsql as $$begin return;end$$;
- create schema cron;create table cron.job(jobid bigint,jobname text);create table cron.job_run_details(end_time timestamptz);
- create function cron.unschedule(bigint) returns boolean language sql as $$select true$$;
- create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
+ create schema cron;create table cron.job(jobid bigint generated always as identity primary key,jobname text unique,schedule text,command text);create table cron.job_run_details(end_time timestamptz);
+ create function cron.unschedule(bigint) returns boolean language sql as $$delete from cron.job where jobid=$1 returning true$$;
+ create function cron.schedule(text,text,text) returns bigint language sql as $$
+  insert into cron.job(jobname,schedule,command) values($1,$2,$3)
+  on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command returning jobid$$;
  create publication supabase_realtime;
  `;
 export async function createLearningPostgres({beforeMigration} = {}) {
