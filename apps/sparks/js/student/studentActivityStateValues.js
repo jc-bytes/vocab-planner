@@ -34,3 +34,12 @@ export function areActivityStatesEquivalent(firstState, secondState) {
     try { return JSON.stringify(canonicalize(firstState)) === JSON.stringify(canonicalize(secondState)); }
     catch { return false; }
 }
+
+// A flashcard timestamp orders local and cloud copies. It is not itself a move.
+// Only the top-level storage timestamp has this meaning.
+export function sameFlashcardProgress(first, second) {
+    if (!first || !second) return first === second;
+    const { savedAt: firstClock, ...firstProgress } = first;
+    const { savedAt: secondClock, ...secondProgress } = second;
+    return areActivityStatesEquivalent(firstProgress, secondProgress);
+}

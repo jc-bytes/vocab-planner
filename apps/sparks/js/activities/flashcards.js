@@ -3,6 +3,8 @@ import { shuffled } from '../randomUtils.js';
 import { FlashcardsEmber } from './flashcardsEmber.js';
 import { readStudentActivityValue, writeStudentActivityValue } from '../student/persistence/studentStorage.js';
 
+import { sameFlashcardProgress } from '../student/studentActivityStateValues.js';
+
 const FLASHCARD_MASTERY_VERSION = 3;
 
 export class FlashcardsActivity extends FlashcardsEmber {
@@ -48,6 +50,8 @@ export class FlashcardsActivity extends FlashcardsEmber {
 
     restoreState() {
         const localState = this.loadLocalState();
+        this.lastDeviceSnapshot = localState;
+        this.lastAppSnapshot = this.initialState;
         // A delayed cloud snapshot must not replace newer same-assignment work.
         const localSavedAt = Number(localState?.savedAt) || 0;
         const initialSavedAt = Number(this.initialState?.savedAt) || 0;
@@ -124,7 +128,6 @@ export class FlashcardsActivity extends FlashcardsEmber {
     saveState() {
         const state = {
             masteryVersion: FLASHCARD_MASTERY_VERSION,
-            savedAt: Date.now(),
             ember: { skipped: !!this.guideSkipped, introduced: !!this.introductionShown,
                 completed: !!this.completionShown, clueCard: this.lastAutoClueCard ?? null },
             currentIndex: this.currentIndex,
@@ -135,8 +138,22 @@ export class FlashcardsActivity extends FlashcardsEmber {
             score: this.getScore().score
         };
 
-        this.onSaveState?.(state);
-        writeStudentActivityValue(this.getStorageKey(), JSON.stringify(state));
+        const sameDevice = sameFlashcardProgress(this.lastDeviceSnapshot, state);
+        const sameApp = sameFlashcardProgress(this.lastAppSnapshot, state);
+        if (sameDevice && sameApp) return;
+
+        // A known copy keeps its original time. Retrying a clock-only save could
+        // otherwise make old work appear newer than a real change on another device.
+        state.savedAt = (sameDevice && Number(this.lastDeviceSnapshot.savedAt))
+            || (sameApp && Number(this.lastAppSnapshot.savedAt)) || Date.now();
+        if (!sameApp) {
+            this.onSaveState?.(state);
+            this.lastAppSnapshot = state;
+        }
+        if (!sameDevice || state.savedAt > this.lastDeviceSnapshot.savedAt) {
+            writeStudentActivityValue(this.getStorageKey(), JSON.stringify(state));
+            this.lastDeviceSnapshot = state;
+        }
     }
 
     reportProgress() {

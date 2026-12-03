@@ -19,3 +19,7 @@ After every integrated change, run the same 235-student term, compare submitted 
 ## Submitted timed writing
 
 After a timed writing submission, `private.submitted_timed_answers` owns the answer body. The immutable writing revision, any retained classroom or retake archive and the retry confirmation can refer to it for that student. Expiring a confirmation cannot remove work still used by a submission or retake. When the last reference goes away, the database can remove the body. The existing student and teacher interfaces still return the full answers. This change does not shorten the lifetime of any confirmation. A receipt that had an unusual reply layout retains any extra fields needed for an exact retry.
+
+## Flashcard progress
+
+Moving to another card, changing mastery or using a hint changes a student's work. Pressing Save again without a change should leave both the local ordering time and the cloud checkpoint alone. If a genuine local change still needs to be sent, it keeps the time when the student made that change. Other games keep their existing rules.

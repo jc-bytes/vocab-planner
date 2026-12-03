@@ -4,7 +4,7 @@ import {
     removeStudentValue
 } from './persistence/studentStorage.js';
 
-import { sanitizeActivityState, areActivityStatesEquivalent } from './studentActivityStateValues.js';
+import { sanitizeActivityState, areActivityStatesEquivalent, sameFlashcardProgress } from './studentActivityStateValues.js';
 
 export class StudentActivityStateStore {
     constructor(activities) {
@@ -84,7 +84,8 @@ export class StudentActivityStateStore {
         const existingState = unitProgress.states[activityType];
 
         if ((sanitizedState === null && existingState === undefined)
-            || this.areActivityStatesEquivalent(existingState, sanitizedState)) {
+            || (activityType === 'flashcards' ? sameFlashcardProgress(existingState, sanitizedState)
+                : this.areActivityStatesEquivalent(existingState, sanitizedState))) {
             return;
         }
 
