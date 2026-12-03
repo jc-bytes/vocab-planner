@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile,readdir } from 'node:fs/promises';
+import { createLearningPostgres } from './helpers/learningPostgres.mjs';
+const id=()=>crypto.randomUUID();
+test('publication identities survive sharing, edits, cross-owner access and collection',async t=>{
+    const dir=new URL('../supabase/migrations/',import.meta.url);
+    const migration=(await readdir(dir)).find(n=>n.endsWith('_share_published_material_bodies.sql'));
+    assert.ok(migration);
+    const {db}=await createLearningPostgres({beforeMigration:migration});t.after(()=>db.close());
+    const student=id(), teacher=id(), school=id(), subject=id(), classroom=id(), assignment=id(), material=id();
+    const one = async (sql, params=[]) => (await db.query(sql,params)).rows[0].v;
+    const user = async owner => db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    const questions=[
+        {id:'mc',type:'multiple_choice',prompt:'Which material conducts?',options:['Copper','Glass'],correctOption:0},
+        {id:'written',type:'short_text',prompt:'Explain your answer.'}
+    ];
+    await db.exec(`grant usage on schema auth to authenticated;
+        alter table auth.users disable trigger user;
+        insert into auth.users(id) values('${student}'),('${teacher}');
+        alter table auth.users enable trigger user;
+        insert into public.profiles(user_id,email) values('${student}','student@example.invalid'),('${teacher}','teacher@example.invalid');
+        insert into public.schools(id,name) values('${school}','Reading school');
+        insert into public.school_memberships(school_id,user_id,grade) values('${school}','${student}','7'),('${school}','${teacher}',null);
+        insert into public.school_member_roles(school_id,user_id,role) values('${school}','${student}','student'),('${school}','${teacher}','teacher');
+        insert into public.school_academic_years(school_id,year,label) values('${school}',2026,'2026');
+        insert into public.teacher_subjects(id,owner_id,school_id,name) values('${subject}','${teacher}','${school}','Science');
+        insert into public.teaching_classes(id,owner_id,school_id,subject_id,name,school_year) values('${classroom}','${teacher}','${school}','${subject}','Class',2026);
+        insert into public.class_memberships(class_id,student_id) values('${classroom}','${student}');`);
+    await db.query("insert into public.weekly_sparks(id,school_id,teacher_subject_id,target_grades,status,scheduled_date,check_mode,questions) values('conductivity',$1,$2,array['7'],'scheduled','2020-01-01','required',$3)",[school,subject,JSON.stringify(questions)]);
+    await db.query("insert into private.class_material_versions(id,school_id,owner_id,spark_id,student_content,assessment_key) values($1,$2,$3,'conductivity',$4,$5)",[material,school,teacher,{kind:'spark',title:'Conductors',sparkText:'Compare copper with glass.',checkMode:'required',questions},{questions}]);
+    await db.query("insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key) values($1,$2,$3,$4,$5,'Conductors','spark','2020-01-01',$6)",[assignment,school,teacher,classroom,material,id()]);
+
+    const second=id(), third=id(), fourth=id(), separate=id(), number1=id(), number2=id();
+    const fork=async (from,to,owner=teacher) => db.query(`insert into private.class_material_versions(id,school_id,owner_id,spark_id,student_content,assessment_key)
+      select $2,school_id,$3,spark_id,student_content,assessment_key from private.class_material_versions where id=$1`,[from,to,owner]);
+    const encoded=()=>one(`select encode(sha256(convert_to(string_agg(encode(jsonb_send(to_jsonb(v)),'hex'),'/' order by id),'utf8')),'hex') v from private.class_material_versions v`);
+    await fork(material,second); const before=await encoded();
+    await db.exec(await readFile(new URL(migration,dir),'utf8'));
+    assert.equal(await encoded(),before);
+    const link=async e=>one('select body_id v from private.class_material_editions where id=$1',[e]);
+    assert.equal(await link(material),await link(second));
+    await fork(second,third);
+    assert.equal(await link(material),await link(third));
+    await fork(second,separate,student);
+    assert.notEqual(await link(material),await link(separate));
+    await assert.rejects(db.query('update private.class_material_editions set body_id=$1 where id=$2',[await link(separate),second]),/Wrong material owner or source/);
+    await assert.rejects(db.query("update private.class_material_bodies set assessment_key='{}' where id=$1",[await link(second)]),/IMMUTABLE_LEARNING_RECORD/);
+    await fork(second,number1);
+    await fork(second,number2);
+    await db.query(`update private.class_material_versions set student_content=student_content||'{"weight":1.0}'::jsonb where id=$1`,[number1]);
+    await db.query(`update private.class_material_versions set student_content=student_content||'{"weight":1.00}'::jsonb where id=$1`,[number2]);
+    assert.notEqual(await link(number1),await link(number2));
+    const old=await link(material);
+    await db.query("update private.class_material_versions set student_content=jsonb_set(student_content,'{title}',to_jsonb('Edited edition'::text)) where id=$1",[second]);
+    assert.notEqual(await link(second),old);
+    assert.equal(await one("select student_content->>'title' v from private.class_material_versions where id=$1",[third]),'Conductors');
+    await fork(second,fourth);
+    assert.equal(await link(second),await link(fourth));
+    const unique=await link(fourth);
+    await db.query('delete from private.class_material_versions where id=$1',[second]);
+    assert.equal(await one("select count(*)::int v from private.class_material_bodies where id=$1",[unique]),1);
+    await db.query('delete from private.class_material_versions where id=$1',[fourth]);
+    assert.equal(await one("select count(*)::int v from private.class_material_bodies where id=$1",[unique]),0);
+    await user(student); await db.exec('set role authenticated');
+    await assert.rejects(db.query('select assessment_key from private.class_material_versions limit 1'),/permission denied/);
+    await assert.rejects(db.query('select assessment_key from private.class_material_bodies limit 1'),/permission denied/);
+    await db.exec('reset role');
+    await assert.rejects(db.query('delete from private.class_material_versions where id=$1',[material]),/foreign key/);
+    assert.equal(await link(third),old);
+});

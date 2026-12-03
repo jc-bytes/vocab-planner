@@ -35,3 +35,7 @@ Each device has its own draft version. For an eligible multi-question form, each
 ## Wallet entries
 
 Keep one transaction per event. Repeated device identifiers can refer to one student-owned device row. The public ledger still returns the original ID, amount, balance, source, description and metadata for each event. Unique event keys protect awards and purchases from a second payment on retry. Daily maintenance targets the two physical wallet tables. Database operators doing table-specific exports, native upserts or identity overrides must use the physical entries table. The public ledger still supports normal reads, inserts, updates and deletes.
+
+## Published lesson editions
+
+A class still points to the same publication ID. Two editions of the same source from the same teacher and school may refer to identical lesson text and answer keys. Sharing requires an exact match of both. Updating one edition creates or selects a different body while the other edition continues to read its original content. There is no content sharing across teachers, schools, or unrelated source materials.

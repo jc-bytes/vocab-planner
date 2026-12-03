@@ -104,6 +104,11 @@ select count(*) as wallet_transactions,count(device_slot) as transactions_with_d
        pg_total_relation_size('private.wallet_devices') as device_bytes
 from private.wallet_entries;
 
+select (select count(*) from private.class_material_editions) as published_editions,
+       count(*) as distinct_lesson_bodies,
+       coalesce(sum(pg_column_size(student_content)+pg_column_size(assessment_key)),0) as content_and_key_bytes
+from private.class_material_bodies;
+
 -- Optional comparisons scan both sides and compare the full JSON text. A match
 -- describes today's overlap; a student can edit the resume state on their next run.
 select 'remaining inline frozen attempts matching current resume state' as comparison,
