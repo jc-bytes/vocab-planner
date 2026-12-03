@@ -19,19 +19,19 @@ import '../css/teacher-student-feedback.css';
 import { mountAssignmentLearningSettings } from './teacherLearningResultsSettings.js';
 import { mountTeacherLearningResults } from './teacherLearningResults.js';
 
-export function createTeacherAssignmentsWorkspace({ root, getUserId, repository = classroomRepository, onNavigate, onPublish, onWordHuntReview, reviewOnly = false, getSchoolCalendar = async () => null }) {
+export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onPublish, onWordHuntReview, reviewOnly = false, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, dialog, learningSettings, learningReport;
     let context = { mode: 'assignments' }, studentFilter = '', stateOwner, restoreTabFocus = false;
     const defaults = () => ({ search: '', trimester: 'all', type: 'all', sort: 'release-desc', offset: 0, listTab: reviewOnly ? 'needs-review' : 'current' });
     let listState = defaults();
     const statesByClass = new Map();
-    const current = (id, owner) => !destroyed && id === generation && owner === getUserId();
+    const current = (id, owner) => !destroyed && id === generation && owner === getSessionKey();
     function navigate(next) { const destination = { ...(context.returnTo === 'classwork' ? { returnTo: 'classwork' } : {}), ...next }; if (onNavigate) onNavigate(destination); else show(destination); }
     function closeDialog() { dialog?.close(); dialog = null; }
     async function show(next = {}) {
         if (destroyed) return;
         learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;context = { mode: 'assignments', ...next }; closeDialog(); controller?.abort(); controller = new AbortController();
-        const id = ++generation, owner = getUserId(), { mode, classId, assignmentId } = context;
+        const id = ++generation, owner = getSessionKey(), { mode, classId, assignmentId } = context;
         const focusAfterShow = restoreTabFocus; restoreTabFocus = false;
         if (stateOwner !== owner) { statesByClass.clear(); studentFilter = ''; stateOwner = owner; }
         const stateKey = classId || 'all';
@@ -116,6 +116,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, repository 
                 return [details.body, details.footer];
             }
             if (assignmentId) {
+                const getLearningOwner = () => current(id, owner) ? getUserId() : null;
                 const assignment = assignments.find(a => a.id === assignmentId);
                 if (!assignment) { status.textContent = 'This assignment is unavailable.'; return; }
                 const ownClass = classes.find(c => c.id === assignment.class_id);
@@ -131,7 +132,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, repository 
                 const panel = node('section'); panel.id = 'assignment-panel'; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', `assignment-tab-${detailTab}`); root.append(panel);
                 if (detailTab === 'details') {
                     panel.append(...openDetails(assignment, ownClass));
-                    if(ownClass.canTeach === true && !assignment.withdrawn)learningSettings=mountAssignmentLearningSettings({root:panel,source:{kind:'assignment',id:assignment.id},getOwner:getUserId,isCurrent:()=>current(id,owner),...(assignment.kind==='spark'?{activities:['reading-check']}:{})});
+                    if(ownClass.canTeach === true && !assignment.withdrawn)learningSettings=mountAssignmentLearningSettings({root:panel,source:{kind:'assignment',id:assignment.id},getOwner:getLearningOwner,isCurrent:()=>current(id,owner),...(assignment.kind==='spark'?{activities:['reading-check']}:{})});
                 } else {
                     const [roster, records, feedback] = await Promise.all([
                         repository.getRoster(ownClass.id, { signal: controller.signal }),
@@ -139,7 +140,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, repository 
                         repository.assignmentFeedback?.(assignment.id, { signal: controller.signal }) || Promise.resolve([])
                     ]);
                     if (!current(id, owner)) return;
-                    learningReport=mountTeacherLearningResults({root:panel,classId:ownClass.id,assignmentId:assignment.id,roster,getOwner:getUserId,isCurrent:()=>current(id,owner)});
+                    learningReport=mountTeacherLearningResults({root:panel,classId:ownClass.id,assignmentId:assignment.id,roster,getOwner:getLearningOwner,isCurrent:()=>current(id,owner)});
                     let rows = assignmentResultRows(assignment.kind, records, roster, feedback);
                     const toolbar = node('div', undefined, 'teacher-library-control-row');
                     const reviewFilter = assignment.kind === 'spark' ? selectField(toolbar, 'Show work', 'reviewFilter', [['all', 'All work'], ['needs-review', 'Needs review']]) : null;

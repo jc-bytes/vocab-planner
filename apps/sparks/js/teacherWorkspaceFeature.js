@@ -6,11 +6,12 @@ import { createTeacherAssignmentPublisher } from './teacherAssignmentPublisher.j
 
 // This adapter is the only workspace module that knows about the teacher shell.
 export function createTeacherWorkspaceFeature(manager) {
-    const getUserId = () => manager.currentUser ? schoolSessionKey(manager.currentUser.uid || manager.currentUser.id) : null;
+    const getUserId = () => manager.currentUser?.uid || manager.currentUser?.id || null;
+    const getSessionKey = () => manager.currentUser ? schoolSessionKey(getUserId()) : null;
     const repository = manager.classroomRepository || classroomRepository;
     const navigate = (view, context = {}) => manager.showTeacherSection(view, context);
     const publisher = createTeacherAssignmentPublisher({
-        getUserId, repository,
+        getUserId: getSessionKey, repository,
         onPublished: ({ classIds, releaseAt }) => {
             const selected = manager.getSelectedTeacherClassId();
             navigate('classes', { classId: classIds.includes(selected) ? selected : classIds[0],
@@ -26,12 +27,12 @@ export function createTeacherWorkspaceFeature(manager) {
         return manager.schoolCalendarSettingsLoaded ? manager.schoolCalendar : null;
     };
     const home = createTeacherClassWorkspace({
-        root: document.getElementById('teacher-overview-view'), getUserId, repository,
+        root: document.getElementById('teacher-overview-view'), getUserId: getSessionKey, repository,
         onNavigate: context => navigate('classes', context),
         onClassesLoaded: classes => manager.updateTeacherClassOptions(classes)
     });
     const classOptions = {
-        getUserId, repository,
+        getUserId: getSessionKey, repository,
         headerRoot: document.getElementById('teacher-class-controls'),
         getSchoolCalendar,
         onProgressState: context => manager.setRoute({ view: 'students', ...context }, { replace: true }),
@@ -53,7 +54,7 @@ export function createTeacherWorkspaceFeature(manager) {
     let assignments;
     function assignmentWorkspace() {
         assignments ||= createTeacherAssignmentsWorkspace({
-            root: document.getElementById('teacher-assignments-view'), getUserId, repository, getSchoolCalendar,
+            root: document.getElementById('teacher-assignments-view'), getUserId, getSessionKey, repository, getSchoolCalendar,
             onNavigate: ({ mode, ...context }) => navigate('assignments', context),
             reviewOnly: true,
             onWordHuntReview: () => navigate('word-hunt-review')
@@ -67,7 +68,7 @@ export function createTeacherWorkspaceFeature(manager) {
             return home.show({ refresh: forceRefresh });
         },
         async refreshClassSelector() {
-            const owner = getUserId();
+            const owner = getSessionKey();
             if (selectorOwner === owner && Date.now() - selectorLoadedAt < 60000) return;
             if (!selectorRequest || selectorOwner !== owner) {
                 selectorOwner = owner;
@@ -76,7 +77,7 @@ export function createTeacherWorkspaceFeature(manager) {
             const request = selectorRequest;
             try {
                 const classes = await request;
-                if (!destroyed && owner === getUserId()) { manager.updateTeacherClassOptions(classes); selectorLoadedAt = Date.now(); }
+                if (!destroyed && owner === getSessionKey()) { manager.updateTeacherClassOptions(classes); selectorLoadedAt = Date.now(); }
             } finally { if (selectorRequest === request) selectorRequest = null; }
         },
         showClasses(context = {}) {

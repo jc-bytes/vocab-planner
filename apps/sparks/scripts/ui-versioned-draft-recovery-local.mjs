@@ -143,6 +143,22 @@ try {
     console.log('Both drafts and checkpoints were available. After choosing “' + choice + '”, the first device reopened card index ' + expectedCard + '.');
 
     const teacher=await profile('teacher','teacher');
+    const learningRead = mode => teacher.waitForResponse(response => {
+        const req = response.request();
+        if (!response.url().endsWith('/rpc/get_teacher_learning_results_owned_v1') || req.method() !== 'POST') return false;
+        const args = req.postDataJSON();
+        return args.p_expected_user_id === users.teacher.id && JSON.parse(args.p_payload).mode === mode;
+    });
+    await teacher.goto(baseUrl+'/teacher.html#/teacher/assignments?class='+classroom.id+'&assignment='+vocabularyAssignmentId+'&tab=student-work');
+    const refreshResults = teacher.getByRole('button',{name:'Refresh game results',exact:true});
+    await refreshResults.waitFor();
+    const [resultsRead] = await Promise.all([learningRead('results'), refreshResults.click()]);
+    assert.equal(resultsRead.status(), 200);
+    await teacher.getByText(/No game point results have been synced|Points use the original answers/).waitFor();
+    const gradesRead = learningRead('grades');
+    await teacher.getByRole('tab',{name:'Details',exact:true}).click();
+    assert.equal((await gradesRead).status(), 200);
+    await teacher.getByLabel('Shared speed target in seconds',{exact:true}).waitFor();
     const hash='#/teacher/students?class='+classroom.id+'&display=grades&period=custom&from=2025-12-30&to=2026-12-31';
     await teacher.goto(baseUrl+'/teacher.html'+hash);
     const table=teacher.getByRole('table',{name:'Class vocabulary grades'});
