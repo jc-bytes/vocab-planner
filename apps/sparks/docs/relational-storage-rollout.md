@@ -23,3 +23,7 @@ After a timed writing submission, `private.submitted_timed_answers` owns the ans
 ## Flashcard progress
 
 Moving to another card, changing mastery or using a hint changes a student's work. Pressing Save again without a change should leave both the local ordering time and the cloud checkpoint alone. If a genuine local change still needs to be sent, it keeps the time when the student made that change. Other games keep their existing rules.
+
+## Timed marks in the classroom
+
+The classroom submission now keeps a link to the student's original scored attempt whenever that attempt can reproduce every field being removed. The classroom gradebook still returns the original answers, score and points. An older or unusual assessment keeps its own copy when it differs. Before a linked result or its evidence is removed, Sparks restores the original classroom data. A student's later draft and a teacher's past comments keep their own identity.

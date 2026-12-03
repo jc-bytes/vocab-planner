@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
 import { createLearningPostgres } from './helpers/learningPostgres.mjs';
 import { bytes, canonical, extendHash, initialHash, rpcArguments, sha256 } from '../js/learningResults/contract.js';
 import { makeSchedule } from '../js/learningResults/task.js';
@@ -7,8 +8,11 @@ import { makeSchedule } from '../js/learningResults/task.js';
 const id = () => crypto.randomUUID();
 const contractVersion = 'learning-results-v1';
 
-test('versioned timed reading keeps alternate drafts, atomically freezes grading and accepts late text', async t => {
-    const { db } = await createLearningPostgres();
+for (const upgrade of [false,true]) test(upgrade ? 'existing timed grades upgrade losslessly, including unmatched historical rows' : 'versioned timed reading keeps alternate drafts, atomically freezes grading and accepts late text', async t => {
+    const dir=new URL('../supabase/migrations/',import.meta.url);
+    const scoreMigration=(await readdir(dir)).find(n=>n.endsWith('_link_timed_classroom_scores.sql'));
+    assert.ok(scoreMigration);
+    const { db } = await createLearningPostgres(upgrade?{beforeMigration:scoreMigration}:{});
     t.after(() => db.close());
     const student=id(), teacher=id(), school=id(), subject=id(), classroom=id(), assignment=id(), material=id();
     const target=id(), primary=id(), second=id(), source={kind:'assignment',id:assignment};
@@ -150,8 +154,65 @@ test('versioned timed reading keeps alternate drafts, atomically freezes grading
     // still return the original answers until the last reference is removed.
     const row=()=>one('select to_jsonb(r) v from public.class_assignment_responses r where assignment_id=$1 and student_id=$2',[assignment,student]);
     const finalRow=await row();
+    if(upgrade){
+        const archived=id();
+        await db.query("insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key) values($1,$2,$3,$4,$5,'Previous assessment','spark','2020-01-01',$6)",[archived,school,teacher,classroom,material,id()]);
+        // An imported grade with a different assignment or a separately recorded
+        // decision must never be replaced by numbers from the referenced attempt.
+        await db.query(`insert into private.class_response_records(assignment_id,student_id,representation,answers,evaluation,revision,submitted_at)
+          select $1,student_id,3,'{"mc":9}',evaluation||'{"points":194.00}',revision,submitted_at
+          from private.class_response_records where assignment_id=$2 and student_id=$3`,[archived,assignment,student]);
+        const original=async()=>one(`select encode(jsonb_send(to_jsonb(r)),'hex') v from public.class_assignment_responses r where assignment_id=$1 and student_id=$2`,[archived,student]);
+        const retained=await original();
+        await db.exec(await readFile(new URL(scoreMigration,dir),'utf8'));
+        assert.deepEqual(await row(),finalRow);
+        assert.equal(await original(),retained);
+        assert.equal(await one('select scored_attempt_id is null v from private.class_response_records where assignment_id=$1',[archived]),true);
+        await db.query('delete from public.class_assignment_responses where assignment_id=$1',[archived]);
+    }
     const stored=await one("select jsonb_build_array(r.response,r.answers,w.responses,w.answer_id) v from private.class_response_records r join private.learning_result_writing_revisions w on w.id=r.writing_revision where r.assignment_id=$1",[assignment]);
-    assert.deepEqual(stored,[null,{mc:0},{},writing.p_operation_id]);
+    assert.deepEqual(stored,[null,{}, {},writing.p_operation_id]);
+    assert.equal(await one('select scored_attempt_id v from private.class_response_records where assignment_id=$1 and student_id=$2',[assignment,student]),target);
+    assert.equal(await one("select evaluation ?| array['points','weighted','learningAttemptId'] v from private.class_response_records where assignment_id=$1",[assignment]),false);
+    await db.exec('begin');
+    try {
+        await db.query("delete from private.learning_result_evidence where attempt_id=$1 and event_type='reading-submission'",[target]);
+        assert.deepEqual(await row(),finalRow);
+        assert.equal(await one('select scored_attempt_id v from private.class_response_records where assignment_id=$1',[assignment]),null);
+    } finally {await db.exec('rollback');}
+    await db.exec('begin');
+    try {
+        await db.query('delete from private.learning_result_results where attempt_id=$1',[target]);
+        assert.deepEqual(await row(),finalRow);
+    } finally {await db.exec('rollback');}
+
+    // New unrelated evidence, assignment retirement and account retirement
+    // must never leave a dangling grade or block legitimate deletion.
+    for (const [statement,parameters,check] of [
+        [`insert into private.learning_result_evidence(attempt_id,sequence,event_id,event_type,opportunity_id,canonical_bytes,prefix_hash)
+          select attempt_id,sequence+100,gen_random_uuid(),event_type,opportunity_id,canonical_bytes,prefix_hash
+          from private.learning_result_evidence where attempt_id=$1 and event_type='reading-submission'`,[target],'duplicate'],
+        ['update public.class_assignments set withdrawn=true where id=$1',[assignment],'preserves'],
+        ['delete from auth.users where id=$1',[student],'removes'],
+    ]) {
+        await db.exec('begin');
+        try {
+            if (check==='duplicate') {
+                await assert.rejects(db.query(statement,parameters),/learning_reading_original_submission/);
+                continue;
+            }
+            if(statement.includes('auth.users')) {
+                await db.query('delete from public.class_memberships where student_id=$1',[student]);
+                await db.query('delete from public.school_member_roles where user_id=$1',[student]);
+                await db.query('delete from public.school_memberships where user_id=$1',[student]);
+                // Retirement drops the grading record before deleting the profile.
+                await db.query('delete from public.class_assignment_responses where assignment_id=$1 and student_id=$2',[assignment,student]);
+            }
+            await db.query(statement,parameters);
+            if(check==='preserves'){assert.deepEqual(await row(),finalRow);continue;}
+            assert.equal(await one('select count(*)::int v from private.class_response_records where assignment_id=$1 and student_id=$2',[assignment,student]),0);
+        } finally {await db.exec('rollback');}
+    }
     const prepareAgain={contractVersion,source,grade:7,activity:'reading-check',expectedTaskId:settings.taskId};
     const operations=[id(),id()];
     const retakes=[];
@@ -165,9 +226,11 @@ test('versioned timed reading keeps alternate drafts, atomically freezes grading
     await db.query('delete from private.learning_result_writing_heads where writing_revision_id=$1',[writingId]);
     await db.query('delete from private.learning_result_writing_revisions where id=$1',[writingId]);
     assert.deepEqual(await row(),finalRow);
+    assert.deepEqual((await read()).draft,alternate);
     assert.equal(await one('select answer_id v from private.prepared_answer_archives where writing_id=$1',[writingId]),writing.p_operation_id);
     await db.query('delete from private.learning_result_receipts where user_id=$1 and operation_id=$2',[student,writing.p_operation_id]);
     assert.deepEqual(await row(),finalRow);
+    assert.deepEqual((await read()).draft,alternate);
     assert.deepEqual(await one('select b.answers v from private.prepared_answer_archives a join private.submitted_timed_answers b on b.user_id=a.user_id and b.id=a.answer_id where a.writing_id=$1',[writingId]),alternate.writing);
     for (const [i,operation] of operations.entries()) {
         assert.deepEqual(await call('prepare_student_learning_task_owned_v1',student,prepareAgain,operation),retakes[i]);

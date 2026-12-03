@@ -36,9 +36,11 @@ select 'progress', operation, count(*), sum(pg_column_size(response_data))
 from private.student_progress_event_receipts group by operation
 order by response_bytes desc, receipt_family, operation;
 
--- The content of receipt-backed preparations is already counted in prepare receipts above.
+-- Report inline and shared lessons separately. A reference in a receipt does not add a second lesson body.
 select 'inline learning preparation packages' as item, count(*) as rows, coalesce(sum(pg_column_size(package)), 0) as column_bytes
 from private.learning_result_preparations where package <> '{}'::jsonb
+union all
+select 'shared learning lesson bodies',count(*),coalesce(sum(pg_column_size(content)),0) from private.learning_lesson_snapshots
 union all
 select 'unit work', count(*), coalesce(sum(pg_column_size(work_data)), 0) from public.student_unit_progress
 union all
@@ -57,7 +59,7 @@ select 'unit work containing inline images', count(*), coalesce(sum(pg_column_si
 from public.student_unit_progress where work_data::text like '%data:image/%';
 
 -- Optional student-work inventory. Each value is counted where it is stored.
--- The writing receipt already includes the answer body for linked revisions.
+-- A writing confirmation now keeps a link. The permanent answer owner below holds the student’s text.
 select count(*) as attempts, count(*) filter (where state_snapshot is not null or checkpoint_owner is not null) as captured_states,
        count(checkpoint_owner) as shared_snapshots,
        coalesce(sum(pg_column_size(state_snapshot)),0) as frozen_state_bytes,
@@ -69,7 +71,16 @@ select count(*) as submissions,
        coalesce(sum(pg_column_size(response)),0) as submitted_text_bytes,
        coalesce(sum(pg_column_size(answers)),0) as structured_answer_bytes,
        coalesce(sum(pg_column_size(evaluation)),0) as evaluation_bytes
-from public.class_assignment_responses;
+from private.class_response_records;
+
+select 'permanent timed answers' as location,count(*) as bodies,coalesce(sum(pg_column_size(answers)),0) as answer_field_bytes
+from private.submitted_timed_answers
+union all
+select 'fallback retained answer archives',count(*),coalesce(sum(pg_column_size(answers)),0)
+from private.prepared_answer_archives where answers is not null;
+
+select count(scored_attempt_id) as timed_results_linked_to_original_attempt
+from private.class_response_records;
 
 select count(*) as revisions, coalesce(sum(pg_column_size(responses))
        filter (where responses <> '{}'::jsonb),0) as inline_answer_bytes
