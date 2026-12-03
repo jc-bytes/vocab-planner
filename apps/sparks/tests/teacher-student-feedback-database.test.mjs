@@ -26,7 +26,7 @@ test('persistent feedback protects school authority, revisions, history and the 
  insert into public.weekly_sparks(id,title,spark_text,owner_id,school_id,teacher_subject_id) values('${spark}','Read carefully','Sample reading','${teacher}','${school}','${subject}');
  insert into private.class_material_versions(id,owner_id,school_id,spark_id,student_content) values('${version}','${teacher}','${school}','${spark}','{"checkMode":"required","questions":[{"id":"q1","prompt":"Why?","type":"short_text"}]}');
  insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key) values('${assignment}','${school}','${teacher}','${classId}','${version}','Reading review','spark',now()-interval '1 day',gen_random_uuid());
- insert into public.class_assignment_responses(assignment_id,student_id,response,answers,evaluation,revision) values('${assignment}','${student}','A student explanation','{"q1":"A student explanation"}','{"needsTeacherReview":true,"isComplete":true}',1);`);
+ insert into private.class_response_records(assignment_id,student_id,response,answers,evaluation,revision) values('${assignment}','${student}','A student explanation','{"q1":"A student explanation"}','{"needsTeacherReview":true,"isComplete":true}',1);`);
  const save=(actor,expected,status='reviewed',responseRevision=1,note='Check the sender',target=student,schoolId=school,activity='')=>JSON.parse(as(actor,`select public.save_student_assignment_feedback_v1('${schoolId}','${assignment}','${target}','${activity}','${note}','${status}',${responseRevision},${expected})`));
  const first=save(teacher,0);assert.equal(first.revision,1);assert.equal(first.updated_by,teacher);assert.equal(first.authorName,'Teacher A');
  assert.throws(()=>save(coTeacher,0),/review changed/);
@@ -41,16 +41,36 @@ test('persistent feedback protects school authority, revisions, history and the 
  assert.throws(()=>save(teacher,2,'reviewed',1,'x'.repeat(4001)),/Invalid teacher feedback/);
  assert.throws(()=>as(student,'select * from private.student_assignment_feedback'),/permission denied/);
  assert.throws(()=>sql(`begin; set local role anon; select public.assignment_student_feedback_v1('${school}','${assignment}'); rollback;`),/permission denied/);
- sql(`update public.class_assignment_responses set revision=2 where assignment_id='${assignment}' and student_id='${student}';`);
+ sql(`update private.class_response_records set revision=2 where assignment_id='${assignment}' and student_id='${student}';`);
  assert.throws(()=>save(teacher,2,'reviewed',1),/submission changed/);assert.equal(save(teacher,2,'reviewed',2).response_revision,2);
- const race=actor=>new Promise(resolve=>{
+ const race=(actor,reviewAssignment=assignment,expectedRevision=3)=>new Promise(resolve=>{
   const process=spawn('docker',['exec','-i',container,'psql','-U','postgres','-X','-qAt','-v','ON_ERROR_STOP=1','-d',db]);let error='';
   process.stderr.on('data',chunk=>{error+=chunk;});process.stdout.on('data',()=>{});process.on('close',code=>resolve({code,error}));
-  process.stdin.end(`begin; set local role authenticated; set local request.jwt.claim.sub='${actor}'; select public.save_student_assignment_feedback_v1('${school}','${assignment}','${student}','','Concurrent note','reviewed',2,3); commit;`);
+  process.stdin.end(`begin; set local role authenticated; set local request.jwt.claim.sub='${actor}'; select public.save_student_assignment_feedback_v1('${school}','${reviewAssignment}','${student}','','Concurrent note','reviewed',2,${expectedRevision}); commit;`);
  });
  const raceResults=await Promise.all([race(teacher),race(coTeacher)]);
  assert.equal(raceResults.filter(r=>r.code===0).length,1);assert.match(raceResults.find(r=>r.code!==0).error,/review changed/);
  assert.equal(JSON.parse(as(teacher,`select public.student_feedback_history_v1('${school}','${assignment}','${student}','')`)).length,4);
+ const newAssignment=randomUUID();
+ sql(`insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key)
+     values('${newAssignment}','${school}','${teacher}','${classId}','${version}','New reading','spark',now()-interval '1 day',gen_random_uuid());
+     insert into private.class_response_records(assignment_id,student_id,response,answers,evaluation,revision)
+     values('${newAssignment}','${student}','Second reading','{}','{}',2);`);
+ const firstRace=await Promise.all([race(teacher,newAssignment,0),race(coTeacher,newAssignment,0)]);
+ assert.equal(firstRace.filter(r=>r.code===0).length,1);assert.match(firstRace.find(r=>r.code!==0).error,/review changed/);
+ assert.equal(as(teacher,`select count(*) from jsonb_array_elements(public.student_feedback_history_v1('${school}','${newAssignment}','${student}',''))`),'1');
+ assert.equal(sql(`select count(*) from private.student_feedback_past_revisions where assignment_id='${newAssignment}'`),'0');
+ const note2=JSON.parse(as(teacher,`set local timezone='America/Panama'; select public.save_student_assignment_feedback_v1('${school}','${newAssignment}','${student}','','Timezone note','reviewed',2,1)`));
+ sql(`update public.profiles set last_name='Renamed' where user_id='${teacher}'`);
+ const getPage=off=>JSON.parse(as(teacher,`set local timezone='UTC'; select public.student_feedback_history_v1('${school}','${newAssignment}','${student}','',${off})`));
+ assert.deepEqual(getPage(0)[0],note2);
+ assert.equal(JSON.parse(as(teacher,`select public.assignment_student_feedback_v1('${school}','${newAssignment}')`))[0].authorName,'Teacher Renamed');
+ as(teacher,`do $$ begin for i in 3..25 loop perform public.save_student_assignment_feedback_v1('${school}','${newAssignment}','${student}','','Note '||i,'reviewed',2,i-1); end loop; end $$`);
+ assert.deepEqual(getPage(0).map(n=>n.revision),Array.from({length:20},(_,i)=>25-i));
+ const older=getPage(20);assert.deepEqual(older.map(n=>n.revision),[5,4,3,2,1]);assert.deepEqual(older[3],note2);
+ assert.equal(sql(`select count(*) from private.student_feedback_past_revisions where assignment_id='${newAssignment}' and record is null`),'24');
+ for(const tbl of ['student_feedback_past_revisions','student_assignment_feedback_history'])
+    assert.throws(()=>as(student,'select * from private.'+tbl),/permission denied/);
  sql(`update public.class_teachers set active=false,removed_at=now() where class_id='${classId}' and teacher_id='${coTeacher}';`);
  assert.throws(()=>save(coTeacher,3,'reviewed',2),/not available/);
  sql(`update public.class_memberships set active=false,removed_at=now() where class_id='${classId}' and student_id='${student}';`);
