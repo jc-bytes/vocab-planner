@@ -31,6 +31,15 @@ test('capacity report runs read-only on the migrated schema and accounts for eve
         const [database, tables, buckets] = sections;
         assert.ok(Number(database.rows[0].database_bytes) > 0);
         assert.ok(tables.rows.some(row => row.schemaname === 'private' && row.relname === 'learning_result_receipts'));
+        assert.ok(tables.rows.some(row => row.schemaname === 'private' && row.relname === 'student_activity_state'));
+        const rows = sections.flatMap(section => section.rows);
+        const scores = rows.find(row => Object.hasOwn(row, 'timed_results_linked_to_original_attempt'));
+        assert.equal(Number(scores?.timed_results_linked_to_original_attempt), 0);
+        const checkpoint = rows.find(row => row.item === 'activity states');
+        const physical = (await db.query(`select count(*) as rows, coalesce(sum(pg_column_size(state_data)
+            + coalesce(pg_column_size(checkpoint_parts),0) + coalesce(pg_column_size(checkpoint_edition),0)),0) as column_bytes
+            from private.student_activity_state`)).rows[0];
+        assert.deepEqual([checkpoint?.rows, checkpoint?.column_bytes], [physical.rows, physical.column_bytes]);
         const counts = new Map(buckets.rows.map(row => [row.bucket_id,
             [row.object_count, row.known_file_bytes, row.files_without_size].map(Number)]));
         assert.deepEqual(counts.get('audit-used'), [4, 250, 2]);

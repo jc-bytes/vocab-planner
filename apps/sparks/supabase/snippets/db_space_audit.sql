@@ -44,7 +44,8 @@ select 'shared learning lesson bodies',count(*),coalesce(sum(pg_column_size(cont
 union all
 select 'unit work', count(*), coalesce(sum(pg_column_size(work_data)), 0) from public.student_unit_progress
 union all
-select 'activity states', count(*), coalesce(sum(pg_column_size(state_data)), 0) from public.student_activity_state
+select 'activity states', count(*), coalesce(sum(pg_column_size(state_data) + coalesce(pg_column_size(checkpoint_parts),0)
+    + coalesce(pg_column_size(checkpoint_edition),0)),0) from private.student_activity_state
 union all
 select 'classroom submissions', count(*), coalesce(sum(pg_column_size(response_data)), 0) from public.classroom_activity_submissions
 union all

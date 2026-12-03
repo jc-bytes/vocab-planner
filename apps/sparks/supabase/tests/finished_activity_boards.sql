@@ -43,9 +43,9 @@ do $test$
 declare u uuid:=md5('shared-board-student')::uuid; a uuid:=md5('shared-board-assignment')::uuid; k text:='assignment:'||a;
  f uuid:=md5('shared-board-attempt')::uuid; g uuid:=gen_random_uuid(); original_tid tid; unrelated uuid:=md5('shared-board-other')::uuid;
 begin
- select ctid into original_tid from public.student_activity_state where user_id=u and unit_key=k and activity_type='matching';
+ select ctid into original_tid from private.student_activity_state where user_id=u and unit_key=k and activity_type='matching';
  update public.student_activity_progress set latest_attempt_id=f where user_id=u and unit_key=k and activity_type='matching';
- perform pg_temp.expect_board((select ctid=original_tid from public.student_activity_state where user_id=u and unit_key=k and activity_type='matching'),'replay leaves checkpoint tuple untouched');
+ perform pg_temp.expect_board((select ctid=original_tid from private.student_activity_state where user_id=u and unit_key=k and activity_type='matching'),'replay leaves checkpoint tuple untouched');
  -- A subsequent try can finish on the same board. The first grade remains frozen.
  insert into private.student_activity_attempts(id,user_id,unit_key,vocabulary_id,assignment_id,activity_type,finished_at,state_snapshot,score)
  values(g,u,k,'shared-board-vocab',a,'matching',now(),'{"round":3.00}',22);
@@ -81,6 +81,10 @@ begin
  begin
   truncate public.student_activity_state cascade;
   raise exception 'bulk deletion accepted while there is grading history';
+ exception when wrong_object_type then null; end;
+ begin
+  truncate private.student_activity_state cascade;
+  raise exception 'physical bulk deletion accepted while there is grading history';
  exception when object_not_in_prerequisite_state then null; end;
  perform pg_temp.expect_board((select count(*)>0 from private.student_activity_attempts where id=f),'bulk deletion guard preserved unrelated attempts');
  set constraints all immediate;
