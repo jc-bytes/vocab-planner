@@ -58,7 +58,8 @@ from public.student_unit_progress where work_data::text like '%data:image/%';
 
 -- Optional student-work inventory. Each value is counted where it is stored.
 -- The writing receipt already includes the answer body for linked revisions.
-select count(*) as attempts, count(state_snapshot) as captured_states,
+select count(*) as attempts, count(*) filter (where state_snapshot is not null or checkpoint_owner is not null) as captured_states,
+       count(checkpoint_owner) as shared_snapshots,
        coalesce(sum(pg_column_size(state_snapshot)),0) as frozen_state_bytes,
        coalesce(sum(pg_column_size(details)),0) as result_detail_bytes,
        coalesce(sum(pg_column_size(metrics)),0) as inline_metric_bytes
@@ -84,7 +85,7 @@ group by 1 order by 1;
 
 -- Optional comparisons scan both sides and compare the full JSON text. A match
 -- describes today's overlap; a student can edit the resume state on their next run.
-select 'frozen attempts matching current resume state' as comparison,
+select 'remaining inline frozen attempts matching current resume state' as comparison,
        count(*) as matches, coalesce(sum(pg_column_size(a.state_snapshot)),0) as matching_column_bytes
 from private.student_activity_attempts a
 join public.student_activity_state s using (user_id,unit_key,activity_type)

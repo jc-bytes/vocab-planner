@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8000",
+    "test:finished-boards:local:built": "node scripts/ui-finished-board-local.mjs",
     "test:draft-recovery:local:built": "node scripts/ui-versioned-draft-recovery-local.mjs --built && node scripts/ui-versioned-draft-recovery-local.mjs --built --keep-current",
     "test:draft-recovery:local": "node scripts/ui-versioned-draft-recovery-local.mjs",
     "test": "npm run test:unit && npm run catalog:validate && npm run test:checks",
