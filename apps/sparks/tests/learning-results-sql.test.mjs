@@ -532,8 +532,9 @@ test('reading publication derives automatic questions only and immutable writing
  await assert.rejects(call('learning_writing_v1',user,{...payload,writingRevisionId:crypto.randomUUID(),expectedWritingRevisionId:id,responses:{written:'Too short'}}),/WRITING_INCOMPLETE/);
  const retry=await call('learning_prepare_v1',user,{source,grade:7,activity:'reading-check',expectedTaskId:published.taskId});
  assert.equal(retry.task.id,prepared.task.id);assert.deepEqual(retry.writing.responses,responses);assert.equal(retry.writing.writingRevisionId,id);
- const short=(await db.query('select responses,receipt_operation_id from private.learning_result_writing_revisions where id=$1',[id])).rows[0];
- assert.deepEqual(short,{responses,receipt_operation_id:null});
+ const short=(await db.query('select responses,answer_id from private.learning_result_writing_revisions where id=$1',[id])).rows[0];
+ assert.deepEqual(short.responses,{});assert.ok(short.answer_id);
+ assert.deepEqual((await db.query('select answers from private.submitted_timed_answers where user_id=$1 and id=$2',[user,short.answer_id])).rows[0].answers,responses);
  assert.deepEqual((await db.query("select answers,is_complete,evaluation from public.student_spark_responses where user_id=$1 and spark_id='writing-reading'",[user])).rows[0],{answers:responses,is_complete:false,evaluation:{}});
  const database=new ImageDB();database.dbName=`reading-submit-${crypto.randomUUID()}`;const store=new LearningStore({database,activeOwner:()=>user});
  let loseWriting=true;const edited={written:Array(8).fill('Bats use their wings to fly and their ears to find food.').join(' ')};
@@ -562,27 +563,23 @@ test('reading publication derives automatic questions only and immutable writing
   const linked=await revision();
   assert.deepEqual(linked.answers,edited);
   assert.deepEqual(linked.stored.responses,{});
-  const frozenOp=linked.stored.receipt_operation_id;assert.ok(frozenOp);
-  assert.deepEqual((await db.query('select response from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,frozenOp])).rows[0].response.responses,edited);
-  await assert.rejects(db.query("update private.learning_result_writing_revisions set receipt_operation_id=null,responses='{}' where id=$1",[editedId]),/IMMUTABLE_LEARNING_RECORD/);
-  // A receipt can still be edited or removed independently. In either case the
-  // revision remains an immutable copy of exactly what the student submitted.
-  for(const action of ["update private.learning_result_receipts set response=jsonb_set(response,'{responses}','{}')",
-                       'delete from private.learning_result_receipts']){
-   await db.exec('begin');
-   try {
-    // A private receipt-maintenance role previously needed only receipt privileges.
-    await db.exec('create role writing_receipt_maintenance bypassrls; grant usage on schema private to writing_receipt_maintenance; grant select,update,delete on private.learning_result_receipts to writing_receipt_maintenance; set local role writing_receipt_maintenance');
-    await db.query(action+' where user_id=$1 and operation_id=$2',[user,frozenOp]);
+  const frozenOp=linked.stored.answer_id;assert.ok(frozenOp);
+  const physical=async()=> (await db.query('select response, writing_answer_id from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,frozenOp])).rows[0];
+  assert.deepEqual(await physical(),{response:editedId,writing_answer_id:frozenOp});
+  await assert.rejects(db.query("update private.learning_result_writing_revisions set answer_id=null,responses='{}' where id=$1",[editedId]),/IMMUTABLE_LEARNING_RECORD/);
+  await assert.rejects(db.query("update private.submitted_timed_answers set answers='{}' where user_id=$1 and id=$2",[user,frozenOp]),/IMMUTABLE_LEARNING_RECORD/);
+  await assert.rejects(db.query("update private.learning_result_receipts set response=jsonb_build_object('responses','{}'::jsonb) where user_id=$1 and operation_id=$2",[user,frozenOp]),/check constraint/);
+  await db.exec('begin');
+  try {
+    await db.exec('create role writing_receipt_maintenance bypassrls; grant usage on schema private to writing_receipt_maintenance; grant select,delete on private.learning_result_receipts to writing_receipt_maintenance; set local role writing_receipt_maintenance');
+    await db.query('delete from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,frozenOp]);
     await db.exec('reset role');
-    const detached=await revision();
-    assert.equal(detached.stored.receipt_operation_id,null);
-    assert.deepEqual(detached.stored.responses,edited);assert.deepEqual(detached.answers,edited);
+    assert.equal(await physical(),undefined);
+    assert.deepEqual(await revision(),linked);
     const stale=(await db.query('select private.learning_writing_answers_v1(jsonb_populate_record(null::private.learning_result_writing_revisions,$1)) as answers',[linked.stored])).rows[0];
     assert.deepEqual(stale.answers,edited);
-   } finally { await db.exec('rollback'); }
-  }
-  assert.equal((await revision()).stored.receipt_operation_id,frozenOp);
+  } finally {await db.exec('rollback');}
+  assert.deepEqual((await revision()).answers,edited);
   const questionSnapshot=(await db.query("select question_snapshot from public.student_spark_responses where user_id=$1 and spark_id='writing-reading'",[user])).rows[0].question_snapshot;
   assert.deepEqual(questionSnapshot,prepared.content.source.questions);
  }finally{await database.close();await deleteDB(database.dbName);}
@@ -741,8 +738,8 @@ test('offline classroom reading retries deliver writing and results in causal or
   assert.deepEqual(writingOperations,[{inserted:1,updated:0},{inserted:0,updated:1}]);
   assert.equal((await db.query(`select count(*)::int n from pg_publication_tables where tablename='class_assignment_responses' and schemaname='public'`)).rows[0].n,0);
   assert.equal((await store.get('learningAttempts',user,first.attempt.id)).confirmed,true);assert.equal((await store.get('learningAttempts',user,second.attempt.id)).confirmed,true);
-  const historical=(await db.query('select receipt_operation_id,private.learning_writing_answers_v1(w) as answers from private.learning_result_writing_revisions w where id=$1',[writing])).rows[0];
-  assert.ok(historical.receipt_operation_id);assert.deepEqual(historical.answers,originalWriting);
+  const historical=(await db.query('select answer_id,private.learning_writing_answers_v1(w) as answers from private.learning_result_writing_revisions w where id=$1',[writing])).rows[0];
+  assert.ok(historical.answer_id);assert.deepEqual(historical.answers,originalWriting);
   const response=(await db.query('select answers,evaluation,revision from public.class_assignment_responses where assignment_id=$1 and student_id=$2',[assignment,user])).rows[0];assert.equal(response.answers.written,'My edited explanation is preserved.');assert.equal(response.answers.mc,0);assert.equal(response.evaluation.points,1000);assert.equal(response.revision,4);
  }finally{await database.close();await deleteDB(database.dbName);}
 });
@@ -759,19 +756,20 @@ test('archived writing survives assignment deletion and owner-bound copies casca
    from public.class_assignments where title='Offline reading' limit 1`,[assignment]);
   const addRevision=async assignmentId=>{
    const id=crypto.randomUUID(),op=crypto.randomUUID(),response={status:'saved',writingRevisionId:id,responses:answers,legacyRevision:2};
-   await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response)
-    values($1,$2,'writing','fixture',2,$3)`,[other,op,response]);
-   await db.query(`insert into private.learning_result_writing_revisions(id,user_id,assignment_id,context_key,spark_id,content_version,responses,receipt_operation_id)
+   await db.query('insert into private.submitted_timed_answers(user_id,id,answers) values($1,$2,$3)',[other,op,answers]);
+   await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response,writing_answer_id)
+    values($1,$2,'writing','fixture',2,to_jsonb($3::text),$2)`,[other,op,id]);
+   await db.query(`insert into private.learning_result_writing_revisions(id,user_id,assignment_id,context_key,spark_id,content_version,responses,answer_id)
     values($1,$2,$3,'fixture','writing-reading',$4,'{}',$5)`,[id,other,assignmentId,version,op]);
    return {id,op,response};
   };
   const assigned=await addRevision(assignment);
   await db.query('delete from public.class_assignments where id=$1',[assignment]);
   assert.equal((await db.query('select id from private.learning_result_writing_revisions where id=$1',[assigned.id])).rows.length,0);
-  assert.deepEqual((await db.query('select response from private.learning_result_receipts where user_id=$1 and operation_id=$2',[other,assigned.op])).rows[0].response,assigned.response);
+  assert.deepEqual((await db.query("select private.learning_receipt_v1($1,$2,'writing','fixture') as response",[other,assigned.op])).rows[0].response,assigned.response);
   const independent=await addRevision(null);
   await db.exec('savepoint owner_mismatch');
-  await assert.rejects(db.query(`insert into private.learning_result_writing_revisions(id,user_id,context_key,spark_id,content_version,responses,receipt_operation_id)
+  await assert.rejects(db.query(`insert into private.learning_result_writing_revisions(id,user_id,context_key,spark_id,content_version,responses,answer_id)
    values(gen_random_uuid(),$1,'fixture','writing-reading',$2,'{}',$3)`,[user,version,independent.op]),/foreign key constraint/);
   await db.exec('rollback to owner_mismatch');
   // The hosted Auth admin owns auth.users and has no application-table grant.
@@ -779,7 +777,7 @@ test('archived writing survives assignment deletion and owner-bound copies casca
   await db.query('delete from auth.users where id=$1',[other]);
   await db.exec('reset role');
   const remaining=(await db.query(`select (select count(*) from private.learning_result_receipts where user_id=$1)
-   + (select count(*) from private.learning_result_writing_revisions where user_id=$1) as n`,[other])).rows[0];
+   + (select count(*) from private.learning_result_writing_revisions where user_id=$1) + (select count(*) from private.submitted_timed_answers where user_id=$1) as n`,[other])).rows[0];
   assert.equal(Number(remaining.n),0);
  } finally { await db.exec('rollback'); }
 });

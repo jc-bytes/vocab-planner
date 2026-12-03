@@ -15,3 +15,7 @@ Start from the branch with single-copy teacher feedback and shared finished boar
 | 7 | Test shorter wallet references, then shared lesson editions and shared grading policies as separate changes. | No duplicate awards or purchases. Freeze the original content, feedback and published grade despite later edits. |
 
 After every integrated change, run the same 235-student term, compare submitted work and grades, and exercise student recovery and teacher grading. Compare bytes used with the immediate predecessor. Distinguish whole-term measured estimates, historical components, separate stress tests and unresolved issues. If an optional layout costs more without a demonstrated benefit, record it and keep the previous implementation. Update the year-end retirement tooling before using it against any new physical layout.
+
+## Submitted timed writing
+
+After a timed writing submission, `private.submitted_timed_answers` owns the answer body. The immutable writing revision, any retained classroom or retake archive and the retry confirmation can refer to it for that student. Expiring a confirmation cannot remove work still used by a submission or retake. When the last reference goes away, the database can remove the body. The existing student and teacher interfaces still return the full answers. This change does not shorten the lifetime of any confirmation. A receipt that had an unusual reply layout retains any extra fields needed for an exact retry.

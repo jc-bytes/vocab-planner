@@ -150,7 +150,7 @@ test('versioned timed reading keeps alternate drafts, atomically freezes grading
     // still return the original answers until the last reference is removed.
     const row=()=>one('select to_jsonb(r) v from public.class_assignment_responses r where assignment_id=$1 and student_id=$2',[assignment,student]);
     const finalRow=await row();
-    const stored=await one("select jsonb_build_array(r.response,r.answers,w.responses,w.receipt_operation_id) v from private.class_response_records r join private.learning_result_writing_revisions w on w.id=r.writing_revision where r.assignment_id=$1",[assignment]);
+    const stored=await one("select jsonb_build_array(r.response,r.answers,w.responses,w.answer_id) v from private.class_response_records r join private.learning_result_writing_revisions w on w.id=r.writing_revision where r.assignment_id=$1",[assignment]);
     assert.deepEqual(stored,[null,{mc:0},{},writing.p_operation_id]);
     const prepareAgain={contractVersion,source,grade:7,activity:'reading-check',expectedTaskId:settings.taskId};
     const operations=[id(),id()];
@@ -165,10 +165,10 @@ test('versioned timed reading keeps alternate drafts, atomically freezes grading
     await db.query('delete from private.learning_result_writing_heads where writing_revision_id=$1',[writingId]);
     await db.query('delete from private.learning_result_writing_revisions where id=$1',[writingId]);
     assert.deepEqual(await row(),finalRow);
-    assert.equal(await one('select receipt_operation_id v from private.prepared_answer_archives where writing_id=$1',[writingId]),writing.p_operation_id);
+    assert.equal(await one('select answer_id v from private.prepared_answer_archives where writing_id=$1',[writingId]),writing.p_operation_id);
     await db.query('delete from private.learning_result_receipts where user_id=$1 and operation_id=$2',[student,writing.p_operation_id]);
     assert.deepEqual(await row(),finalRow);
-    assert.deepEqual(await one('select answers v from private.prepared_answer_archives where writing_id=$1',[writingId]),alternate.writing);
+    assert.deepEqual(await one('select b.answers v from private.prepared_answer_archives a join private.submitted_timed_answers b on b.user_id=a.user_id and b.id=a.answer_id where a.writing_id=$1',[writingId]),alternate.writing);
     for (const [i,operation] of operations.entries()) {
         assert.deepEqual(await call('prepare_student_learning_task_owned_v1',student,prepareAgain,operation),retakes[i]);
         await db.query('delete from private.learning_result_preparations where id=$1',[retakes[i].preparationId]);
@@ -177,5 +177,6 @@ test('versioned timed reading keeps alternate drafts, atomically freezes grading
     assert.deepEqual(await row(),finalRow);
     await db.query('delete from public.class_assignment_responses where assignment_id=$1 and student_id=$2',[assignment,student]);
     assert.equal(await one('select count(*)::integer v from private.prepared_answer_archives where writing_id=$1',[writingId]),0);
+    assert.equal(await one('select count(*)::integer v from private.submitted_timed_answers where id=$1',[writing.p_operation_id]),0);
 
 });
