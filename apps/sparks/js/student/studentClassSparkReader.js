@@ -68,6 +68,7 @@ export function createClassSparkReader({ assignment, saved, current, closed = fa
         if (closed) {
             for (const control of response.querySelectorAll('textarea, select, button')) control.disabled = true;
             response.append(element('p', 'Closed. You can review this Spark and any saved answers.'));
+            if (form && writing) writing.showClosed(form,{...writing,assignment:assignment.id,current});
         }
         card.append(introduction, reading, response);
         return card;

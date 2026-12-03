@@ -12,16 +12,17 @@ test('the regular writing forms recover pending typing after a reload and submit
         const written = structured ? 'q' : 'response';
         const fixture = `<main></main><script type="module">
             import {createClassSparkReader} from '/js/student/studentClassSparkReader.js';
-            import {attachClassWritingDraft,openWritingWriter} from '/js/student/classWritingDraft.js';
+            import {attachClassWritingDraft,openWritingWriter,showClosedWritingDrafts} from '/js/student/classWritingDraft.js';
             const controller=new AbortController(), current=()=>window.active!==false;
             const assignment={id:'unit',title:'Write',content:{sparkText:'Read the example.',
                 questions:${JSON.stringify(structured ? [{ id: 'q', type: 'short_text', prompt: 'Describe the example.' }] : [])}}};
-            const writerLease=await openWritingWriter('student','unit',controller.signal);
-            window.writerId=writerLease.id;
+            const closed=new URL(location.href).searchParams.has('closed');
+            const writerLease=closed?null:await openWritingWriter('student','unit',controller.signal);
+            window.writerId=writerLease?.id;
             const repo={readWritingDrafts:()=>readCurrent(),saveWritingDraft:(a,i)=>saveDraft(i)};
             const official=await readCurrent().catch(()=>({responseRevision:0,submitted:null}));
-            const card=createClassSparkReader({assignment,current,saved:{revision:official.responseRevision,response:official.submitted?.response,answers:official.submitted},
-                writing:{attach:attachClassWritingDraft,writerLease,owner:'student',signal:controller.signal,repository:repo},
+            const card=createClassSparkReader({assignment,current,closed,saved:{revision:official.responseRevision,response:official.submitted?.response,answers:official.submitted},
+                writing:{attach:attachClassWritingDraft,showClosed:showClosedWritingDrafts,writerLease,owner:'student',signal:controller.signal,repository:repo},
                 saveResponse:(value,rev)=>submitWork({response:value},rev),saveCheck:(answers,rev)=>submitWork(answers,rev)});
             document.querySelector('main').append(card);
         </script>`;
@@ -115,6 +116,26 @@ test('the regular writing forms recover pending typing after a reload and submit
             writer,
             'duplicated sessionStorage must not share an active writer',
         );
+        await popup.close();
+        available = false;
+        await field.fill('A draft that stayed on this device.');
+        const writesBeforeClose = writes.length;
+        state.drafts = [
+            { id: 'other', version: 1, responseRevision: 0, answers: { [written]: 'An earlier synced draft.' } },
+        ];
+        available = true;
+        await page.goto('https://writing.test/?closed');
+        await page.getByText('Synced draft', { exact: true }).waitFor();
+        await page.getByText('Draft on this device', { exact: true }).waitFor();
+        assert.match(await page.locator('.class-writing-recovery').textContent(), /An earlier synced draft/);
+        assert.match(
+            await page.locator('.class-writing-recovery').textContent(),
+            /A draft that stayed on this device/,
+        );
+        assert.equal(await field.inputValue(), 'My latest writing ready for review.');
+        assert.equal(await field.isDisabled(), true);
+        assert.equal(await page.locator('.class-writing-recovery button').count(), 0);
+        assert.equal(writes.length, writesBeforeClose);
         await context.close();
     }
 });

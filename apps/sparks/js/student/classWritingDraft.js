@@ -3,6 +3,54 @@ import { writingStoragePrefix as prefix } from './persistence/classWritingStorag
 import { cachedVersions, pending, send } from './classWritingSync.js';
 export { openWritingWriter } from './classWritingSync.js';
 
+export function showClosedWritingDrafts(form, { owner, assignment, repository, current, signal }) {
+    const panel = document.createElement('section');
+    panel.className = 'class-writing-recovery';
+    panel.setAttribute('aria-label', 'Saved writing drafts');
+    form.append(panel);
+    function show(reply) {
+        if (!current() || !form.isConnected) return;
+        let local = [];
+        try {
+            local = pending(owner, assignment);
+        } catch {
+            /* Remote review still works. */
+        }
+        const drafts = (reply?.drafts || []).map((row) => ({ answers: row.answers, label: 'Synced draft' }));
+        for (const item of local) {
+            if (!drafts.some((row) => JSON.stringify(row.answers) === JSON.stringify(item.answers))) {
+                drafts.push({ answers: item.answers, label: 'Draft on this device' });
+            }
+        }
+        panel.replaceChildren();
+        for (const row of drafts) {
+            const heading = document.createElement('h4');
+            heading.textContent = row.label;
+            panel.append(heading);
+            for (const field of form.querySelectorAll('textarea')) {
+                const text = document.createElement('p');
+                text.textContent =
+                    (field.closest('label')?.firstChild?.textContent?.trim() || field.name) +
+                    ' — ' +
+                    (row.answers[field.name] || '(empty)');
+                panel.append(text);
+            }
+        }
+    }
+    queueMicrotask(async () => {
+        show(cachedVersions(owner, assignment));
+        try {
+            const reply = await repository.readWritingDrafts(assignment, { ownerUserId: owner, signal });
+            if (current() && form.isConnected) {
+                cachedVersions(owner, assignment, reply);
+                show(reply);
+            }
+        } catch {
+            /* The read-only panel keeps this browser's available copies. */
+        }
+    });
+}
+
 export function attachClassWritingDraft(
     form,
     { owner, assignment, repository, current, saved, signal, writerLease },
