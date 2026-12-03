@@ -1,3 +1,4 @@
+import { findLocalAuditAuthUser, checkLocalAuditAuthUser } from './local-audit-auth-user.mjs';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import process from 'node:process';
 import { createClient } from '@supabase/supabase-js';
@@ -116,10 +117,8 @@ export function createLocalAdminClient(status) {
 }
 
 async function upsertAuthUser(admin, { email, password, metadata = {} }) {
-    const { data: existing, error: listError } = await admin.auth.admin.listUsers();
-    if (listError) throw listError;
-
-    const current = existing.users.find(user => user.email?.toLowerCase() === email.toLowerCase());
+    const fixture = { email };
+    const current = await findLocalAuditAuthUser(admin.auth.admin, fixture);
     if (current) {
         const { data, error } = await admin.auth.admin.updateUserById(current.id, {
             password,
@@ -128,7 +127,7 @@ async function upsertAuthUser(admin, { email, password, metadata = {} }) {
             user_metadata: metadata
         });
         if (error) throw error;
-        return data.user;
+        return checkLocalAuditAuthUser(data.user, fixture, current.id);
     }
 
     const provisioningToken = crypto.randomUUID();
@@ -143,8 +142,10 @@ async function upsertAuthUser(admin, { email, password, metadata = {} }) {
         user_metadata: { ...metadata, provisioning_token: provisioningToken }
     });
     if (error) throw error;
-    await admin.auth.admin.updateUserById(data.user.id, { user_metadata: metadata });
-    return data.user;
+    const created = checkLocalAuditAuthUser(data.user, fixture);
+    const trimmed = await admin.auth.admin.updateUserById(created.id, { user_metadata: metadata });
+    if (trimmed.error) throw trimmed.error;
+    return checkLocalAuditAuthUser(trimmed.data?.user, fixture, created.id);
 }
 
 function getPanamaDateValue(date = new Date()) {

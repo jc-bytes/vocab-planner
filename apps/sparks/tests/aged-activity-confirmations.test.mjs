@@ -91,7 +91,9 @@ test('aged activity retries acknowledge current progress without rerunning an ol
     const completed = await save('new-completed-game',100,owner,nextAttempt,true);
     assert.equal(completed.activity.isComplete,true);
     assert.deepEqual(completed.activity.bestAttempt.state,{resume:100});
-    await db.query(`insert into public.student_activity_state(user_id,unit_key,activity_type,state_data)
+    // This fixture installs later progress as a database operator. The public read
+    // view has no conflict index; application unit saves use the same private key.
+    await db.query(`insert into private.student_activity_state(user_id,unit_key,activity_type,state_data)
          values ($1,$2,'flashcards','{"resume":"newest draft"}') on conflict(user_id,unit_key,activity_type)
          do update set state_data=excluded.state_data`,[owner,unit]);
     before = await durable();

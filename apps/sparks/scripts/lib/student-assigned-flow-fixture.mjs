@@ -44,6 +44,9 @@ export async function installStudentAssignedFlowFixture(page, { startEnrolled = 
         else if (name === 'get_own_student_progress_v2' || name === 'get_own_student_progress_summary_v2') data = progress;
         else if (name === 'my_class_vocabulary_grades_v1') data = { grades: [] };
         else if (name === 'get_own_arcade_time_v1') data = { seconds: 0, balance: 0 };
+        else if (name === 'start_versioned_activity_progress_owned_v1') data = {
+            attemptId: '66666666-6666-4666-8666-666666666666', minimumSeconds: 0, progressProtocol: 1, progressRevision: 0
+        };
         else if (name === 'start_student_activity_attempt_owned_v1') data = { attemptId: '66666666-6666-4666-8666-666666666666', minimumSeconds: 0 };
         else if (/invitations/.test(name)) data = [];
         else if (name === 'get_school_settings_v1') data = { schoolCalendar: { schoolYear: 2026 } };

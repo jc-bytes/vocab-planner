@@ -196,12 +196,12 @@ try {
                     diagnostic: sessionStorage.getItem('sparks:last-activity-startup-error') })));
                 throw error;
             }
-            assert.equal(fixture.calls.filter(call => call.name === 'start_student_activity_attempt_owned_v1').length, 1, 'only the fresh same-hash launch may verify');
+            assert.equal(fixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 1, 'only the fresh same-hash launch may verify');
             assert.deepEqual(fixture.errors, []);
             console.log('Home to same-hash activity replaces the held startup with exactly one fresh verified launch.');
             await context.close(); continue;
         }
-        assert.equal(fixture.calls.filter(call => call.name === 'start_student_activity_attempt_owned_v1').length, 0);
+        assert.equal(fixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 0);
         assert.equal(await page.evaluate(() => studentApp.activities.progressPersistence.runtime), null);
         assert.equal(await page.evaluate(() => studentApp.activityInstance), null);
         assert.equal(new URL(page.url()).hash, '#/menu');
@@ -219,7 +219,7 @@ try {
         assert.ok(faults > 0);
         assert.equal(await page.evaluate(() => studentApp.activities.progressPersistence.runtime), null);
         assert.equal(await page.evaluate(() => studentApp.activityInstance), null);
-        assert.equal(fixture.calls.filter(call => call.name === 'start_student_activity_attempt_owned_v1').length, 0);
+        assert.equal(fixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 0);
         assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('sparks:last-activity-startup-error')).stage), 'runtime');
         await page.getByRole('button', { name: 'Back to unit', exact: true }).click();
         await page.locator('#activity-menu-view.active').waitFor();

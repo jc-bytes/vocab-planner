@@ -27,7 +27,7 @@ try {
             await route.fulfill({ response, body: html });
         });
         let attempts = 0, deny = scenario === 'denied';
-        await context.route('**/rest/v1/rpc/start_student_activity_attempt_owned_v1', route => {
+        await context.route('**/rest/v1/rpc/start_versioned_activity_progress_owned_v1', route => {
             attempts++;
             if (deny) return route.fulfill({ status: 403, json: { code: '42501', message: 'Assignment is not accepting work.' } });
             if (scenario === 'transient' && attempts === 1) return route.fulfill({ status: 503, json: { code: 'PGRST000', message: 'Temporary test outage' } });
