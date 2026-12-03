@@ -124,7 +124,7 @@ test('a cancelled or timed-out learning drain keeps its frozen request available
     const task = {id: crypto.randomUUID(), contractVersion: 'learning-results-v1', activity: 'quiz',
         sharedTargetMilliseconds: 10000, words: [{id: 'cat', word: 'CAT',
             options: [{id: 'yes'}, {id: 'no'}], correctOptionId: 'yes'}]};
-    let now = 0, start;
+    let now = 0, start, claim;
     const firstStarted = new Promise(resolve => { start = resolve; });
     const calls = [], signals = [];
     const repository = {async mutate(kind, args, user, {signal}) {
@@ -132,16 +132,17 @@ test('a cancelled or timed-out learning drain keeps its frozen request available
         signals.push(signal);
         if (calls.length === 1) start();
         if (calls.length <= 2) return new Promise(() => {}); // Transport may ignore cancellation.
-        const payload = JSON.parse(args.p_payload);
-        return {status: 'accepted', revision: 0, acceptedThroughSequence: 0, acceptedEvidenceBytes: 0,
-            acceptedStateHash: await sha256(bytes(null)), acceptedPrefixHash: await initialHash(payload.attemptId, task.id)};
+        return claim;
     }};
     const sync = new LearningSync({store, repository, activeOwner: () => owner, now: () => now, timeoutMs: 30});
     const delivery = new LearningDelivery({store, sync, activeOwner: () => owner, now: () => now, random: () => 0.5});
     let drain;
     delivery.register({registerDrain(_name, handler) { drain = handler; }});
     try {
-        await LearningSession.create({task, ownerUserId: owner, preparationId: 'prepared', seed: 1, store, owner: () => owner});
+        const session = await LearningSession.create({task, ownerUserId: owner, preparationId: 'prepared', seed: 1, store, owner: () => owner});
+        // The healthy retry has an immediate response, independently of local hashing time.
+        claim = {status: 'accepted', revision: 0, acceptedThroughSequence: 0, acceptedEvidenceBytes: 0,
+            acceptedStateHash: await sha256(bytes(null)), acceptedPrefixHash: await initialHash(session.attempt.id, task.id)};
         const controller = new AbortController();
         const first = drain({ownerUserId: owner, signal: controller.signal});
         await firstStarted;

@@ -25,3 +25,4 @@
 .learning-combo-celebrate { animation:learning-combo-pulse .5s ease-out; }
 @keyframes learning-combo-pulse { 50% { transform:scale(1.04); } }
 @media(prefers-reduced-motion:reduce) { .learning-combo-celebrate { animation:none; } }
+.learning-reading-answer { white-space:pre-wrap;overflow-wrap:anywhere; }

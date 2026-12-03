@@ -1,3 +1,4 @@
+import {enableReadingDraft,loadReadingSnapshot,validateReadingSnapshot} from './readingDraft.js';
 import {LearningSession} from './session.js';
 import {LearningStore} from './store.js';
 import {LearningSync,acceptedHead,recoverableState} from './sync.js';
@@ -35,11 +36,39 @@ export class LearningCoordinator {
         const owner=this.owner();this.assertOwner(owner);if(pkg?.ownerUserId!==owner || !await packageReady(pkg))fail('PREVIOUS_DOWNLOAD_REQUIRED');
         if(!this.online() && (pkg.offlineReady!==true || !this.prepareAssets || await this.prepareAssets(pkg.task.activity)!==true))fail('PREVIOUS_DOWNLOAD_REQUIRED');
         return LearningSession.create({task:pkg.task,preparationId:pkg.preparationId,ownerUserId:owner,seed:this.newSeed(),kind,passingTarget:pkg.passingTarget,
-            startContext:pkg.startContext,predecessorAttemptId,writingSnapshot,store:this.store,owner:this.owner,now:this.now});
+            versionedReading:pkg.readingDraftProtocol===1 && !!this.repository.readReadingDraft,startContext:pkg.startContext,predecessorAttemptId,writingSnapshot,store:this.store,owner:this.owner,now:this.now});
     }
     async resume(attemptId) {
         const owner=this.owner(),attempt=await this.store.get('learningAttempts',owner,attemptId);this.assertOwner(owner);
-        if(!attempt)fail('ATTEMPT_UNAVAILABLE');return new LearningSession({attempt,store:this.store,owner:this.owner,now:this.now});
+        if(!attempt)fail('ATTEMPT_UNAVAILABLE');
+        const session=new LearningSession({attempt,store:this.store,owner:this.owner,now:this.now});
+        return this.refreshReading(session);
+    }
+    async refreshReading(session,{signal}={}) {
+        const owner=this.owner();this.assertOwner(owner);
+        if(session.attempt.task.activity!=='reading-check' || !this.repository.readReadingDraft
+            || (!session.attempt.readingDevice && session.attempt.readingDraftProtocol!==1))return session;
+        await session.tail;
+        let local=await this.store.get('learningAttempts',owner,session.attempt.id);
+        const active=await this.store.activeOperations(owner);
+        if(this.online() && local.serverHead && (local.readingDevice || !local.events.length || local.confirmed)
+            && !active.some(row=>row.attemptId===local.id)){
+            let snapshot;
+            try{snapshot=validateReadingSnapshot(await this.repository.readReadingDraft(local.id,owner,{signal}));}
+            catch(error){this.assertOwner(owner);if(signal?.aborted || !['TypeError','NetworkError'].includes(error.name) && !/fetch|network/i.test(error.message))throw error;}
+            if(snapshot?.versioned){
+                const next=structuredClone(local);
+                if(!next.readingDevice)enableReadingDraft(next,crypto.randomUUID());
+                loadReadingSnapshot(next,snapshot);
+                if(snapshot.status==='finished'){
+                    if(!next.confirmed)Object.assign(next,await this.sync.finishedReadingFromServer(next,snapshot,owner,signal));
+                    next.state.draft={};
+                }
+                local=await this.store.refreshReadingAttempt(owner,next,local.localRevision);
+            }
+        }
+        this.assertOwner(owner);
+        session.attempt=local;session.timer.restore(local.state.recordedMilliseconds);return session;
     }
     async history(contextKey,activity,options={}){const owner=this.owner(),result=await this.repository.read({mode:'history',contextKey,activity,...options},owner);this.assertOwner(owner);return result;}
     async recover(attemptId,{signal}={}) {
@@ -69,10 +98,10 @@ export class LearningCoordinator {
         // Compact state is authoritative only when it hashes to the accepted head.
         if(head.sequence && await sha256(bytes(remote.state))!==head.stateHash)fail('INVALID_RECOVERY');
         const attempt={id:attemptId,attemptId,ownerUserId:owner,task:input.task,preparationId:input.preparationId,passingTarget:input.passingTarget,kind:input.kind,seed:input.seed,
-            variantId:input.variantId,startContext:input.startContext,predecessorAttemptId:input.predecessorAttemptId,writingSnapshot:input.writing,schedule,localRevision:0,events,eventHashes:hashes,evidenceBytes,prefixHash:hash,serverHead:head,
+            readingDraftProtocol:input.readingDraftProtocol || null,variantId:input.variantId,startContext:input.startContext,predecessorAttemptId:input.predecessorAttemptId,writingSnapshot:input.writing,schedule,localRevision:0,events,eventHashes:hashes,evidenceBytes,prefixHash:hash,serverHead:head,
             state:{...state,...(remote.state || {})},status:remote.confirmedResult?'submitted':'pending',confirmed:!!remote.confirmedResult,...(remote.confirmedResult?{result:remote.confirmedResult}:{})};
         if(head.sequence && canonical(recoverableState(attempt,attempt.state,head.sequence))!==canonical(remote.state))fail('INVALID_RECOVERY');
         if(!this.prepareAssets)fail('OFFLINE_ASSETS_REQUIRED');pkg.offlineReady=await this.prepareAssets(input.task.activity,{signal})===true;this.assertOwner(owner);
-        await this.store.savePackage(pkg);await this.store.commit(attempt);return new LearningSession({attempt,store:this.store,owner:this.owner,now:this.now});
+        await this.store.savePackage(pkg);await this.store.commit(attempt);return this.resume(attempt.id);
     }
 }

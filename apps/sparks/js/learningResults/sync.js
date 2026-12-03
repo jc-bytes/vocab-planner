@@ -1,60 +1,9 @@
+import {buildReadingFinish,readingBaseRevision,validateReadingSnapshot,loadReadingSnapshot} from './readingDraft.js';
+import {deriveOutcome} from './adapters.js';
 import { requestWithTimeout } from '../services/requestReliability.js';
-import { CONTRACT_VERSION, LIMITS, canonical, bytes, byteLength, sha256, initialHash, extendHash, frame, rpcArguments, fail, integer, unhex } from './contract.js';
-export function recoverableState(attempt, state, throughSequence) {
-    // Originals and correction history belong to the immutable event stream, never a second editable transcript.
-    const result={phase:state.phase,crosswordPhase:state.crosswordPhase,recordedMilliseconds:state.recordedMilliseconds,
-        evidenceThroughSequence:throughSequence,draft:state.draft,writingRevisionId:state.writingRevisionId};
-    if(byteLength(result)>LIMITS.state) fail('EVIDENCE_LIMIT','recoverableState');return result;
-}
-export function recoveryAt(attempt,throughSequence) {
-    const state={phase:'paused',crosswordPhase:'original',recordedMilliseconds:0,draft:{},writingRevisionId:null};
-    let originals=0;
-    for(const event of attempt.events.slice(0,throughSequence)) {
-        state.recordedMilliseconds=event.recordedMilliseconds;
-        switch(event.type) {
-        case 'resume': state.phase='answer'; break;
-        case 'pause': case 'submission': case 'reading-submission': state.phase='paused'; break;
-        case 'phase': state.phase=event.phase; break;
-        case 'assist': state.phase='help'; break;
-        case 'correction': state.phase='correction'; break;
-        case 'draft': state.draft=event.draft; break;
-        case 'original':
-            originals++;
-            if(originals===attempt.schedule.length) state.crosswordPhase='correction';
-            state.phase=['crossword','word-search'].includes(attempt.task.activity) && originals<attempt.schedule.length ? 'answer' : 'feedback';
-            break;
-        }
-        if(event.type==='submission' || event.type==='reading-submission') state.writingRevisionId=event.writingRevisionId;
-    }
-    return recoverableState(attempt,state,throughSequence);
-}
-// Small upload batches bound device hashing work and hosted transaction time.
-export async function buildCheckpoint({attempt,head,intent,operationId,maxEvents=256,requestLimit=LIMITS.request}) {
-    if(intent.throughSequence<head.sequence) fail('EVIDENCE_OVERLAP');
-    const maximum=Math.min(intent.throughSequence,head.sequence+maxEvents);
-    const build=async end=>{
-        const events=attempt.events.slice(head.sequence,end);
-        const payload={contractVersion:CONTRACT_VERSION,attemptId:attempt.id,expectedRevision:head.revision,localCheckpointRevision:intent.localRevision,
-            baseSequence:head.sequence,baseHash:head.hash,throughSequence:end,throughHash:await extendHash(head.hash,events),events,
-            recoverableState:end===intent.throughSequence ? recoverableState(attempt,intent.state,end) : recoveryAt(attempt,end)};
-        payload.chunkHash=await sha256(bytes({operationId,payload}));
-        return rpcArguments(operationId,payload,requestLimit,attempt.ownerUserId);
-    };
-    try {return await build(maximum);} catch(error) {if(error.code!=='EVIDENCE_LIMIT')throw error;}
-    // Find a prefix that fits the actual escaped RPC envelope. Never pair later state with earlier evidence.
-    let low=head.sequence+1,high=maximum-1,best=null;
-    while(low<=high) {
-        const middle=Math.floor((low+high)/2);
-        try {best=await build(middle);low=middle+1;} catch(error) {if(error.code!=='EVIDENCE_LIMIT')throw error;high=middle-1;}
-    }
-    if(!best)fail('EVIDENCE_LIMIT','checkpoint');
-    return best;
-}
-export function acceptedHead(response) {
-    integer(response?.revision);integer(response?.acceptedThroughSequence,0,LIMITS.events);integer(response?.acceptedEvidenceBytes,0,LIMITS.evidence);
-    unhex(response?.acceptedPrefixHash);unhex(response?.acceptedStateHash);
-    return {revision:response.revision,sequence:response.acceptedThroughSequence,hash:response.acceptedPrefixHash,stateHash:response.acceptedStateHash,evidenceBytes:response.acceptedEvidenceBytes};
-}
+import { CONTRACT_VERSION, LIMITS, canonical, bytes, sha256, initialHash, extendHash, frame, rpcArguments, fail } from './contract.js';
+import {recoverableState,recoveryAt,buildCheckpoint,acceptedHead} from './checkpoint.js';
+export {recoverableState,recoveryAt,buildCheckpoint,acceptedHead};
 export class LearningSync {
     constructor({store, repository, activeOwner, newId = () => crypto.randomUUID(), requestLimit = 65536, now = () => Date.now(), timeoutMs = 30000}) {
         Object.assign(this, {store, repository, activeOwner, newId, requestLimit, now, timeoutMs});
@@ -99,6 +48,18 @@ export class LearningSync {
         if(continuation)delete continuation.request;
         await this.store.reconcile(owner,operation.id,head,continuation);
     }
+    async finishedReadingFromServer(attempt,snapshot,owner,signal) {
+        const remote=await this.repository.read({mode:'recovery',attemptId:attempt.id},owner,{signal});
+        this.check(owner,signal);
+        if(!remote?.confirmedResult)fail('RESULT_RECOVERY_REQUIRED');
+        const originals={};
+        for(const opportunity of attempt.schedule){
+            const outcome=deriveOutcome(attempt.task,opportunity,snapshot.draft.multipleChoice[opportunity.id],false);
+            originals[opportunity.id]={...outcome,credit:{n:String(outcome.credit.n),d:String(outcome.credit.d)}};
+        }
+        return {result:remote.confirmedResult,status:'confirmed',confirmed:true,serverHead:acceptedHead(remote),
+            writingSnapshot:remote.recovery?.writing || null,state:{...attempt.state,...remote.state,originals,draft:{}}};
+    }
     async run(owner, signal) {
         for(;;) {
             this.check(owner, signal);
@@ -128,8 +89,10 @@ export class LearningSync {
             this.check(owner, signal);const attempt=await this.store.get('learningAttempts',owner,operation.attemptId);if(!attempt)fail('MISSING_ATTEMPT');
             let request=operation.request;
             if(!request) {
-                if(operation.kind==='writing') request=rpcArguments(operation.id,operation.payload,LIMITS.request,owner);
-                else if(operation.kind==='claim') request=rpcArguments(operation.id,{contractVersion:CONTRACT_VERSION,preparationId:attempt.preparationId,attemptId:attempt.id,kind:attempt.kind,seed:attempt.seed,scheduleDigest:await sha256(bytes(attempt.schedule)),startContext:attempt.startContext,predecessorAttemptId:attempt.predecessorAttemptId},LIMITS.request,owner);
+                if(operation.kind==='readingDraft')request=rpcArguments(operation.id,{...operation.payload,baseRevision:readingBaseRevision(attempt,operation)},LIMITS.request,owner);
+                else if(operation.kind==='finishReading')request=await buildReadingFinish(attempt,operation);
+                else if(operation.kind==='writing') request=rpcArguments(operation.id,operation.payload,LIMITS.request,owner);
+                else if(operation.kind==='claim') request=rpcArguments(operation.id,{contractVersion:CONTRACT_VERSION,preparationId:attempt.preparationId,attemptId:attempt.id,kind:attempt.kind,...(attempt.readingDevice?{readingDraftProtocol:1}:{}),seed:attempt.seed,scheduleDigest:await sha256(bytes(attempt.schedule)),startContext:attempt.startContext,predecessorAttemptId:attempt.predecessorAttemptId},LIMITS.request,owner);
                 else if(operation.kind==='checkpoint') {
                     if(!attempt.serverHead)fail('CLAIM_REQUIRED');
                     // Each persisted intent is a small local checkpoint. Preserve its exact prefix/state pairing.
@@ -140,7 +103,7 @@ export class LearningSync {
                     request=rpcArguments(operation.id,{contractVersion:CONTRACT_VERSION,attemptId:attempt.id,expectedRevision:head.revision,terminalSequence:head.sequence,terminalHash:head.hash,stateHash:head.stateHash,writingRevisionId:operation.state.writingRevisionId,
                         finishDeclaration:operation.finishDeclaration},LIMITS.terminal,owner);
                 } else fail('UNKNOWN_OPERATION');
-                try {await this.store.saveRequest(owner,operation.id,request);}catch(error){if(error.code==='OPERATION_SUPERSEDED')continue;throw error;}
+                try {await this.store.saveRequest(owner,operation.id,request);}catch(error){if(error.code==='OPERATION_SUPERSEDED' || (error.code==='MISSING_OPERATION' && ['readingDraft','finishReading'].includes(operation.kind)))continue;throw error;}
             }
             this.check(owner, signal);
             let response;
@@ -150,10 +113,53 @@ export class LearningSync {
                     {signal, timeoutMs: this.timeoutMs, label: 'Syncing saved learning progress'}
                 );
             } catch(error) {
+                if(operation.kind==='finishReading' && ['READING_DRAFT_CONFLICT','ATTEMPT_FINISHED','READING_DRAFT_VERSION','WRITING_CONFLICT'].includes(error.message || error.code)){
+                    const snapshot=validateReadingSnapshot(await this.repository.readReadingDraft(attempt.id,owner,{signal}));
+                    this.check(owner,signal);
+                    const next=structuredClone(attempt);
+                    loadReadingSnapshot(next,snapshot);
+                    let patch={readingRemote:snapshot,readingBase:next.readingBase,readingSection:next.readingSection,
+                        state:{...next.state,originals:{},writingRevisionId:null},status:'pending',stagedReadingWriting:null,localRevision:attempt.localRevision+1};
+                    if(snapshot.status==='finished')patch={...patch,...await this.finishedReadingFromServer(attempt,snapshot,owner,signal)};
+                    else if(error.message==='WRITING_CONFLICT'){
+                        const remote=await this.repository.read({mode:'recovery',attemptId:attempt.id},owner,{signal});
+                        patch.writingSnapshot=remote.recovery?.writing || null;
+                    }
+                    this.check(owner,signal);await this.store.acknowledge(owner,operation.id,snapshot,patch,null,true);continue;
+                }
                 if(operation.kind==='checkpoint' && /^(ATTEMPT_CONFLICT|HEAD_CONFLICT)$/.test(error.message || error.code || '')) {await this.reconcileConflict(owner,operation,attempt,signal);continue;}
                 error.learningOperationId=operation.id;throw error;
             }
             this.check(owner, signal);
+            if(operation.kind==='readingDraft'){
+                const snapshot=validateReadingSnapshot(response),sent=JSON.parse(request.p_payload),patch={readingRemote:snapshot};
+                if(['saved','resolved'].includes(snapshot.status)){
+                    // A replay may return a newer editor's current snapshot. This edit only owns base + 1.
+                    if(snapshot.revision<sent.baseRevision+1)fail('INVALID_RECEIPT');
+                    patch.readingAck={version:sent.deviceVersion,revision:sent.baseRevision+1};
+                }
+                await this.store.acknowledge(owner,operation.id,response,patch,null,true);continue;
+            }
+            if(operation.kind==='finishReading'){
+                const packed=JSON.parse(request.p_payload), sent=JSON.parse(packed.checkpoint.p_payload);
+                const checkpoint=acceptedHead(response?.checkpoint), final=acceptedHead(response?.submit);
+                if(response.status!=='confirmed' || response.checkpoint.status!=='accepted' || response.submit.status!=='confirmed'
+                    || final.sequence!==2 || checkpoint.sequence!==2 || checkpoint.revision!==sent.expectedRevision+1 || final.revision!==checkpoint.revision+1
+                    || final.hash!==sent.throughHash || checkpoint.hash!==final.hash || final.stateHash!==checkpoint.stateHash
+                    || final.stateHash!==await sha256(bytes(sent.recoverableState)) || final.evidenceBytes!==checkpoint.evidenceBytes
+                    || final.evidenceBytes!==sent.events.reduce((total,event)=>total+frame(event).length,0) || !response.submit.result) fail('INVALID_RECEIPT');
+                let writingSnapshot=attempt.writingSnapshot;
+                if(packed.writing){
+                    const writing=JSON.parse(packed.writing.p_payload);
+                    if(response.writing?.writingRevisionId!==writing.writingRevisionId || canonical(response.writing.responses)!==canonical(writing.responses))fail('INVALID_RECEIPT');
+                    writingSnapshot={writingRevisionId:writing.writingRevisionId,responses:writing.responses,legacyRevision:writing.expectedLegacyRevision+2};
+                }else if(writingSnapshot?.writingRevisionId)writingSnapshot={...writingSnapshot,legacyRevision:(writingSnapshot.legacyRevision || 0)+1};
+                const initial=await initialHash(attempt.id,attempt.task.id);
+                const patch={serverHead:final,confirmed:true,status:'confirmed',result:response.submit.result,events:sent.events,
+                    prefixHash:final.hash,eventHashes:[await extendHash(initial,sent.events.slice(0,1)),final.hash],evidenceBytes:final.evidenceBytes,
+                    state:{...attempt.state,draft:{}},writingSnapshot,stagedReadingWriting:null,readingRemote:null};
+                await this.store.acknowledge(owner,operation.id,response,patch,null,true);continue;
+            }
             if(operation.kind==='claim' && response?.existingClaim && response.revision>0) {await this.reconcileConflict(owner,operation,attempt,signal);continue;}
             if(operation.kind==='writing') {
                 const sent=JSON.parse(request.p_payload);

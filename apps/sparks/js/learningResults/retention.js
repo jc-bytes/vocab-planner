@@ -38,7 +38,7 @@ export async function compactConfirmedAttempt(db, owner, id, now, assertOwner) {
             attempt.confirmedAt = now;
         } else {
             const rows = await operations.index('ownerAttempt').getAll(key);
-            const terminal = rows.find(row =>
+            const terminal = (attempt.readingDevice && attempt.serverHead?.sequence===2) || rows.find(row =>
                 (row.kind === 'submit' && row.status === 'accepted' && row.response?.status === 'confirmed')
                 || (row.status === 'superseded' && row.reason === 'accepted_prefix'
                     && row.reconciledHead?.hash === attempt.serverHead?.hash

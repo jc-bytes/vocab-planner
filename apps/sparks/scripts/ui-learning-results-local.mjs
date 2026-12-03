@@ -92,8 +92,11 @@ try{
  await page.evaluate(async runtimeModule=>{
   await window.runtime.destroy();const {studentLearningCoordinator,mountPreparedReading}=await import(runtimeModule);window.clock=0;const sm={currentUser:{uid:'local-dev'}},coordinator=studentLearningCoordinator(sm);coordinator.store.database.dbName=`ui-reading-${crypto.randomUUID()}`;coordinator.now=()=>window.clock;
   const task={id:crypto.randomUUID(),contractVersion:'learning-results-v1',activity:'reading-check',sharedTargetMilliseconds:10000,words:[{id:'mc',word:'Choose CAT',options:[{id:'yes',text:'CAT'},{id:'no',text:'DOG'}],correctOptionId:'yes'}],writingQuestions:[{id:'write',prompt:'Explain your answer'}]};
-  const content={task,source:{title:'Reading timer test',sparkText:'Read this first.'}},canonical=value=>value===null || typeof value!=='object'?JSON.stringify(value):Array.isArray(value)?`[${value.map(canonical).join(',')}]`:`{${Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')}}`,manifestHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(content))))].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const content={task,contextKey:'assignment:timer-reading',source:{title:'Reading timer test',sparkText:'Read this first.'}},canonical=value=>value===null || typeof value!=='object'?JSON.stringify(value):Array.isArray(value)?`[${value.map(canonical).join(',')}]`:`{${Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')}}`,manifestHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(content))))].map(n=>n.toString(16).padStart(2,'0')).join('');
   const pkg={id:crypto.randomUUID(),preparationId:crypto.randomUUID(),ownerUserId:'local-dev',task,content,manifestHash,passingTarget:80,startContext:{},ready:true,writing:{writingRevisionId:null,responses:{write:'My earlier written response.'},legacyRevision:0}};
+  pkg.id=pkg.preparationId;
+  await coordinator.store.savePackage(pkg);
+  window.readingFixture={sm,coordinator,pkg};
   const session=await coordinator.start(pkg);window.learningSession=session;window.runtime=await mountPreparedReading(sm,document.getElementById('test'),{coordinator,pkg,session});
  },runtimeModule);
  await page.evaluate(()=>window.clock+=100000);await page.getByRole('button',{name:'Multiple choice',exact:true}).click();await page.waitForFunction(()=>!document.getElementById('test').hasAttribute('aria-busy'));
@@ -102,6 +105,23 @@ try{
  await page.evaluate(()=>window.clock+=500000);assert.equal(await page.evaluate(()=>window.learningSession.attempt.events.filter(e=>e.type==='reading-submission').length),0);
  await page.getByRole('button',{name:'Submit whole reading check',exact:true}).click();await page.waitForFunction(()=>!document.getElementById('test').hasAttribute('aria-busy'));
  await page.getByText('990 / 1000 points',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.learningSession.attempt.state.recordedMilliseconds),12000);assert.equal(await page.getByRole('radio').count(),0,'submitted choices are locked');console.log('PASS reading: separate timed MC section, retained writing and whole-check locking');
+ await page.evaluate(async runtimeModule=>{
+  const {mountPreparedReading}=await import(runtimeModule);
+  const {sm,coordinator,pkg}=window.readingFixture;
+  await window.runtime.destroy();
+  const separate=await coordinator.start(pkg);
+  await separate.draft({writing:{write:'I started this answer on a second computer.'}});
+  coordinator.history=async()=>({attempts:[],nextAfterId:null});
+  window.runtime=await mountPreparedReading(sm,document.getElementById('test'),{coordinator,pkg,session:separate});
+ },runtimeModule);
+ await page.getByText('Saved reading attempts',{exact:true}).click();
+ await page.getByRole('button',{name:/Attempt .*Submitted/}).click();
+ await page.getByText('990 / 1000 points',{exact:true}).waitFor();
+ await page.getByText('Saved reading attempts',{exact:true}).click();
+ await page.getByRole('button',{name:/Attempt .*In progress/}).click();
+ await page.getByRole('button',{name:'Written responses',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('textarea')?.value==='I started this answer on a second computer.');
+ console.log('PASS reading history: a separate draft and the submitted check both reopen');
  await page.evaluate(async runtimeModule => {
   await window.runtime.destroy();
   const { prepareSourceLearning } = await import(runtimeModule);

@@ -1,21 +1,23 @@
-import { initialHash, extendHash, frame, fail, integer, LIMITS, canonical, byteLength } from './contract.js';
+import { initialHash, extendHash, frame, fail, integer, LIMITS, canonical, byteLength, rpcArguments } from './contract.js';
 import { ScoredTimer } from './scoredTimer.js';
 import { deriveOutcome, validateCorrection } from './adapters.js';
 import { calculateResult, comboSummary, fraction } from './scoring.js';
 import { makeSchedule, validateTask, chooseVariant } from './task.js';
-import { recoverableState } from './sync.js';
+import { recoverableState } from './checkpoint.js';
+import {enableReadingDraft,saveReadingEdit} from './readingDraft.js';
 const copy = value => structuredClone(value);
 export class LearningSession {
     constructor({ attempt, store, owner, now, newId = () => crypto.randomUUID() }) {
         this.attempt=copy(attempt); this.store=store; this.owner=owner; this.newId=newId; this.tail=Promise.resolve();
         this.timer=new ScoredTimer({now,recordedMilliseconds:attempt.state.recordedMilliseconds});
     }
-    static async create({ task, preparationId, ownerUserId, seed, kind='ranked_full', passingTarget=80, startContext=null, predecessorAttemptId=null, writingSnapshot=null, store, owner, now, newId=()=>crypto.randomUUID() }) {
+    static async create({ task, preparationId, ownerUserId, seed, kind='ranked_full', passingTarget=80, startContext=null, predecessorAttemptId=null, writingSnapshot=null, versionedReading=false, store, owner, now, newId=()=>crypto.randomUUID() }) {
         validateTask(task); integer(passingTarget,1,100);if(!['ranked_full','practice'].includes(kind))fail('INVALID_ATTEMPT_KIND'); const id=newId(), prefixHash=await initialHash(id,task.id);
         const variantId=['crossword','word-search'].includes(task.activity) ? (await chooseVariant(task,id)).variantId : null;
         const attempt={id,variantId,attemptId:id,ownerUserId,task,preparationId,passingTarget,kind,startContext,predecessorAttemptId,writingSnapshot:copy(writingSnapshot),
             schedule:makeSchedule(task,seed),seed,createdAt:Date.now(),updatedAt:Date.now(),localRevision:0,events:[],eventHashes:[],evidenceBytes:0,prefixHash,status:'pending',serverHead:null,
             state:{phase:'paused',crosswordPhase:'original',recordedMilliseconds:0,originals:{},assisted:[],corrections:{},draft:{},writingRevisionId:null}};
+        if(versionedReading && task.activity==='reading-check') enableReadingDraft(attempt,newId());
         const claim={id:newId(),ownerUserId,attemptId:id,kind:'claim',status:'pending',localRevision:0};
         await store.commit(attempt,[claim]); return new LearningSession({attempt,store,owner,now,newId});
     }
@@ -56,14 +58,21 @@ export class LearningSession {
             }
         });
     }
-    resume() { return this.mutate('resume',next=>{assertCanAdvance(next);if(next.task.activity!=='reading-check' && next.schedule.every(o=>Object.hasOwn(next.state.originals,o.id)))fail('ORIGINAL_SET_LOCKED');return {};},'answer'); }
-    pause() { return this.mutate('pause',()=>({}),'paused'); }
-    checkpoint() { return this.mutate('timer',()=>({})); }
+    resume() { if(this.attempt.readingDevice)return saveReadingEdit(this,{phase:'answer'}); return this.mutate('resume',next=>{assertCanAdvance(next);if(next.task.activity!=='reading-check' && next.schedule.every(o=>Object.hasOwn(next.state.originals,o.id)))fail('ORIGINAL_SET_LOCKED');return {};},'answer'); }
+    pause() { if(this.attempt.readingDevice)return saveReadingEdit(this,{phase:'paused'}); return this.mutate('pause',()=>({}),'paused'); }
+    checkpoint() { if(this.attempt.readingDevice)return saveReadingEdit(this); return this.mutate('timer',()=>({})); }
     setPhase(phase) {
         if(!['study','help','feedback','paused','reading','writing'].includes(phase)) fail('INVALID_PHASE');
+        if(this.attempt.readingDevice)return saveReadingEdit(this,{phase});
         return this.mutate('phase',()=>({phase}),phase);
     }
-    draft(value) { return this.mutate('draft',next=>{next.state.draft=copy(value);return {draft:next.state.draft};}); }
+    draft(value) { if(this.attempt.readingDevice)return saveReadingEdit(this,{draft:value}); return this.mutate('draft',next=>{next.state.draft=copy(value);return {draft:next.state.draft};}); }
+    resolveReadingDraft(editId, useOther) {
+        const snapshot=this.attempt.readingRemote, branch=snapshot?.conflicts.find(item=>item.editId===editId);
+        if(!branch || snapshot.status==='finished')fail('READING_DRAFT_CHANGED');
+        const selected=useOther?branch:snapshot;
+        return saveReadingEdit(this,{choice:{...selected,editId},phase:'paused'});
+    }
     assist(opportunityIds) { return this.mutate('assist',next=>{
         for(const id of opportunityIds) {
             if(!next.schedule.some(o=>o.id===id)) fail('INVALID_OPPORTUNITY');
@@ -137,6 +146,11 @@ export class LearningSession {
             const revisionId=this.newId(),next=copy(prior);next.localRevision++;next.updatedAt=Date.now();
             const payload={contractVersion:'learning-results-v1',preparationId:next.preparationId,writingRevisionId:revisionId,
                 expectedWritingRevisionId:previous?.writingRevisionId || null,expectedLegacyRevision:previous?.legacyRevision || 0,responses:normalized};
+            if(next.readingDevice){
+                next.stagedReadingWriting=rpcArguments(this.newId(),payload,LIMITS.request,next.ownerUserId);
+                await this.store.commit(next,[],prior.localRevision);
+                this.assertOwner();this.attempt=next;return revisionId;
+            }
             next.writingSnapshot={writingRevisionId:revisionId,responses:normalized,legacyRevision:(previous?.legacyRevision || 0)+1};
             await this.store.commit(next,[{id:this.newId(),ownerUserId:next.ownerUserId,attemptId:next.id,kind:'writing',status:'pending',localRevision:next.localRevision,payload}],prior.localRevision);
             this.assertOwner();this.attempt=next;return revisionId;
@@ -152,7 +166,7 @@ export class LearningSession {
         return {status:'waiting_to_sync',preview:this.preview()};
     }
     async submitReading({responses,writingRevisionId=null}) {
-        await this.mutate('reading-submission',next=>{
+        const grade=next=>{
             if(next.task.activity!=='reading-check') fail('INVALID_ACTIVITY');
             if(!responses || Object.keys(responses).length!==next.schedule.length) fail('INCOMPLETE_READING_CHECK');
             const originals={};
@@ -165,10 +179,32 @@ export class LearningSession {
                 originals[opportunity.id]={...outcome,credit:{n:String(outcome.credit.n),d:String(outcome.credit.d)}};
             }
             next.state.originals=originals;
-            if(writingRevisionId && next.writingSnapshot)next.writingSnapshot={...next.writingSnapshot,legacyRevision:(next.writingSnapshot.legacyRevision || 0)+1};
+            if(!next.readingDevice && writingRevisionId && next.writingSnapshot)next.writingSnapshot={...next.writingSnapshot,legacyRevision:(next.writingSnapshot.legacyRevision || 0)+1};
             next.state.writingRevisionId=writingRevisionId;
             return {responses,writingRevisionId};
-        },'paused',true);
+        };
+        if(!this.attempt.readingDevice)await this.mutate('reading-submission',grade,'paused',true);
+        else {
+            grade(copy(this.attempt));
+            const staged=this.attempt.stagedReadingWriting;
+            const stagedWriting=staged ? JSON.parse(staged.p_payload) : null;
+            const selectedWriting=stagedWriting && stagedWriting.writingRevisionId===writingRevisionId ? staged : null;
+            const written=selectedWriting ? stagedWriting.responses : this.attempt.writingSnapshot?.responses;
+            await this.draft({...this.attempt.state.draft,multipleChoice:responses,...(written?{writing:written}:{})});
+            await this.enqueue(async()=>{
+                this.assertOwner();
+                const prior=this.attempt,next=copy(prior);
+                if(prior.confirmed || prior.status==='submitted')fail('ATTEMPT_FINISHED');
+                grade(next);
+                next.state.recordedMilliseconds=this.timer.pause();next.state.phase='paused';
+                next.status='submitted';next.localRevision++;next.updatedAt=Date.now();
+                const intent={id:this.newId(),ownerUserId:next.ownerUserId,attemptId:next.id,kind:'finishReading',
+                    status:'pending',localRevision:next.localRevision,parentVersion:next.readingVersion,baseRevision:next.readingBase,
+                    checkpointId:this.newId(),resumeId:this.newId(),submissionId:this.newId(),recordedMilliseconds:next.state.recordedMilliseconds,
+                    writing:selectedWriting,writingRevisionId,responses};
+                await this.store.commit(next,[intent],prior.localRevision);this.assertOwner();this.attempt=next;
+            });
+        }
         return {status:'waiting_to_sync',preview:this.preview(),combo:this.combo()};
     }
 }

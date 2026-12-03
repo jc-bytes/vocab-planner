@@ -4,7 +4,7 @@ import { getActiveStudentStorageOwner } from '../student/persistence/studentStor
 import { compactConfirmedAttempt, needsRetentionCheck } from './retention.js';
 import { canonical, fail, byteLength, LIMITS, bytes, sha256 } from './contract.js';
 export class LearningStore {
-    constructor({ database = new ImageDB(), activeOwner = getActiveStudentStorageOwner, now = () => Date.now() } = {}) { this.database=database; this.activeOwner=activeOwner; this.now=now; }
+    constructor({ database = new ImageDB(), activeOwner = getActiveStudentStorageOwner, now = () => Date.now() } = {}) { this.database=database; this.activeOwner=activeOwner; this.now=now; this.readingListeners=new Set(); }
     assertOwner(owner) { if (!owner || owner !== this.activeOwner()) fail('OWNER_CHANGED'); }
     async get(store, owner, id) {
         this.assertOwner(owner);
@@ -19,6 +19,24 @@ export class LearningStore {
         const rows = store === 'learningOutbox' ? await readOutbox(db, owner) : await db.getAllFromIndex(store, 'owner', owner);
         this.assertOwner(owner);
         return rows;
+    }
+    onReadingChange(listener) {
+        this.readingListeners.add(listener);
+        return ()=>this.readingListeners.delete(listener);
+    }
+    async refreshReadingAttempt(owner,next,expectedRevision) {
+        this.assertOwner(owner);
+        const db=await this.database.open(),tx=db.transaction(['learningAttempts','learningOutbox'],'readwrite');
+        try {
+            const attempts=tx.objectStore('learningAttempts'),key=[owner,next.id],current=await attempts.get(key);
+            const rows=await tx.objectStore('learningOutbox').index('ownerAttempt').getAll(key);
+            if(current?.localRevision!==expectedRevision || rows.some(row=>['pending','held'].includes(row.status))
+                || (current.confirmed && !next.confirmed) || (current.readingRemote?.revision || 0)>(next.readingRemote?.revision || 0)){
+                await tx.done;this.assertOwner(owner);return current;
+            }
+            next.localRevision=current.localRevision+1;
+            await attempts.put(next);this.assertOwner(owner);await tx.done;return next;
+        }catch(error){try{tx.abort();}catch{}await tx.done.catch(()=>{});throw error;}
     }
     async listAttempts(owner) {
         const rows = await this.list('learningAttempts', owner);
@@ -56,6 +74,7 @@ export class LearningStore {
             if (current?.confirmed && canonical(current)!==canonical(attempt)) fail('ATTEMPT_FINISHED');
             const operations = tx.objectStore('learningOutbox');
             let previousCheckpoint = current?.lastCheckpointIntent;
+            let previousReading = current?.lastReadingIntent;
             for (const intent of intents) {
                 if (intent.ownerUserId !== attempt.ownerUserId || intent.attemptId !== attempt.id) fail('OWNER_CHANGED');
                 const row = current?.syncStatus === 'held' ? {...intent, status: 'held', lastError: current.syncError} : intent;
@@ -65,11 +84,25 @@ export class LearningStore {
                     const prior = await operations.get([attempt.ownerUserId, previousCheckpoint]);
                     if (prior && prior.localRevision === row.localRevision - 1) await supersedeCheckpoint(operations, prior, row);
                 }
+                if(previousReading && row.kind==='readingDraft' && !row.payload.resolveEditId && row.status==='pending'){
+                    const prior=await operations.get([attempt.ownerUserId,previousReading]);
+                    if(prior?.status==='pending' && !prior.request && !prior.payload.resolveEditId
+                        && prior.payload.deviceId===row.payload.deviceId && prior.payload.deviceVersion===row.parentVersion){
+                        row.parentVersion=prior.parentVersion;
+                        if(!prior.payload.navigationOnly)delete row.payload.navigationOnly;
+                        await operations.delete([attempt.ownerUserId,prior.id]);
+                    }
+                }
+                previousReading=row.kind==='readingDraft'?row.id:null;
                 await operations.add(row);
                 previousCheckpoint = row.kind === 'checkpoint' && row.status === 'pending' && !row.request ? row.id : null;
             }
             const next = {...attempt, ...(current?.serverHead ? {serverHead:current.serverHead} : {}),
+                ...(current?.readingAck ? {readingAck:current.readingAck} : {}),
+                ...(current?.readingRemote ? {readingRemote:current.readingRemote} : {}),
                 ...(current?.syncStatus === 'held' ? {syncStatus:'held', syncError:current.syncError} : {})};
+            if(previousReading)next.lastReadingIntent=previousReading;
+            else delete next.lastReadingIntent;
             if (previousCheckpoint) next.lastCheckpointIntent = previousCheckpoint;
             else delete next.lastCheckpointIntent;
             await store.put(next);
@@ -133,11 +166,13 @@ export class LearningStore {
             this.assertOwner(owner);await tx.done;
         }catch(error){try{tx.abort();}catch{}await tx.done.catch(()=>{});throw error;}
     }
-    async acknowledge(owner, id, response, patch, continuation=null) {
+    async acknowledge(owner, id, response, patch, continuation=null, mutableReading=false) {
         this.assertOwner(owner);
         const db=await this.database.open(), tx=db.transaction(['learningAttempts','learningOutbox'],'readwrite');
         try {
-            const operation=await tx.objectStore('learningOutbox').get([owner,id]); if(!operation) fail('MISSING_OPERATION');
+            const operation=await tx.objectStore('learningOutbox').get([owner,id]);
+            if(!operation && mutableReading){await tx.done;return;}
+            if(!operation)fail('MISSING_OPERATION');
             if(operation.status==='accepted') {
                 const matches = operation.responseHash
                     ? operation.responseHash === await sha256(bytes(response))
@@ -151,6 +186,17 @@ export class LearningStore {
             const next={...attempt,...patch};
             if (patch.confirmed) next.confirmedAt = attempt.confirmedAt ?? this.now();
             if(attempt.serverHead && patch.serverHead && attempt.serverHead.revision>patch.serverHead.revision) next.serverHead=attempt.serverHead;
+            if(operation.kind==='readingDraft' || operation.kind==='finishReading'){
+                // A settled mutable edit has no replay work left. Its version lives on the attempt.
+                if(next.lastReadingIntent===id)delete next.lastReadingIntent;
+                await tx.objectStore('learningAttempts').put(next);
+                await tx.objectStore('learningOutbox').delete([owner,id]);
+                this.assertOwner(owner);await tx.done;
+                if(operation.kind==='finishReading' || ['conflict','stale','resolved','finished'].includes(response.status) || response.conflicts?.length){
+                    for(const listener of this.readingListeners)listener(attempt.id);
+                }
+                return;
+            }
             const receipt = storeSettledOperation(operation, {status:'accepted',response}, next);
             await tx.objectStore('learningAttempts').put(next);
             await tx.objectStore('learningOutbox').put(receipt);

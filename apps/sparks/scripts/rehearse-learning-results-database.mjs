@@ -30,10 +30,22 @@ try{
   sql(database,readFileSync(new URL(`../supabase/migrations/${filename}`,import.meta.url),'utf8').replace('create extension if not exists pg_cron;','-- cron is an explicit platform fixture in this disposable database.'),'postgres');console.log(`Applied ${filename} in disposable database.`);
  }
  sql(database,'create extension if not exists plpgsql_check schema extensions;');
- const diagnostics=JSON.parse(query(`select coalesce(jsonb_agg(to_jsonb(issue)||jsonb_build_object('functionHash',encode(sha256(convert_to(p.prosrc,'UTF8')),'hex'))),'[]') from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang cross join lateral extensions.plpgsql_check_function_tb(p.oid) issue where n.nspname='private' and (p.proname like 'learning_%' or p.proname in ('apply_learning_progress_rewards_v1','apply_student_activity_reward_delta_v1')) and l.lanname='plpgsql' and p.prorettype<>'trigger'::regtype and (issue.level='error' or issue.level like 'warning%');`));
- if(diagnostics.length)writeFileSync('/tmp/sparks-learning-native-lint.json',JSON.stringify(diagnostics,null,2));
- assert.deepEqual(diagnostics,[],'Learning functions must pass native PostgreSQL static checks without warnings');
- console.log('Native PostgreSQL migration and learning function lint passed.');
+ const lint=JSON.parse(query(`with routines as materialized (
+  select p.oid,p.prosrc from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
+  where n.nspname='private' and l.lanname='plpgsql' and p.prorettype<>'trigger'::regtype
+    and (p.proname ~ '(^|_)(learning|reading)_' or p.proname='apply_student_activity_reward_delta_v1')
+ ), issues as (
+  select to_jsonb(issue)||jsonb_build_object('functionHash',encode(sha256(convert_to(r.prosrc,'UTF8')),'hex')) as diagnostic
+  from routines r cross join lateral extensions.plpgsql_check_function_tb(r.oid) issue
+  where issue.level='error' or issue.level like 'warning%'
+ )
+ select jsonb_build_object('routineCount',(select count(*) from routines),
+   'diagnostics',coalesce((select jsonb_agg(diagnostic) from issues),'[]'::jsonb));`));
+ assert.ok(lint.routineCount>0,'Expected learning and reading functions in the native lint gate');
+ if(lint.diagnostics.length)writeFileSync('/tmp/sparks-learning-native-lint.json',JSON.stringify(lint.diagnostics,null,2));
+ assert.deepEqual(lint.diagnostics,[],'Learning and reading functions must pass native PostgreSQL static checks without warnings');
+ console.log(`Native PostgreSQL migration and lint passed for ${lint.routineCount} learning and reading functions.`);
  const owner=crypto.randomUUID(),school=crypto.randomUUID(),preparation=crypto.randomUUID(),task={id:crypto.randomUUID(),contractVersion:'learning-results-v1',activity:'quiz',sharedTargetMilliseconds:10000,words:[{id:'cat',word:'CAT',options:[{id:'yes',text:'Cat'},{id:'no',text:'Dog'}],correctOptionId:'yes'}]};
  query(`alter table auth.users disable trigger user;insert into auth.users(id,email) values(${literal(owner)},'native-learning@example.invalid');alter table auth.users enable trigger user;
  insert into public.schools(id,name) values(${literal(school)},'Disposable learning rehearsal');insert into public.profiles(user_id,email) values(${literal(owner)},'native-learning@example.invalid');

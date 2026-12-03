@@ -1,3 +1,4 @@
+import {localSourceAttempts, mountReadingAttemptHistory} from './readingAttemptHistory.js';
 import {LearningCoordinator} from '../learningResults/coordinator.js';
 import {ensureLearningQueue} from '../learningResults/queue.js';
 import {ReadingLearningRuntime} from '../learningResults/readingRuntime.js';
@@ -20,25 +21,29 @@ export async function prepareSourceLearning(sm,{source,grade,activity,signal}) {
     if(sm.isTeacherUnitPreview || sm.authDisabled || !sm.currentUser)return null;
     const coordinator=studentLearningCoordinator(sm),contextKey=source.kind==='assignment'?`assignment:${source.id}`:`spark:${source.id}`;
     const attempts=await coordinator.store.listAttempts(coordinator.owner()),packages=await coordinator.store.list('learningPackages',coordinator.owner());
-    const packageIds=new Set(packages.filter(p=>p.content?.contextKey===contextKey && p.activity===activity).map(p=>p.preparationId));
-    const local=attempts.filter(a=>packageIds.has(a.preparationId) && a.syncStatus!=='held').sort((a,b)=>(b.updatedAt || b.createdAt || 0)-(a.updatedAt || a.createdAt || 0));
+    const local=localSourceAttempts(attempts,packages,contextKey,activity).filter(a=>a.syncStatus!=='held');
     if(local.length){const pkg=packages.find(p=>p.preparationId===local[0].preparationId);if(globalThis.navigator?.onLine===false && (!pkg.offlineReady || !await learningAssetsReady()))throw new Error('PREVIOUS_DOWNLOAD_REQUIRED');return {coordinator,session:await coordinator.resume(local[0].id),pkg};}
     if(globalThis.navigator?.onLine!==false){
         try {
             const heldIds=new Set(attempts.filter(a=>a.syncStatus==='held').map(a=>a.id)),seen=new Set();
-            let afterId=null;
+            let afterId=null,latestSubmittedReading=null;
             do {
                 const history=await coordinator.history(contextKey,activity,{limit:100,...(afterId?{afterId}:{})});
-                const unfinished=history.attempts.find(a=>!a.finishedAt && !heldIds.has(a.attemptId));
+                if(activity==='reading-check' && !latestSubmittedReading)latestSubmittedReading=history.attempts.find(a=>(a.finishedAt || a.points!=null) && !heldIds.has(a.attemptId));
+                const unfinished=history.attempts.find(a=>!a.finishedAt && (activity!=='reading-check' || a.points==null) && !heldIds.has(a.attemptId));
                 if(unfinished){
                     try{const session=await coordinator.recover(unfinished.attemptId,{signal}),pkg=await coordinator.store.get('learningPackages',coordinator.owner(),session.attempt.preparationId);return {coordinator,session,pkg};}
-                    catch(error){if(error.code==='OWNER_CHANGED' || error.name==='AbortError')throw error;/* A replacement computer can start a fresh independent attempt. */}
+                    catch(error){if(activity==='reading-check' || error.code==='OWNER_CHANGED' || error.name==='AbortError')throw error;/* A replacement computer can start a fresh independent attempt. */}
                     break;
                 }
                 afterId=history.nextAfterId;
                 if(afterId && seen.has(afterId))throw new Error('INVALID_HISTORY_CURSOR');
                 seen.add(afterId);
             }while(afterId);
+            if(latestSubmittedReading){
+                const session=await coordinator.recover(latestSubmittedReading.attemptId,{signal});
+                return {coordinator,session,pkg:await coordinator.store.get('learningPackages',coordinator.owner(),session.attempt.preparationId)};
+            }
         }catch(error){if(error.code==='PGRST202')return null;throw error;}
     }
     let pkg;
@@ -72,7 +77,35 @@ export async function mountReadingLearning(sm,root,{source,grade,isCurrent=()=>t
     return mountPreparedReading(sm,root,prepared,{isCurrent});
 }
 export async function mountPreparedReading(sm,root,prepared,{isCurrent=()=>true}={}) {
-    let runtime;const mount=async session=>{runtime=new ReadingLearningRuntime({root,session,coordinator:prepared.coordinator,content:prepared.pkg.content.source,isCurrent,onSaved:()=>scheduleLearningSync(sm),onRetry:async predecessorAttemptId=>{
-        const next=await retryLearning(prepared,runtime,predecessorAttemptId);await runtime.destroy();if(isCurrent())await mount(next);
-    }});await runtime.render();};await mount(prepared.session);return {destroy(){return runtime?.destroy();}};
+    const {coordinator}=prepared;
+    let runtime, historyPanel, changing=false, closed=false;
+    const current=()=>!closed && isCurrent();
+    async function mount(session){
+        runtime=new ReadingLearningRuntime({root,session,coordinator,content:prepared.pkg.content.source,isCurrent:current,
+            onSaved:()=>scheduleLearningSync(sm),onRetry:async predecessorAttemptId=>{
+                const next=await retryLearning(prepared,runtime,predecessorAttemptId);
+                await runtime.destroy();
+                if(current())await mount(next);
+            }});
+        await runtime.render();
+        if(!current())return;
+        historyPanel=mountReadingAttemptHistory({root,coordinator,session,pkg:prepared.pkg,openAttempt:async id=>{
+            if(changing || !current())return;
+            changing=true;
+            try {
+                await runtime.flushDraft();
+                const next=await coordinator.recover(id);
+                const pkg=await coordinator.store.get('learningPackages',coordinator.owner(),next.attempt.preparationId);
+                if(!pkg)throw new Error('ATTEMPT_UNAVAILABLE');
+                if(globalThis.navigator?.onLine===false && (!pkg.offlineReady || !await learningAssetsReady()))throw new Error('PREVIOUS_DOWNLOAD_REQUIRED');
+                if(!current())return;
+                await runtime.destroy();
+                if(!current())return;
+                prepared.pkg=pkg;
+                await mount(next);
+            } finally {changing=false;}
+        }});
+    }
+    await mount(prepared.session);
+    return {destroy(){closed=true;historyPanel?.remove();return runtime?.destroy();}};
 }

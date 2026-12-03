@@ -146,7 +146,7 @@
     "test:learning-results:capacity": "node scripts/verify-learning-capacity.mjs",
     "test:learning-results:ui": "node scripts/ui-learning-results-local.mjs",
     "test:learning-results:ui:built": "node scripts/ui-learning-results-local.mjs --built",
-    "test:learning-results": "node --test tests/learning-results-scoring.test.mjs tests/learning-results-adapters.test.mjs tests/learning-results-session.test.mjs tests/learning-results-offline.test.mjs tests/learning-results-sql.test.mjs tests/learning-results-teacher.test.mjs",
+    "test:learning-results": "node --test tests/learning-results-scoring.test.mjs tests/learning-results-adapters.test.mjs tests/learning-results-session.test.mjs tests/learning-results-offline.test.mjs tests/learning-results-sql.test.mjs tests/learning-results-teacher.test.mjs tests/timed-reading-draft-client.test.mjs tests/timed-reading-draft-sql.test.mjs",
     "test:learning-results:hosted": "node scripts/accept-learning-results-hosted.mjs"
   },
   "dependencies": {

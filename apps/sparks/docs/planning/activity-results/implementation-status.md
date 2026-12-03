@@ -35,6 +35,14 @@ The approved scoring system is implemented locally, including student game and r
 
 The implemented seam uses dedicated learning runtimes behind the existing launchers. It does not require rewriting each legacy game or routing new results through legacy score mutations. The original design's per-file edit list was a proposed integration map; the table above records the final ownership.
 
+## Timed reading drafts, December 2, 2026
+
+Newly prepared timed checks can keep one current draft with its section, choices, written answers and scored time. The server advertises this option during preparation. The client selects it when claiming a new attempt. Older clients and attempts continue using their original save protocol.
+
+Each editing device numbers its saves. A delayed save cannot rewind that device's work. A different answer or stopping place from another device remains available for the student to compare and choose. If an offline edit arrives after submission, the student can read it alongside the submitted answers. Two attempts started independently before syncing can both be opened from **Saved reading attempts**.
+
+Final submission checks the selected version and writes the answers and grade in one database transaction. Routine edits only update the draft and its device's last save number. The scoring record retains the final choices and scored time. The browser and database regressions for this protocol are in the Learning Results test suite.
+
 ## Repeatable local verification
 
 Run these commands from `apps/sparks`:
