@@ -128,7 +128,17 @@ export async function showStudentClassSparks(routing, route = routing.sm.parseRo
             const runtime=await mountReadingLearning(sm,scoredRoot,{source:{kind:'assignment',id:assignment.id},grade:Number(sm.studentProfile?.grade),isCurrent:current,signal});
             if(runtime){if(!current()){await runtime.destroy();return;}sm.activities.session.activityInstance=runtime;signal.addEventListener('abort',()=>void runtime.destroy(),{once:true});navigation?.addEventListener('abort',()=>void runtime.destroy(),{once:true});return;}
         }
-        const card = createClassSparkReader({ assignment, saved: responses[0], current, closed: selectedSpark.closed,
+        const writtenForm = !selectedSpark.closed && !sm.isTeacherUnitPreview && !sm.authDisabled
+            && assignment.content?.checkMode !== 'reading_only'
+            && !assignment.content?.questions?.some(question => question.type === 'multiple_choice');
+        let writing;
+        if (writtenForm && owner) {
+            const { attachClassWritingDraft, openWritingWriter } = await import('./classWritingDraft.js');
+            const writerLease=await openWritingWriter(owner,assignment.id,signal);
+            if (!current()) return;
+            writing = {attach:attachClassWritingDraft, owner, repository, signal, writerLease};
+        }
+        const card = createClassSparkReader({ writing, assignment, saved: responses[0], current, closed: selectedSpark.closed,
             saveCheck: (answers, revision) => repository.checkSpark(assignment.id, answers, revision, { ownerUserId: owner, signal }),
             saveResponse: (answer, revision) => repository.saveResponse(assignment.id, answer, revision, { ownerUserId: owner, signal })
         });

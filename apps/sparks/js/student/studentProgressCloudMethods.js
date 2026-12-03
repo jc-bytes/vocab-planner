@@ -1,3 +1,4 @@
+import { hasPendingWritingDrafts } from './persistence/classWritingStorage.js';
 import { notifications } from '../notifications.js';
 import { studentApi as supabaseService } from '../services/studentApi.js';
 import { studentProgressRepository } from '../services/studentProgressRepository.js';
@@ -31,6 +32,14 @@ export class StudentProgressCloud {
         this.cloudGeneration = 0;
         this.confirmedUnitSave = null;
         this.syncQueue = new StudentProgressSyncQueue(this);
+        this.syncQueue.registerDrain('class-writing',async ({ownerUserId,generation}) => {
+            const current = () => this.isCurrentOwner(ownerUserId) && generation === this.cloudGeneration;
+            // Most students have no pending writing. Avoid loading the writing UI at startup.
+            if (!current() || !hasPendingWritingDrafts(ownerUserId)) return;
+            const [{flushClassWritingDrafts},{classroomRepository}] = await Promise.all([
+                import('./classWritingSync.js'),import('../services/classroomRepository.js')]);
+            if (current()) return flushClassWritingDrafts(classroomRepository,ownerUserId,current);
+        });
     }
 
     isCurrentOwner(ownerUserId, options = {}) {

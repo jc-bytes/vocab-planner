@@ -14,8 +14,10 @@ function step(tag, number, text) {
     return heading;
 }
 
-export function createClassSparkReader({ assignment, saved, current, closed = false, saveCheck, saveResponse }) {
+export function createClassSparkReader({ assignment, saved, current, closed = false, saveCheck, saveResponse, writing }) {
         const content = assignment.content;
+        let draft;
+        const submitResponse = (operation, revision) => draft ? draft.submit(operation) : operation(revision);
 
         const card = element('article', undefined, 'student-current-class-spark');
         const introduction = element('header', undefined, 'student-class-spark-heading');
@@ -35,14 +37,14 @@ export function createClassSparkReader({ assignment, saved, current, closed = fa
         else if (content.questions?.length) {
             response.append(createSparkCheckForm({ assignment, savedResponse: saved, isCurrent: current,
                 save: (answers, revision) => current()
-                    ? saveCheck(answers, revision)
+                    ? submitResponse(base => saveCheck(answers, base), revision)
                     : Promise.reject(new DOMException('Spark changed', 'AbortError')) }));
         } else {
             if (content.question) response.append(element('p', content.question));
             const form = document.createElement('form');
             const label = element('label', 'Your answer');
             const input = document.createElement('textarea');
-            input.required = true; input.maxLength = 10000; input.value = saved?.response || '';
+            input.name = 'response'; input.required = true; input.maxLength = 10000; input.value = saved?.response || '';
             input.placeholder = 'Write your answer here…';
             label.append(input);
             const submit = element('button', 'Save answer', 'btn primary-btn'); submit.type = 'submit';
@@ -53,13 +55,16 @@ export function createClassSparkReader({ assignment, saved, current, closed = fa
                 if (!current() || !form.isConnected || submit.disabled) return;
                 submit.disabled = true;
                 try {
-                    const result = await saveResponse(input.value, revision);
+                    const value = input.value;
+                    const result = await submitResponse(base => saveResponse(value, base), revision);
                     if (current() && form.isConnected) { revision = result.revision; feedback.textContent = 'Answer saved. Your teacher will review it.'; }
                 } catch (error) { if (current() && form.isConnected) feedback.textContent = error.message || 'Could not save. Please try again.'; }
                 finally { if (form.isConnected) submit.disabled = false; }
             });
             form.append(label, submit, feedback); response.append(form);
         }
+        const form = response.querySelector('form');
+        if (writing && form && !closed) draft = writing.attach(form, { ...writing, assignment:assignment.id, saved, current });
         if (closed) {
             for (const control of response.querySelectorAll('textarea, select, button')) control.disabled = true;
             response.append(element('p', 'Closed. You can review this Spark and any saved answers.'));

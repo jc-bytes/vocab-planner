@@ -145,6 +145,13 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
             }
             return rows;
         },
+        readWritingDrafts: (assignmentId, options) => studentWrite('read_class_writing_drafts_owned_v1', {
+            p_assignment_id: assignmentId
+        }, options),
+        saveWritingDraft: (assignmentId, item, options) => studentWrite('save_class_writing_draft_owned_v1', {
+            p_assignment_id: assignmentId, p_writer_id:item.writer, p_version:item.version, p_edit_id:item.editId,
+            p_answers:item.answers, p_seen:item.seen, p_response_revision:item.responseRevision, p_resolve:item.resolve
+        }, options),
         checkSpark: (assignmentId, answers, expectedRevision, options = {}) => studentWrite('check_class_spark_owned_v1', {
             p_assignment_id: assignmentId, p_answers: answers, p_expected_revision: expectedRevision
         }, options),
