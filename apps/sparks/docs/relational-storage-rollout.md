@@ -1,0 +1,17 @@
+# Local relational storage rollout
+
+Start from the branch with single-copy teacher feedback and shared finished boards, commit `9981a644d`. The last local 90-day forecast was 437.31 decimal MB for 235 students. Keep published grades, submitted answers, review history, board order, access controls and both devices' recoverable drafts. Hosted databases and production releases are outside this rollout.
+
+## Order and acceptance
+
+| Order | Change | What to demonstrate locally |
+| --- | --- | --- |
+| 1 | Use expected versions for replaceable ordinary activity progress. | Late and duplicate saves cannot move a student backward or issue a second reward. Older clients can finish their original work. |
+| 2 | Give immutable submitted timed writing its own lasting answer body. Make eligible replay records refer to it. | Removing an eligible confirmation leaves grading, retake prefills and finalized writing unchanged. An exact retry returns the original response. Owner isolation and account deletion retain their meaning. |
+| 3 | Suppress flashcard clock-only cloud changes while retaining offline ordering. | A timestamp alone causes no progress save. A meaningful move is accepted even when the student deliberately moves back. |
+| 4 | Link a timed classroom result directly to the frozen attempt and remove reconstructible copies. | Retakes, published marks, reviews, scoring details and withdrawal still show the correct original work. |
+| 5 | Separate the changing checkpoint from fixed board data, one activity at a time, starting with Matching, fill-in-the-blank and flashcards. | Recover every representable board exactly. Preserve a fallback for legacy and unassigned games. Compare total space, including any added tables and indexes. |
+| 6 | Test shorter student-unit references and per-question draft rows separately. | Keep only improvements that hold up on real reads, writes and storage. Both devices can choose either intact draft. |
+| 7 | Test shorter wallet references, then shared lesson editions and shared grading policies as separate changes. | No duplicate awards or purchases. Freeze the original content, feedback and published grade despite later edits. |
+
+After every integrated change, run the same 235-student term, compare submitted work and grades, and exercise student recovery and teacher grading. Compare bytes used with the immediate predecessor. Distinguish whole-term measured estimates, historical components, separate stress tests and unresolved issues. If an optional layout costs more without a demonstrated benefit, record it and keep the previous implementation. Update the year-end retirement tooling before using it against any new physical layout.
