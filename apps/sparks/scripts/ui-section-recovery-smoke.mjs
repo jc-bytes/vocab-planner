@@ -76,15 +76,20 @@ try {
             assert.ok(await page.locator('#vocab-list .student-vocab-card, #vocab-list .student-vocab-unit-row').count(), 'Failed refresh keeps loaded units');
             await assertNoAccessibilityViolations(page, `${role} section recovery`, {include:['[data-section-recovery]']});
             unavailable = false;
-            await recovery.getByRole('button', {name:'Try again', exact:true}).click();
+            const unitsReady = page.locator('#vocab-selection-view[aria-busy="false"] #vocab-list .student-vocab-card, #vocab-selection-view[aria-busy="false"] #vocab-list .student-vocab-unit-row').first();
+            const waitForClasses = () => page.waitForResponse(response => response.ok() && new URL(response.url()).pathname.endsWith('/rpc/my_teaching_classes_v1'));
+            // The old error disappears as soon as retry begins, before class data returns.
+            await Promise.all([waitForClasses(), recovery.getByRole('button', {name:'Try again', exact:true}).click()]);
             await recovery.waitFor({state:'detached'});
+            await unitsReady.waitFor();
             // The same Units recovery remains usable when the connection drops entirely.
             await context.setOffline(true);
             await page.evaluate(() => window.studentApp.activities.renderDashboard({forceRefresh:true}));
             await page.locator('#vocab-list [data-section-recovery]').waitFor();
             await context.setOffline(false);
-            await page.locator('#vocab-list [data-section-recovery]').getByRole('button',{name:'Try again',exact:true}).click();
-            await page.locator('#vocab-list [data-section-recovery]').waitFor({state:'detached'});
+            await Promise.all([waitForClasses(), recovery.getByRole('button',{name:'Try again',exact:true}).click()]);
+            await recovery.waitFor({state:'detached'});
+            await unitsReady.waitFor();
             stall = true;
             const hangingRead = page.evaluate(() => window.studentApp.activities.renderDashboard({forceRefresh:true}));
             const timeoutRecovery = page.locator('#vocab-list [data-section-recovery]');
