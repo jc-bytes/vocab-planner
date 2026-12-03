@@ -26,12 +26,13 @@ test('regular writing drafts preserve offline alternatives independently of offi
         insert into public.teacher_subjects(id,owner_id,school_id,name) values('${subject}','${teacher}','${school}','Science');
         insert into public.teaching_classes(id,owner_id,school_id,subject_id,name,school_year) values('${classroom}','${teacher}','${school}','${subject}','Class',2026);
         insert into public.class_memberships(class_id,student_id) values('${classroom}','${student}');`);
-    for (const structured of [false, true]) {
+    for (const structured of [false, true, 2]) {
         await auth('');
         const assignment = id(),
             material = id(),
             spark = id();
         const questions = structured ? [{ id: 'q', type: 'short_text', prompt: 'Explain your answer.' }] : [];
+        if (structured===2) questions.push({id:'q2',type:'short_text',prompt:'Tell me about a second example.'});
         await db.query(
             "insert into public.weekly_sparks(id,school_id,teacher_subject_id,target_grades,status,scheduled_date,check_mode,questions) values($1,$2,$3,array['7'],'scheduled','2020-01-01','required',$4)",
             [spark, school, subject, JSON.stringify(questions)],
@@ -59,7 +60,7 @@ test('regular writing drafts preserve offline alternatives independently of offi
         );
         const read = (owner) =>
             one('select public.read_class_writing_drafts_owned_v1($1,$2) v', [owner, assignment]);
-        const answers = (s) => ({ [structured ? 'q' : 'response']: s });
+        const answers = (s) => ({ [structured ? 'q' : 'response']: s, ...(structured===2?{q2:'A separate example. '.repeat(120).trim()}:{}) });
         const a = answers('First complete answer.'),
             b = answers('A second, independent answer.'),
             third = answers('Preserve this third version.');
@@ -99,6 +100,21 @@ test('regular writing drafts preserve offline alternatives independently of offi
         await auth(student);
         assert.deepEqual((await read(student)).drafts, []);
         await save(aa, 1, a, [], 0, false, op);
+        if(structured===2) {
+            const originalText='An independent detail about circuits. '.repeat(65);
+            const changedBody={...a,q:originalText};
+            const readPosition=()=>one("select xmin::text||'/'||ctid::text v from private.class_draft_question_answers where assignment_id=$1 and student_id=$2 and writer_id=$3 and question_id='q2'",[assignment,student,aa]);
+            await db.exec('reset role');
+            const held=await readPosition();
+            await db.exec('set role authenticated');
+            await save(aa,2,changedBody);
+            assert.deepEqual((await read(student)).drafts[0].answers,changedBody);
+            await save(aa,3,a);
+            await db.exec('reset role');
+            assert.equal(await readPosition(),held,'no new row version for the unchanged long answer');
+            assert.equal(await one('select answers is null and has_question_answers v from private.class_spark_writing_drafts where assignment_id=$1 and writer_id=$2',[assignment,aa]),true);
+            await db.exec('set role authenticated');
+        }
         await save(bb, 1, b);
         let response = await save(cc, 1, third);
         assert.equal(response.drafts.length, 3);
@@ -125,7 +141,7 @@ test('regular writing drafts preserve offline alternatives independently of offi
         );
         assert.equal((await submit(a, 0)).revision, 1);
         assert.deepEqual((await save(aa, 1, a, [], 0, false, op)).drafts, response.drafts);
-        await assert.rejects(save(aa, 1, b, [], 0, false, op), /edit ID changed/i);
+        if(structured!==2) await assert.rejects(save(aa, 1, b, [], 0, false, op), /edit ID changed/i);
         await assert.rejects(submit(b, 0), /changed/);
         const original = refs(response.drafts);
         const branch = response.drafts.find((r) => r.id === bb);

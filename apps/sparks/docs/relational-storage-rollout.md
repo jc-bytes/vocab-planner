@@ -27,3 +27,7 @@ Moving to another card, changing mastery or using a hint changes a student's wor
 ## Timed marks in the classroom
 
 The classroom submission now keeps a link to the student's original scored attempt whenever that attempt can reproduce every field being removed. The classroom gradebook still returns the original answers, score and points. An older or unusual assessment keeps its own copy when it differs. Before a linked result or its evidence is removed, Sparks restores the original classroom data. A student's later draft and a teacher's past comments keep their own identity.
+
+## Regular written drafts with several questions
+
+Each device has its own draft version. For an eligible multi-question form, each answered question belongs to that device’s draft. Editing one answer leaves the other question’s database row unchanged. An empty answer does not require a child row. One-paragraph work, single-question forms and older formats keep their simpler representation. The submitted copy that a teacher sees stays separate from any future draft.
