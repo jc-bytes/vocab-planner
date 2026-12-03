@@ -64,6 +64,10 @@ test('vocabulary grades require explicit opt-in, verified completion and explici
  select private.vocabulary_assignment_grade_v1('${assignment}','${student}','{"enabled":true,"maxPoints":100,"bonusPerActivity":5,"capAtMaxPoints":true}'); rollback;`));
  assert.equal(fullyCapped.basePoints,100);assert.equal(fullyCapped.rawBonusPoints,5);assert.equal(fullyCapped.bonusPoints,0);assert.equal(fullyCapped.earnedPoints,100);assert.equal(fullyCapped.bonusLimited,true);
  assert.equal(publish(3,coTeacher).revision,4);assert.equal(mine().grades[0].earnedPoints,50);
+ // Each student mark gets the exact grading settings from the issued publication.
+ const storedPolicies=JSON.parse(sql(`select jsonb_agg(jsonb_build_object('shared',g.shares_publication_grading,'inline',g.grade?'grading','frozen',private.published_grade_with_policy_v1(g,p)->'grading'=p.grading) order by p.settings_revision) from private.published_vocabulary_grades g join private.vocabulary_grade_publications p on p.id=g.publication_id where p.assignment_id='${assignment}' and g.student_id='${student}'`));
+ assert.ok(storedPolicies.length>=2);assert.ok(storedPolicies.every(v=>v.shared&&!v.inline&&v.frozen));
+ assert.throws(()=>sql(`update private.vocabulary_grade_publications set grading=grading||'{"legacyChange":true}'::jsonb where assignment_id='${assignment}'`),/Published grading rules are frozen/);
  // Each publication remains available internally as an immutable record.
  assert.equal(sql(`select count(*) from private.vocabulary_grade_publications where assignment_id='${assignment}'`),'2');
  assert.equal(sql(`select student_content#>>'{activitySettings,grading}' from private.class_material_versions where id='${version}'`),'');

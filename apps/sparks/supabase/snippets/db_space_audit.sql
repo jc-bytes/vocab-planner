@@ -109,6 +109,9 @@ select (select count(*) from private.class_material_editions) as published_editi
        coalesce(sum(pg_column_size(student_content)+pg_column_size(assessment_key)),0) as content_and_key_bytes
 from private.class_material_bodies;
 
+select count(*) as issued_marks,count(*) filter(where shares_publication_grading) as marks_sharing_issued_rules
+from private.published_vocabulary_grades;
+
 -- Optional comparisons scan both sides and compare the full JSON text. A match
 -- describes today's overlap; a student can edit the resume state on their next run.
 select 'remaining inline frozen attempts matching current resume state' as comparison,

@@ -39,3 +39,7 @@ Keep one transaction per event. Repeated device identifiers can refer to one stu
 ## Published lesson editions
 
 A class still points to the same publication ID. Two editions of the same source from the same teacher and school may refer to identical lesson text and answer keys. Sharing requires an exact match of both. Updating one edition creates or selects a different body while the other edition continues to read its original content. There is no content sharing across teachers, schools, or unrelated source materials.
+
+## Issued grades
+
+Each publication freezes the grading rules the teacher used. A student mark links to that publication and can omit an exactly identical rules document. The mark keeps the earned points, overrides and other student-specific details. A later publication has its own rules and marks. Old grades that omitted a field, used a different value or preserved a different numeric spelling retain those original details. Both the student's grade list and the teacher's gradebook read the same issued grade.
