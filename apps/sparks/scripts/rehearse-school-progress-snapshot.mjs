@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
 import { assertRehearsalJsonEqual } from './lib/rehearsalJsonEquality.mjs';
+import { hasTypedWalletCounters } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const suffix = randomBytes(8).toString('hex');
@@ -90,7 +91,7 @@ function plan(definition, owner) {
 }
 function ledgerNodes(value, found = []) {
     if (value && typeof value === 'object') {
-        if (value['Relation Name'] === 'student_coin_ledger') found.push(value);
+        if (['student_coin_ledger', 'wallet_entries'].includes(value['Relation Name'])) found.push(value);
         for (const child of Object.values(value)) ledgerNodes(child, found);
     }
     return found;
@@ -106,13 +107,17 @@ try {
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     const originalMetadata = metadata(), originalProtected = protectedDefinitions();
     assert.ok(['postgres', 'supabase_admin'].includes(originalMetadata.owner));
-    // CI may already include this migration. Restore the exact historical body
-    // only in this disposable clone so baseline execution remains meaningful.
+    // Restore the historical baseline in this clone. Read the same wallet
+    // counters through the current accessor when the JSON column is gone.
     const historical = readFileSync(new URL('../supabase/migrations/20260917131024_school_classroom_ownership.sql', import.meta.url), 'utf8');
     const start = historical.indexOf('create or replace function private.student_progress_snapshot_school_v2');
     const end = historical.indexOf('revoke all on function private.student_progress_snapshot_school_v2', start);
     assert.ok(start > 0 && end > start);
-    sql(historical.slice(start, end), database, originalMetadata.owner);
+    const historicalBody = historical.slice(start, end);
+    const baseline = hasTypedWalletCounters(sql)
+        ? historicalBody.replace('summary.coin_data', 'private.student_wallet_coin_data_v1(summary)')
+        : historicalBody;
+    sql(baseline, database, originalMetadata.owner);
     sql(readFileSync(new URL('./fixtures/school-progress-snapshot.sql', import.meta.url), 'utf8'));
     const baselineDefinition = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
     report.before = outcomes();
