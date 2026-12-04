@@ -16,6 +16,14 @@ Start from the branch with single-copy teacher feedback and shared finished boar
 
 After every integrated change, run the same 235-student term, compare submitted work and grades, and exercise student recovery and teacher grading. Compare bytes used with the immediate predecessor. Distinguish whole-term measured estimates, historical components, separate stress tests and unresolved issues. If an optional layout costs more without a demonstrated benefit, record it and keep the previous implementation. Update the year-end retirement tooling before using it against any new physical layout.
 
+## Retention after a confirmed submission
+
+Use one write path for completed attempts. Support for old clients and duplicate compatibility writes is outside the scope of this follow-up. Preserve retained submissions and grades when moving their readers to the supported path. Permanent submitted answers and results should have their own records so that retry receipts can expire independently.
+
+For Matching and Hangman, keep the full resume state while the student can still continue the attempt. Use the state needed to verify the score during submission. Once the server durably confirms a finished attempt, keep the result for that attempt and remove its resume state. Matching needs the completion status, score, correct and attempted counts, accuracy, and any round or timing summary used by reports. Hangman currently scores words completed out of total words. Preserve that meaning and the timing used by the app. Keep attempt identity, submission time and any fields used for grades, reports or rewards. Shuffled positions, guessed letters and intermediate board state can be discarded once the supported readers and scoring checks pass with the smaller result.
+
+Keep submitted answers, files or per-question evidence for activities whose grading, review or feedback uses them. When clearing a finished game's resume state, target the submitted attempt and revision so a retry cannot clear a newer attempt or a competing draft. Verify that an offline submit recovers, an exact retry records one result and one reward, a later attempt can resume, and student and teacher results and exports still agree. Compare database and index size on the same term workload before adopting the change for each activity.
+
 ## Submitted timed writing
 
 After a timed writing submission, `private.submitted_timed_answers` owns the answer body. The immutable writing revision, any retained classroom or retake archive and the retry confirmation can refer to it for that student. Expiring a confirmation cannot remove work still used by a submission or retake. When the last reference goes away, the database can remove the body. The existing student and teacher interfaces still return the full answers. This change does not shorten the lifetime of any confirmation. A receipt that had an unusual reply layout retains any extra fields needed for an exact retry.
