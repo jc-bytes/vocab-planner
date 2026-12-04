@@ -26,7 +26,7 @@ test('persistent feedback protects school authority, revisions, history and the 
  insert into public.weekly_sparks(id,title,spark_text,owner_id,school_id,teacher_subject_id) values('${spark}','Read carefully','Sample reading','${teacher}','${school}','${subject}');
  insert into private.class_material_versions(id,owner_id,school_id,spark_id,student_content) values('${version}','${teacher}','${school}','${spark}','{"checkMode":"required","questions":[{"id":"q1","prompt":"Why?","type":"short_text"}]}');
  insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key) values('${assignment}','${school}','${teacher}','${classId}','${version}','Reading review','spark',now()-interval '1 day',gen_random_uuid());
- insert into private.class_response_records(assignment_id,student_id,response,answers,evaluation,revision) values('${assignment}','${student}','A student explanation','{"q1":"A student explanation"}','{"needsTeacherReview":true,"isComplete":true}',1);`);
+ insert into public.class_assignment_responses(assignment_id,student_id,response,answers,evaluation,revision) values('${assignment}','${student}','A student explanation','{"q1":"A student explanation"}','{"needsTeacherReview":true,"isComplete":true}',1);`);
  const save=(actor,expected,status='reviewed',responseRevision=1,note='Check the sender',target=student,schoolId=school,activity='')=>JSON.parse(as(actor,`select public.save_student_assignment_feedback_v1('${schoolId}','${assignment}','${target}','${activity}','${note}','${status}',${responseRevision},${expected})`));
  const first=save(teacher,0);assert.equal(first.revision,1);assert.equal(first.updated_by,teacher);assert.equal(first.authorName,'Teacher A');
  assert.throws(()=>save(coTeacher,0),/review changed/);
@@ -54,7 +54,7 @@ test('persistent feedback protects school authority, revisions, history and the 
  const newAssignment=randomUUID();
  sql(`insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key)
      values('${newAssignment}','${school}','${teacher}','${classId}','${version}','New reading','spark',now()-interval '1 day',gen_random_uuid());
-     insert into private.class_response_records(assignment_id,student_id,response,answers,evaluation,revision)
+     insert into public.class_assignment_responses(assignment_id,student_id,response,answers,evaluation,revision)
      values('${newAssignment}','${student}','Second reading','{}','{}',2);`);
  const firstRace=await Promise.all([race(teacher,newAssignment,0),race(coTeacher,newAssignment,0)]);
  assert.equal(firstRace.filter(r=>r.code===0).length,1);assert.match(firstRace.find(r=>r.code!==0).error,/review changed/);

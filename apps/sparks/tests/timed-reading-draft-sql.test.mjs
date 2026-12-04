@@ -168,12 +168,27 @@ for (const upgrade of [false,true]) test(upgrade ? 'existing timed grades upgrad
         assert.deepEqual(await row(),finalRow);
         assert.equal(await original(),retained);
         assert.equal(await one('select scored_attempt_id is null v from private.class_response_records where assignment_id=$1',[archived]),true);
+        const statusMigration=(await readdir(dir)).find(n=>n.endsWith('_type_class_reading_status.sql'));
+        await db.exec(await readFile(new URL(statusMigration,dir),'utf8'));
+        assert.deepEqual(await row(),finalRow);
+        assert.equal(await original(),retained);
         await db.query('delete from public.class_assignment_responses where assignment_id=$1',[archived]);
     }
     const stored=await one("select jsonb_build_array(r.response,r.answers,w.responses,w.answer_id) v from private.class_response_records r join private.learning_result_writing_revisions w on w.id=r.writing_revision where r.assignment_id=$1",[assignment]);
     assert.deepEqual(stored,[null,{}, {},writing.p_operation_id]);
     assert.equal(await one('select scored_attempt_id v from private.class_response_records where assignment_id=$1 and student_id=$2',[assignment,student]),target);
     assert.equal(await one("select evaluation ?| array['points','weighted','learningAttemptId'] v from private.class_response_records where assignment_id=$1",[assignment]),false);
+    assert.deepEqual(await one(`select jsonb_build_array(reading_is_complete,reading_needs_teacher_review,
+      evaluation ?| array['isComplete','needsTeacherReview']) v from private.class_response_records where assignment_id=$1`,[assignment]),
+    [finalRow.evaluation.isComplete, finalRow.evaluation.needsTeacherReview, false]);
+    await db.exec('begin');
+    try {
+        await db.exec('set local role service_role');
+        await db.query('update public.class_assignment_responses set revision=revision+1 where assignment_id=$1 and student_id=$2',[assignment,student]);
+        assert.deepEqual(await row(), {...finalRow, revision: finalRow.revision + 1});
+        assert.equal(await one('select scored_attempt_id is null v from private.class_response_records where assignment_id=$1',[assignment]),true);
+    } finally { await db.exec('rollback'); }
+
     await db.exec('begin');
     try {
         await db.query("delete from private.learning_result_evidence where attempt_id=$1 and event_type='reading-submission'",[target]);
