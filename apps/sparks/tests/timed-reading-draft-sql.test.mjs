@@ -154,6 +154,17 @@ for (const upgrade of [false,true]) test(upgrade ? 'existing timed grades upgrad
     // still return the original answers until the last reference is removed.
     const row=()=>one('select to_jsonb(r) v from public.class_assignment_responses r where assignment_id=$1 and student_id=$2',[assignment,student]);
     const finalRow=await row();
+    const replayReply = () => one(`select encode(jsonb_send(private.learning_receipt_v1(
+      r.user_id,r.operation_id,r.kind,r.request_hash)),'hex') v
+      from private.learning_result_receipts r where r.user_id=$1 and r.operation_id=$2`,[student,submitId]);
+    const submittedReply = await replayReply();
+    const unusualOperation = id();
+    await db.query(`insert into private.learning_result_receipts(user_id,operation_id,kind,request_hash,accepted_revision,response,committed_at)
+      values($1,$2,'submit','legacy',0,$3::jsonb,now()+interval '1 day')`,
+    [student,unusualOperation,{...graded.submit,result:{...graded.submit.result,points:-1}}]);
+    const unusualReceipt = () => one(`select jsonb_build_array(encode(jsonb_send(response),'hex'),response#>'{result,points}') v
+      from private.learning_result_receipts where operation_id=$1`,[unusualOperation]);
+    const unusualOriginal = await unusualReceipt();
     if(upgrade){
         const archived=id();
         await db.query("insert into public.class_assignments(id,school_id,owner_id,class_id,version_id,title,kind,release_at,publication_key) values($1,$2,$3,$4,$5,'Previous assessment','spark','2020-01-01',$6)",[archived,school,teacher,classroom,material,id()]);
@@ -173,7 +184,21 @@ for (const upgrade of [false,true]) test(upgrade ? 'existing timed grades upgrad
         assert.deepEqual(await row(),finalRow);
         assert.equal(await original(),retained);
         await db.query('delete from public.class_assignment_responses where assignment_id=$1',[archived]);
+        const receiptMigration=(await readdir(dir)).find(n=>n.endsWith('_compact_timed_submit_receipts.sql'));
+        await db.exec(await readFile(new URL(receiptMigration,dir),'utf8'));
     }
+    assert.deepEqual(await unusualReceipt(),unusualOriginal);
+    assert.equal(await one('select submit_storage_version v from private.learning_result_receipts where operation_id=$1',[unusualOperation]),null);
+    await db.query('delete from private.learning_result_receipts where operation_id=$1',[unusualOperation]);
+    const version = () => one('select submit_storage_version v from private.learning_result_receipts where operation_id=$1',[submitId]);
+    assert.equal(await version(),1);
+    assert.equal(await one(`select response->'result' ?| array['points','weighted','speed','taskId'] v
+      from private.learning_result_receipts where operation_id=$1`,[submitId]),false);
+    assert.equal(await replayReply(),submittedReply);
+    const reopened = await one('select private.learning_read_v1($1,$2) v',[student,JSON.stringify({attemptId:target})]);
+    assert.deepEqual(reopened.confirmedResult,graded.submit.result);
+    await assert.rejects(one(`select private.learning_receipt_v1($1,$2,'submit','different-request') v`,[student,submitId]),/OPERATION_CONFLICT/);
+    assert.equal(await one("select has_function_privilege('authenticated','private.learning_expand_submit_reply_v1(uuid,jsonb,smallint)','execute') v"),false);
     const stored=await one("select jsonb_build_array(r.response,r.answers,w.responses,w.answer_id) v from private.class_response_records r join private.learning_result_writing_revisions w on w.id=r.writing_revision where r.assignment_id=$1",[assignment]);
     assert.deepEqual(stored,[null,{}, {},writing.p_operation_id]);
     assert.equal(await one('select scored_attempt_id v from private.class_response_records where assignment_id=$1 and student_id=$2',[assignment,student]),target);
@@ -195,10 +220,24 @@ for (const upgrade of [false,true]) test(upgrade ? 'existing timed grades upgrad
         assert.deepEqual(await row(),finalRow);
         assert.equal(await one('select scored_attempt_id v from private.class_response_records where assignment_id=$1',[assignment]),null);
     } finally {await db.exec('rollback');}
+    for (const table of ['learning_result_results','learning_result_attempts']) {
+        await db.exec('begin');
+        try {
+            if (table==='learning_result_attempts') {
+                await db.query('delete from private.learning_result_support where user_id=$1 and assignment_id=$2',[student,assignment]);
+            }
+            await db.query(`delete from private.${table} where ${table==='learning_result_results'?'attempt_id':'id'}=$1`,[target]);
+            assert.deepEqual(await row(),finalRow);
+            assert.equal(await version(),null);
+            assert.equal(await replayReply(),submittedReply);
+        } finally {await db.exec('rollback');}
+    }
     await db.exec('begin');
     try {
-        await db.query('delete from private.learning_result_results where attempt_id=$1',[target]);
-        assert.deepEqual(await row(),finalRow);
+        await db.query('delete from public.class_assignment_responses where assignment_id=$1',[assignment]);
+        await db.exec('truncate private.learning_result_results cascade');
+        assert.equal(await version(),null);
+        assert.equal(await replayReply(),submittedReply);
     } finally {await db.exec('rollback');}
 
     // New unrelated evidence, assignment retirement and account retirement
