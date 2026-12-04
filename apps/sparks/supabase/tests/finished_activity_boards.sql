@@ -89,4 +89,46 @@ begin
  perform pg_temp.expect_board((select count(*)>0 from private.student_activity_attempts where id=f),'bulk deletion guard preserved unrelated attempts');
  set constraints all immediate;
 end $test$;
+
+-- All ordinary game types remove working-only fields. The projected shapes
+-- below are consumed by the existing activity PDFs and teacher review.
+do $test$
+declare
+    owner uuid:=md5('shared-board-student')::uuid;
+    assignment uuid:=md5('shared-board-assignment')::uuid;
+    unit text:='assignment:'||assignment;
+    candidate record;
+    attempt uuid;
+    submitted jsonb;
+    archived jsonb;
+begin
+    for candidate in select * from (values
+        ('matching','{"roundStats":[{"roundNumber":1,"size":4,"attempts":6,"accuracy":67,"elapsedMs":6000,"pairs":[1,2]}]}',
+            '{"roundStats":[{"roundNumber":1,"size":4,"attempts":6,"accuracy":67,"elapsedMs":6000}]}'),
+        ('hangman','{"guessedLetters":["C"],"currentWordIndex":3}',null),
+        ('scramble','{"shuffledLetters":["A","E"],"bestStreak":4}',null),
+        ('wordle','{"guessGrid":[["R","E","D"]]}',null),
+        ('speed-match','{"currentPrompt":4,"timeRemaining":5}',null),
+        ('fill-in-blank','{"shuffledWords":[{"word":"Cell"}]}',null),
+        ('flashcards','{"attemptsByCard":{"0":2},"firstAttemptCorrectCards":[1],"answeredCards":[0,1]}',
+            '{"attemptsByCard":{"0":2},"firstAttemptCorrectCards":[1]}'),
+        ('quiz','{"questions":[{"word":"Cell","options":["a","b"],"correctAnswer":"a"}],"selectedAnswers":[{"selected":"b","correct":"a","isCorrect":false}]}',
+            '{"questions":[{"word":"Cell","correctAnswer":"a"}],"selectedAnswers":[{"selected":"b","correct":"a","isCorrect":false}]}'),
+        ('synonym-antonym','{"questions":[{"word":"Big","type":"synonym"}],"selectedAnswers":[{"selected":"large","correct":"large","isCorrect":true}]}',
+            '{"questions":[{"word":"Big","type":"synonym"}],"selectedAnswers":[{"selected":"large","correct":"large","isCorrect":true}]}'),
+        ('word-search','{"grid":[["C","E"]],"wordPositions":[{"word":"CE","positions":[{"row":0,"col":0},{"row":0,"col":1}]}],"foundWords":["CE"],"activeSelection":[0]}',
+            '{"grid":[["C","E"]],"wordPositions":[{"word":"CE","positions":[{"row":0,"col":0},{"row":0,"col":1}]}],"foundWords":["CE"]}'),
+        ('crossword','{"grid":[[null,{"char":"C","isStart":true,"wordIndex":0,"focused":true}]],"placedWords":[{"number":1,"word":"Cell","definition":"Grid location","direction":"across"}]}',
+            '{"grid":[[null,{"char":"C","isStart":true,"wordIndex":0}]],"placedWords":[{"number":1,"word":"Cell","definition":"Grid location"}]}')
+    ) cases(activity,board,expected) loop
+        attempt:=gen_random_uuid();
+        submitted:=candidate.board::jsonb||jsonb_build_object('_attemptId',attempt,'temporaryUi', repeat('x',100));
+        insert into private.student_activity_attempts(id,user_id,unit_key,vocabulary_id,assignment_id,activity_type)
+        values(attempt,owner,unit,'shared-board-vocab',assignment,candidate.activity);
+        update private.student_activity_attempts set finished_at=now(),state_snapshot=submitted where id=attempt;
+        select private.student_activity_attempt_board_v1(a) into archived from private.student_activity_attempts a where a.id=attempt;
+        perform pg_temp.expect_board(archived is not distinct from candidate.expected::jsonb, candidate.activity||' review shape');
+        perform pg_temp.expect_board(coalesce(pg_column_size(archived),0)<pg_column_size(submitted), candidate.activity||' compact review');
+    end loop;
+end $test$;
 rollback;

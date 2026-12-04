@@ -145,7 +145,12 @@ export class LearningStore {
             if(!operation || operation.status!=='pending')fail('OPERATION_CONFLICT');
             const attempt=await tx.objectStore('learningAttempts').get([owner,operation.attemptId]);
             if(!attempt || (attempt.serverHead?.revision || 0)>head.revision)fail('ATTEMPT_CONFLICT');
-            await tx.objectStore('learningAttempts').put({...attempt,serverHead:head,...patch,...(patch.confirmed ? {confirmedAt: attempt.confirmedAt ?? this.now()} : {})});
+            const next={...attempt,serverHead:head,...patch};
+            if(patch.confirmed) {
+                next.confirmedAt=attempt.confirmedAt ?? this.now();
+                next.state={...next.state,draft:{}};
+            }
+            await tx.objectStore('learningAttempts').put(next);
             await tx.objectStore('learningOutbox').put(storeSettledOperation(operation, {status:'superseded',reason:'accepted_prefix',reconciledHead:head}, attempt));
             if(patch.confirmed)for(const row of await tx.objectStore('learningOutbox').index('ownerAttempt').getAll([owner,attempt.id]))if(row.attemptId===attempt.id && row.status==='pending')await tx.objectStore('learningOutbox').put(settledOperation(row, {status:'superseded',reason:'confirmed_elsewhere'}));
             if(continuation)await tx.objectStore('learningOutbox').add(continuation);
@@ -184,7 +189,10 @@ export class LearningStore {
             // Patch only the acknowledged server head. Never replace newer unsent local answers.
             if(operation.status!=='pending')fail('OPERATION_CONFLICT');
             const next={...attempt,...patch};
-            if (patch.confirmed) next.confirmedAt = attempt.confirmedAt ?? this.now();
+            if (patch.confirmed) {
+                next.confirmedAt = attempt.confirmedAt ?? this.now();
+                next.state = { ...next.state, draft: {} };
+            }
             if(attempt.serverHead && patch.serverHead && attempt.serverHead.revision>patch.serverHead.revision) next.serverHead=attempt.serverHead;
             if(operation.kind==='readingDraft' || operation.kind==='finishReading'){
                 // A settled mutable edit has no replay work left. Its version lives on the attempt.

@@ -24,7 +24,9 @@ Keep resume state until the server durably confirms the finished attempt, includ
 
 ### Activity retention targets
 
-These are proposed retention targets. They cover the [student activity registry](../js/student/studentActivityRegistry.js), [Learning Results activities](../js/learningResults/contract.js) and regular classroom Spark responses. The existing [PDF appendices](../js/reports/activityReportRenderer.js) and [teacher attempt view](../js/teacherStudentInsightView.js) currently read saved state. Move their needed fields into the finished record before clearing the resume state. Finished downloads should always use the submitted attempt's evidence. Today the [student PDF](../js/student/studentUnitWorkspace.js) can fall back to the current resume state if the attempt lacks its own state.
+These retention rules cover the [student activity registry](../js/student/studentActivityRegistry.js), [Learning Results activities](../js/learningResults/contract.js) and regular classroom Spark responses. New ordinary submissions save the review fields used by [PDF appendices](../js/reports/activityReportRenderer.js) and [teacher attempt history](../js/teacherStudentInsightView.js). A checkpoint is cleared only when its attempt and full document match the submitted board. Finished [signed-in PDFs](../js/student/studentUnitWorkspace.js) use the submitted attempt's evidence. Anonymous practice PDFs can use the browser's local state.
+
+The timed server drops the editable draft copy after finalization and can recover the result if the retry receipt has expired. It retains the scoring event stream and digest used by finished-result review and replacement-device recovery. Versioned reading and regular writing already clear matching drafts through their submission paths. Historical ordinary boards without an attempt tag retain their saved evidence.
 
 | Activity | Keep after confirmed completion | Clear from the finished attempt |
 | --- | --- | --- |

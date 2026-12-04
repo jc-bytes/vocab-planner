@@ -136,6 +136,29 @@ test('actual eager replay preserves local states without acquiring active runtim
     assert.equal(f.persistence.runtime, null); assert.equal(loads, 0);
 });
 
+test('a confirmed result clears only the submitted local checkpoint', () => {
+    const f = fixture();
+    const attempt = { attemptId: 'submitted' };
+    f.session.activityAttempt = attempt;
+    const board = { _attemptId: attempt.attemptId, currentIndex: 3 };
+    const latestAttempt = { attemptId: attempt.attemptId, finishedAt: '2026-12-04', state: { attemptsByCard: { 0: 1 } } };
+    const progress = { activity: { unitKey: 'A', activityType: 'flashcards', score: 100,
+        latestAttempt, bestAttempt: latestAttempt } };
+    const payload = { attemptId: attempt.attemptId, isFinished: true, stateSnapshot: board, progressSave: { base: 1 } };
+    const unit = f.sm.progressData.units.A = { states: { flashcards: { ...board, currentIndex: 4 } } };
+    f.persistence.applyActivityProgressResult(progress, payload);
+    assert.equal(unit.states.flashcards.currentIndex, 4);
+    unit.states.flashcards = board;
+    f.persistence.applyActivityProgressResult(progress, payload);
+    assert.deepEqual(unit.states, {});
+    assert.equal(attempt.confirmedFinished, true);
+    assert.deepEqual(unit.scores.flashcards.bestAttempt.state, latestAttempt.state);
+    const following = { _attemptId: 'following', currentIndex: 1 };
+    unit.states.flashcards = following;
+    f.persistence.applyActivityProgressResult(progress, payload);
+    assert.deepEqual(unit.states.flashcards, following);
+});
+
 test('normal actual auth coordinator refresh preserves a held runtime owner', async () => {
     const { StudentAuth } = await import('../js/student/studentAuth.js');
     const held = deferred(), counter = { created: 0 }, f = fixture(() => held.promise);

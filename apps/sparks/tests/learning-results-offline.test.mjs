@@ -205,6 +205,7 @@ test('confirmed payload retention follows the receipt date and keeps results, re
         const fullOutbox = await store.list('learningOutbox', owner);
         assert.equal(original.confirmedAt, now);
         assert.equal(original.confirmed, true);
+        assert.deepEqual(original.state.draft, {});
         assert.equal(fullOutbox.length, 25);
         assert.deepEqual(await store.activeOperations(owner), []);
         // A pre-upgrade confirmation has no reliable date. An old offline save date is insufficient.

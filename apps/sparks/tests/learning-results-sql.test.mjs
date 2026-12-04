@@ -650,8 +650,10 @@ test('replacement computer recovers the validated event prefix, original score, 
  const content={task,source:{words:task.words},contextKey:'recovery-test',target:80,targetSource:{},startContext:{},writing:null},preparationId=crypto.randomUUID(),manifest=await sha256(bytes(content));
  await db.query("insert into private.learning_result_tasks(id,school_id,grade,content_set_id,activity_type,canonical_digest,task,creator_id) values($1,$2,7,'recovery-test','quiz',$3,$4,$5)",[task.id,school,await sha256(bytes(task)),task,user]);
  await db.query("insert into private.learning_result_preparations(id,user_id,task_id,context_key,unit_key,vocabulary_id,target,target_source,manifest_hash,start_context,package) values($1,$2,$3,'recovery-test','recovery-test','learning-vocabulary',80,'{}',$4,'{}',$5)",[preparationId,user,task.id,manifest,content]);
- const first=new ImageDB(),second=new ImageDB();first.dbName=`first-${crypto.randomUUID()}`;second.dbName=`replacement-${crypto.randomUUID()}`;let clock=0;
- const repository={async mutate(kind,args,owner){const name={claim:'claim_student_learning_attempt_owned_v1',checkpoint:'save_student_learning_checkpoint_owned_v1',submit:'submit_student_learning_result_owned_v1'}[kind];return (await db.query(`select public.${name}($1,$2,$3) result`,[owner,args.p_operation_id,args.p_payload])).rows[0].result;},async read(payload,owner){return (await db.query('select public.get_student_learning_result_owned_v1($1,$2) result',[owner,JSON.stringify(payload)])).rows[0].result;}};
+ const first=new ImageDB(),second=new ImageDB(),third=new ImageDB();
+ first.dbName=`first-${crypto.randomUUID()}`;second.dbName=`replacement-${crypto.randomUUID()}`;third.dbName=`finished-${crypto.randomUUID()}`;let clock=0;
+ let finishRequest;
+ const repository={async mutate(kind,args,owner){const name={claim:'claim_student_learning_attempt_owned_v1',checkpoint:'save_student_learning_checkpoint_owned_v1',submit:'submit_student_learning_result_owned_v1'}[kind];if(kind==='submit')finishRequest=args;return (await db.query(`select public.${name}($1,$2,$3) result`,[owner,args.p_operation_id,args.p_payload])).rows[0].result;},async read(payload,owner){return (await db.query('select public.get_student_learning_result_owned_v1($1,$2) result',[owner,JSON.stringify(payload)])).rows[0].result;}};
  try{
   const store=new LearningStore({database:first,activeOwner:()=>user});
   const session=await LearningSession.create({task,preparationId,ownerUserId:user,seed:7,store,owner:()=>user,now:()=>clock,startContext:{}});
@@ -662,7 +664,24 @@ test('replacement computer recovers the validated event prefix, original score, 
   const recovered=await coordinator.recover(session.attempt.id);assert.equal(loadedAssets,1);assert.deepEqual(recovered.attempt.state.originals,session.attempt.state.originals);assert.deepEqual(recovered.attempt.state.draft,session.attempt.state.draft);assert.equal(recovered.timer.snapshot(),1200);assert.deepEqual(recovered.combo(),session.combo());
   await recovered.resume();await recovered.original(recovered.attempt.schedule[1].id,{optionId:'yes'});await recovered.correct(recovered.attempt.schedule[0].id,task.words.find(w=>w.id===recovered.attempt.schedule[0].wordId).word);await recovered.submit();await coordinator.sync.drain(user);
   const saved=await replacementStore.get('learningAttempts',user,recovered.attempt.id);assert.equal(saved.confirmed,true);assert.equal(saved.result.recordedMilliseconds,1200);assert.equal(saved.result.points,475);
- }finally{await first.close();await second.close();await deleteDB(first.dbName);await deleteDB(second.dbName);}
+  const terminal=await repository.read({mode:'recovery',attemptId:saved.id},user);
+  assert.deepEqual(terminal.state.draft,{});
+  assert.notEqual(await sha256(bytes(terminal.state)),terminal.acceptedStateHash);
+  await db.query("delete from private.learning_result_receipts where user_id=$1 and kind='submit' and operation_id=$2",[user,finishRequest.p_operation_id]);
+  const afterExpiry=await repository.read({mode:'recovery',attemptId:saved.id},user);
+  assert.equal(afterExpiry.confirmedResult.points,475);
+  assert.deepEqual(afterExpiry.confirmedResult.rewards,{coins:0,xp:0});
+  const finishedStore=new LearningStore({database:third,activeOwner:()=>user});
+  const finishedDevice=new LearningCoordinator({owner:()=>user,store:finishedStore,repository,prepareAssets:async()=>true});
+  const finished=await finishedDevice.recover(saved.id);
+  assert.equal(finished.attempt.confirmed,true);
+  assert.deepEqual(finished.attempt.state.originals,saved.state.originals);
+  assert.deepEqual(finished.attempt.state.draft,{});
+  assert.equal(finished.attempt.result.points,475);
+  const retried=await repository.mutate('submit',finishRequest,user);
+  assert.equal(retried.alreadyConfirmed,true);
+  assert.deepEqual(retried.result,afterExpiry.confirmedResult);
+ }finally{for(const database of [first,second,third]){await database.close();await deleteDB(database.dbName);}}
 });
 
 test('all synonym and antonym questions are retained with separate stable IDs',async()=>{

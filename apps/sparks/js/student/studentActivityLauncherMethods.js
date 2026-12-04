@@ -315,11 +315,32 @@ export class StudentActivityLauncher {
             return;
         }
 
+        let replaying = false;
         const onProgress = scoreData => {
-            if (isCurrentLaunch()) this.activities.handleAutoSave(scoreData);
+            if (!isCurrentLaunch() || replaying) return;
+            const attempt = session.activityAttempt;
+            if (!scoreData.isReplay || attempt?.progressProtocol !== 1) {
+                this.activities.handleAutoSave(scoreData);
+                return;
+            }
+            // Some activity engines replay inside their existing instance.
+            // Start a fresh verified attempt before accepting that board.
+            replaying = true;
+            void (async () => {
+                await this.activities.progressPersistence.flushPendingActivityProgress();
+                if (!isCurrentLaunch()) return;
+                if (!attempt.confirmedFinished) {
+                    this.renderActivityError(container, type, unitId, 'Your previous result is still syncing. Try again once it is saved.');
+                    return;
+                }
+                this.activities.resetActivityState(type);
+                await this.startActivity(type, { fromRoute: true });
+            })().catch(error => {
+                if (isCurrentLaunch()) this.renderActivityError(container, type, unitId, 'Reopen this activity to try again.', error);
+            });
         };
         const onSaveState = stateData => {
-            if (isCurrentLaunch()) this.activities.handleStateSave(stateData);
+            if (isCurrentLaunch() && !replaying) this.activities.handleStateSave(stateData);
         };
         const initialState = this.sm.unitStates ? this.sm.unitStates[type] : null;
         const settings = vocab.activitySettings || {};

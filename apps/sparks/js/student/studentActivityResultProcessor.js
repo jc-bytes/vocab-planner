@@ -1,3 +1,5 @@
+import { areActivityStatesEquivalent } from './studentActivityStateValues.js';
+
 export class StudentActivityResultProcessor {
     constructor(activities) {
         this.activities = activities;
@@ -53,7 +55,24 @@ export class StudentActivityResultProcessor {
             lastPlayed: activity.lastPlayed || previous.lastPlayed,
             updatedAt: activity.updatedAt || progress.updatedAt
         };
-        if (!unit._draftSync && !options.preserveLocalState && bestAttempt?.state !== undefined && bestAttempt.state !== null) {
+        const latest = activity.latestAttempt;
+        const confirmedFinish = payload.isFinished && payload.attemptId
+            && latest?.finishedAt && latest.attemptId === payload.attemptId;
+        if (confirmedFinish) {
+            const activeAttempt = this.activities.session?.activityAttempt;
+            if (activeAttempt?.attemptId === payload.attemptId) activeAttempt.confirmedFinished = true;
+            const checkpoint = unit.states?.[activityType];
+            if (!options.preserveLocalState && checkpoint?._attemptId === payload.attemptId
+                && areActivityStatesEquivalent(checkpoint, payload.stateSnapshot)) {
+                delete unit.states[activityType];
+                if (activeAttempt?.attemptId === payload.attemptId && activityType !== 'speed-match') {
+                    this.activities.progressPersistence?.stateStore?.clearDeviceActivityState(
+                        activityType, this.activities.session.activityInstance);
+                }
+            }
+        }
+        if (!confirmedFinish && !payload.progressSave && !unit._draftSync && !options.preserveLocalState
+            && bestAttempt?.state !== undefined && bestAttempt.state !== null) {
             unit.states ||= {};
             unit.states[activityType] = bestAttempt.state;
         }

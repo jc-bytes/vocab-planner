@@ -68,10 +68,7 @@ class StudentActivityMenu {
             reportScoreData,
             {
                 trimester: unitProgress?.trimester || '',
-                state: bestAttempt?.state
-                    || report.states?.[activityType]
-                    || unitProgress?.states?.[activityType]
-                    || null
+                state: bestAttempt ? bestAttempt.state ?? null : report.practiceState ?? null
             }
         );
     }

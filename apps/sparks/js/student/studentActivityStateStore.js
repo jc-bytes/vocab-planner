@@ -12,13 +12,14 @@ export class StudentActivityStateStore {
         this.sm = activities.sm;
     }
 
-    resetActivityState(activityType) {
+    clearDeviceActivityState(activityType, instance) {
         if (!this.sm.currentVocab) return;
 
         const vocabName = this.activities.getUnitProgressKey(this.sm.currentVocab);
         const vocabID = this.sm.currentVocab.id || vocabName;
-        const wordCount = this.sm.currentVocab.words.length;
-        const firstWord = this.sm.currentVocab.words[0]?.word || 'empty';
+        const words = instance?.words || this.sm.currentVocab.words;
+        const wordCount = words.length;
+        const firstWord = words[0]?.word || 'empty';
         const stateKeysByActivity = {
             flashcards: [`flashcards_state_${firstWord}_${wordCount}`, `flashcards_state_${wordCount}`],
             hangman: [`hangman_state_${wordCount}`],
@@ -33,12 +34,22 @@ export class StudentActivityStateStore {
             'speed-match': [`speedmatch_highscore_${wordCount}`]
         };
 
-        for (const key of stateKeysByActivity[activityType] || []) {
+        const keys = stateKeysByActivity[activityType] || [];
+        const exactKey = instance?.getStorageKey?.();
+        if (exactKey) keys.push(exactKey);
+        for (const key of keys) {
             const normalizedKey = key.trim();
             removeStudentActivityValue(key);
             removeStudentActivityValue(normalizedKey);
             removeStudentActivityValue(`${normalizedKey} `);
         }
+    }
+
+    resetActivityState(activityType) {
+        if (!this.sm.currentVocab) return;
+        this.clearDeviceActivityState(activityType);
+        const vocabName = this.activities.getUnitProgressKey(this.sm.currentVocab);
+        const wordCount = this.sm.currentVocab.words.length;
 
         let changed = Object.hasOwn(this.sm.unitStates || {}, activityType);
         if (changed) {
@@ -75,7 +86,13 @@ export class StudentActivityStateStore {
 
     handleStateSave(stateData) {
         if (!this.sm.currentVocab || !this.sm.currentActivityType) return;
-        const sanitizedState = this.sanitizeActivityState(stateData);
+        const attempt = this.activities.session?.activityAttempt;
+        if (attempt?.confirmedFinished) return;
+        const taggedState = attempt?.progressProtocol === 1 && attempt.attemptId
+            && stateData && typeof stateData === 'object' && !Array.isArray(stateData)
+            ? { ...stateData, _attemptId: attempt.attemptId }
+            : stateData;
+        const sanitizedState = this.sanitizeActivityState(taggedState);
         if (sanitizedState === undefined) return;
 
         const unitProgress = this.activities.getCurrentUnitProgress();

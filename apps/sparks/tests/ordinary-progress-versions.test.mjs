@@ -194,4 +194,42 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
        from private.student_activity_attempts a where id=$1`,[id]);
     assert.equal(sizes.digestBytes,32);
     assert.equal(sizes.storedHeadCount,1);
+
+    const retry = await deviceA.open(unit,vocab,'flashcards');
+    assert.notEqual(retry.attemptId,id);
+    const cardEvidence = { attemptsByCard:{0:2}, firstAttemptCorrectCards:[] };
+    const board = { ...cardEvidence, _attemptId:retry.attemptId, masteryVersion:3, currentIndex:0,
+        answeredCards:[0], questionReadyCards:[], savedAt:100, score:100 };
+    const saveBoard = (revision, draft) => native('save_student_unit_draft_owned_v1',{
+        p_expected_user_id:owner,p_unit_key:unit,p_expected_revision:revision,p_edit_id:crypto.randomUUID(),
+        p_work:{states:{flashcards:draft}}
+    });
+    const savedBoard = await saveBoard((await position()).revision,board);
+    assert.deepEqual(savedBoard.work.states.flashcards,board);
+    assert.equal(await value("select checkpoint_parts is distinct from null from private.student_activity_state where user_id=$1 and unit_key=$2 and activity_type='flashcards'",[owner,unit]),true);
+    await db.query("update private.student_activity_attempts set started_at=now()-interval '2 minutes' where id=$1",[retry.attemptId]);
+    const finishPayload = deviceA.make(retry.attemptId,retry.progressRevision,{...makeFinal(retry.attemptId),stateSnapshot:board});
+    const finishReply = await deviceA.send(finishPayload);
+    assert.deepEqual(finishReply.progress.activity.latestAttempt.state,cardEvidence);
+    const cleared = await position();
+    assert.equal(cleared.work.states.flashcards,undefined);
+    assert.equal(cleared.revision,savedBoard.revision+1);
+    const delayed = await saveBoard(cleared.revision,board);
+    assert.equal(delayed.work.states.flashcards,undefined);
+    assert.equal((await deviceA.send(finishPayload)).status,'duplicate');
+    const following = await deviceB.open(unit,vocab,'flashcards');
+    assert.notEqual(following.attemptId,retry.attemptId);
+    const followingBoard = {...board,_attemptId:following.attemptId,score:25};
+    assert.deepEqual((await saveBoard(delayed.revision,followingBoard)).work.states.flashcards,followingBoard);
+    const beforeReplay = await counts();
+    assert.equal((await deviceA.send(finishPayload)).status,'duplicate');
+    assert.deepEqual((await position()).work.states.flashcards,followingBoard);
+    assert.deepEqual(await counts(),beforeReplay);
+    await db.query("update private.student_activity_attempts set started_at=now()-interval '2 minutes' where id=$1",[following.attemptId]);
+    const alternateFinish=deviceB.make(following.attemptId,following.progressRevision,{
+        ...makeFinal(following.attemptId),stateSnapshot:{ ...followingBoard,score:100 }
+    });
+    assert.equal((await deviceB.send(alternateFinish)).status,'retained');
+    assert.deepEqual((await position()).work.states.flashcards,followingBoard,
+        'a different checkpoint from the same attempt remains available');
 });

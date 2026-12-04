@@ -156,7 +156,8 @@ export class StudentActivityMenu {
         const scoreData = this.sm.unitScores?.[type];
         if (!scoreData || (!scoreData.isComplete && Number(scoreData.score) < 100)) throw new Error('Complete this activity before exporting its PDF.');
         const lease = this.capture();
-        const report = captureStudentReport(this.sm, { scoreData, unitProgress: this.activities.getCurrentUnitProgress(), states: this.sm.unitStates });
+        const report = captureStudentReport(this.sm, { scoreData, unitProgress: this.activities.getCurrentUnitProgress(),
+            practiceState: this.sm.authDisabled ? this.sm.unitStates?.[type] : null });
         const controller = new AbortController(), cancel = () => controller.abort();
         const signals = [...new Set([lease.lifecycle, lease.navigation].filter(Boolean))];
         signals.forEach(signal => { if (signal.aborted) cancel(); else signal.addEventListener('abort', cancel, { once: true }); });

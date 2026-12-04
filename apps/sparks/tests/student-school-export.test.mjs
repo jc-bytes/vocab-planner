@@ -19,12 +19,14 @@ function fixture() {
 
 test('activity PDF keeps a deep snapshot while its renderer loads', async () => {
     const { sm, activities } = fixture(), load = deferred(), calls = [];
+    sm.unitScores.quiz.bestAttempt = { state: { answer: 'cell' } };
     const menu = new StudentActivityMenu(activities, { loadReportGenerator: () => load.promise });
     const pending = menu.downloadCompletedActivityReport('quiz');
     sm.unitScores.quiz.evidence.correct = 99;
     sm.currentVocab.words[0].word = 'mutated';
     sm.studentProfile.grade = '9';
     sm.unitStates.quiz.answer = 'changed';
+    sm.unitScores.quiz.bestAttempt.state.answer = 'also changed';
     load.resolve({ ReportGenerator: { generateActivityReport(...args) { calls.push(args); } } });
     await pending;
     assert.equal(calls.length, 1);
@@ -32,6 +34,17 @@ test('activity PDF keeps a deep snapshot while its renderer loads', async () => 
     assert.equal(calls[0][1].words[0].word, 'cell');
     assert.equal(calls[0][3].evidence.correct, 5);
     assert.equal(calls[0][4].state.answer, 'cell');
+});
+
+test('a verified PDF never uses the board from a newer unfinished attempt', async () => {
+    const { sm, activities } = fixture();
+    sm.unitScores.quiz.bestAttempt = { state: null };
+    const calls = [];
+    const menu = new StudentActivityMenu(activities, { loadReportGenerator: async () => ({
+        ReportGenerator: { generateActivityReport(...args) { calls.push(args); } }
+    }) });
+    await menu.downloadCompletedActivityReport('quiz');
+    assert.equal(calls[0][4].state, null);
 });
 
 test('activity PDF deadline settles an ignored workspace import without late factory or output', async () => {

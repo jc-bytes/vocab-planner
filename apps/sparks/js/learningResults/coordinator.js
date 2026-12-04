@@ -95,8 +95,14 @@ export class LearningCoordinator {
             if(event.type==='reading-submission'){for(const opportunity of schedule){const outcome=deriveOutcome(input.task,opportunity,event.responses[opportunity.id],false);state.originals[opportunity.id]={...outcome,credit:{n:String(outcome.credit.n),d:String(outcome.credit.d)}};}}
             if(event.type==='correction'){const opportunity=schedule.find(o=>o.id===event.opportunityId);if(!validateCorrection(input.task,opportunity,event.answer))fail('INVALID_RECOVERY');state.corrections[event.opportunityId]=event.answer;}
         }
-        // Compact state is authoritative only when it hashes to the accepted head.
-        if(head.sequence && await sha256(bytes(remote.state))!==head.stateHash)fail('INVALID_RECOVERY');
+        // A finished attempt can discard the editable draft. The authenticated
+        // event stream can still reconstruct it to verify the original digest.
+        const finished=Boolean(remote.result?.full_task_finished_at && remote.result.validation_status==='validated');
+        if(head.sequence && await sha256(bytes(remote.state))!==head.stateHash) {
+            const priorDraft=events.findLast(event=>event.type==='draft')?.draft || {};
+            if(!finished || canonical(remote.state?.draft ?? null)!=='{}'
+                || await sha256(bytes({...remote.state,draft:priorDraft}))!==head.stateHash)fail('INVALID_RECOVERY');
+        }
         const attempt={id:attemptId,attemptId,ownerUserId:owner,task:input.task,preparationId:input.preparationId,passingTarget:input.passingTarget,kind:input.kind,seed:input.seed,
             readingDraftProtocol:input.readingDraftProtocol || null,variantId:input.variantId,startContext:input.startContext,predecessorAttemptId:input.predecessorAttemptId,writingSnapshot:input.writing,schedule,localRevision:0,events,eventHashes:hashes,evidenceBytes,prefixHash:hash,serverHead:head,
             state:{...state,...(remote.state || {})},status:remote.confirmedResult?'submitted':'pending',confirmed:!!remote.confirmedResult,...(remote.confirmedResult?{result:remote.confirmedResult}:{})};
