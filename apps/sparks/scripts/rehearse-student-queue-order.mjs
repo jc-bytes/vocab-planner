@@ -111,65 +111,91 @@ try {
     assert.deepEqual(dispatchOrder,['C','B']);
     assert.equal((await imageDB.getPendingSyncActions({ownerUserId:studentA})).length,0);
     assert.ok(responseC.activity?.bestAttempt?.state,'real server completion returns bestAttempt state');
-    assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
-    const serverIndex=()=>Number(sql(`select state_data->>'currentIndex' from public.student_activity_state where user_id='${studentA}' and unit_key='${unitKey}' and activity_type='flashcards'`));
-    assert.equal(serverIndex(),0,'immediate server state remains the newer review position');
-    const d={eventId:randomUUID(),unitKey,snapshotOrder:3,workPatch:{states:sm.progressData.units[unitKey].states}};
-    await service.syncStudentUnitWork(d,{ownerUserId:studentA});
-    assert.equal(serverIndex(),0,'normal next save preserves the newer review position');
-    // Fresh startup can hydrate older server state while a newer durable B is
-    // still pending. A one-start cycle exposes the boundary without extra data.
-    sm.currentVocab={id:vocabularyId,name:'Fixture vocabulary'};
-    sm.coinData={balance:7};sm.mergeStudentProfile=(_,profile)=>profile;sm.updateCoinDisplay=()=>{};
-    sm.progress.migrateCoinData=data=>({coinData:data.coinData,coinHistory:data.coinHistory || []});
-    cloud.syncQueue=queue;cloud.restoreImagesFromProgress=async()=>{};
-    await service.syncStudentUnitWork({eventId:randomUUID(),unitKey,workPatch:{states:{flashcards:finishState}}},{ownerUserId:studentA});
-    await imageDB.enqueueSyncAction('student-activity-progress',activityC,{ownerUserId:studentA});
-    await queue.enqueueProgressSync({payload:unitB,ownerUserId:studentA,generation:1});
-    queue.resetUnitSnapshots();
-    supabaseService.ensureOwnStudentProgress=async()=>{
-        const {data,error}=await normalClient.rpc('get_student_progress_v3',{p_user_id:studentA});
-        if(error)throw error;
-        assert.equal(data.units[unitKey].states.flashcards.currentIndex,1);
-        return data;
-    };
-    await cloud.loadCloudProgress({ownerUserId:studentA,generation:1});
-    assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
-    queue.maxDrainAttempts=1;
-    await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
-    assert.equal((await imageDB.getPendingSyncActions({ownerUserId:studentA})).length,1);
-    const afterReload=queue.buildUnitWorkSyncPayload();
-    assert.equal(afterReload.workPatch.states.flashcards.currentIndex,0);
-    await queue.enqueueProgressSync({payload:afterReload,ownerUserId:studentA,generation:1});
-    await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
-    assert.equal(serverIndex(),0,'reload plus bounded cycle plus normal autosave preserves durable B');
-    queue.maxDrainAttempts=4;
-    // A later unpersisted RAM draft must survive an older receipt too.
-    sm.currentVocab={id:vocabularyId,name:'Fixture vocabulary'};
-    await imageDB.enqueueSyncAction('student-activity-progress',activityC,{ownerUserId:studentA});
-    const newerDraft=queue.buildUnitWorkSyncPayload();
-    const originalWrite=supabaseService.syncStudentUnitWork,originalEnqueue=imageDB.enqueueSyncAction;
-    supabaseService.syncStudentUnitWork=async()=>{throw new Error('Network unavailable');};
-    await assert.rejects(queue.executeUnitWork(newerDraft,{ownerUserId:studentA,generation:1}),/Network unavailable/);
-    imageDB.enqueueSyncAction=async()=>{throw new Error('Quota exceeded');};
-    await assert.rejects(queue.enqueueProgressSync({payload:newerDraft,ownerUserId:studentA,generation:1}),/Quota exceeded/);
-    imageDB.enqueueSyncAction=originalEnqueue;supabaseService.syncStudentUnitWork=originalWrite;
-    await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
-    assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
-    assert.equal((await imageDB.getPendingSyncActions({ownerUserId:studentA})).length,0,'C acknowledged normally');
-    assert.equal(sm.progressData.units[unitKey].scores.flashcards.bestAttempt.state.currentIndex,1);
-    await service.syncStudentUnitWork(queue.buildUnitWorkSyncPayload(),{ownerUserId:studentA});
-    assert.equal(serverIndex(),0,'normal save after old C preserves the unsaved newer draft');
-    // Counterfactual confirms why the order matters: the older completion
-    // response carries best-attempt state and can rewind the local draft.
-    cloud.applyUnitProgressResult(structuredClone(responseB),unitB);
-    processor.applyActivityProgressResult(structuredClone(responseC),activityC);
-    assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,1);
-    console.log('Actual durable compaction replays C then B; local and next-save server state retain later review position. Reversed acknowledgement control rewinds it.');
+    if (sql("select to_regprocedure('public.read_student_unit_draft_owned_v1(uuid,text)') is not null") === 't') {
+        // An offline record from the previous client has no observed revision.
+        // Keep it as a recoverable alternative instead of overwriting server work.
+        assert.equal(responseB.draftRecovery?.status, 'conflict');
+        const draftArgs = { p_expected_user_id: studentA, p_unit_key: unitKey };
+        const { data: saved, error: readError } = await normalClient.rpc('read_student_unit_draft_owned_v1', draftArgs);
+        assert.ifError(readError);
+        assert.equal(saved.conflicts.length, 1);
+        assert.equal(saved.conflicts[0].editId, responseB.draftRecovery.editId);
+        assert.deepEqual(saved.conflicts[0].work.states.flashcards, laterState);
+        const { data: resolved, error: resolveError } = await normalClient.rpc('resolve_student_unit_draft_owned_v1', {
+            ...draftArgs,
+            p_edit_id: saved.conflicts[0].editId,
+            p_expected_revision: saved.revision,
+            p_choice: 'mine'
+        });
+        assert.ifError(resolveError);
+        assert.equal(resolved.status, 'resolved');
+        assert.deepEqual(resolved.work.states.flashcards, laterState);
+        assert.deepEqual(resolved.conflicts, []);
+        const { data: recovered, error: reloadError } = await normalClient.rpc('read_student_unit_draft_owned_v1', draftArgs);
+        assert.ifError(reloadError);
+        assert.deepEqual(recovered.work.states.flashcards, laterState);
+        assert.deepEqual(sm.progressData.units[unitKey].scores.flashcards.bestAttempt.state, finishState);
+        console.log('Actual durable compaction replays C then B; B remains recoverable and C retains its graded evidence.');
+    } else {
+        assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
+        const serverIndex=()=>Number(sql(`select state_data->>'currentIndex' from public.student_activity_state where user_id='${studentA}' and unit_key='${unitKey}' and activity_type='flashcards'`));
+        assert.equal(serverIndex(),0,'immediate server state remains the newer review position');
+        const d={eventId:randomUUID(),unitKey,snapshotOrder:3,workPatch:{states:sm.progressData.units[unitKey].states}};
+        await service.syncStudentUnitWork(d,{ownerUserId:studentA});
+        assert.equal(serverIndex(),0,'normal next save preserves the newer review position');
+        // Fresh startup can hydrate older server state while a newer durable B is
+        // still pending. A one-start cycle exposes the boundary without extra data.
+        sm.currentVocab={id:vocabularyId,name:'Fixture vocabulary'};
+        sm.coinData={balance:7};sm.mergeStudentProfile=(_,profile)=>profile;sm.updateCoinDisplay=()=>{};
+        sm.progress.migrateCoinData=data=>({coinData:data.coinData,coinHistory:data.coinHistory || []});
+        cloud.syncQueue=queue;cloud.restoreImagesFromProgress=async()=>{};
+        await service.syncStudentUnitWork({eventId:randomUUID(),unitKey,workPatch:{states:{flashcards:finishState}}},{ownerUserId:studentA});
+        await imageDB.enqueueSyncAction('student-activity-progress',activityC,{ownerUserId:studentA});
+        await queue.enqueueProgressSync({payload:unitB,ownerUserId:studentA,generation:1});
+        queue.resetUnitSnapshots();
+        supabaseService.ensureOwnStudentProgress=async()=>{
+            const {data,error}=await normalClient.rpc('get_student_progress_v3',{p_user_id:studentA});
+            if(error)throw error;
+            assert.equal(data.units[unitKey].states.flashcards.currentIndex,1);
+            return data;
+        };
+        await cloud.loadCloudProgress({ownerUserId:studentA,generation:1});
+        assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
+        queue.maxDrainAttempts=1;
+        await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
+        assert.equal((await imageDB.getPendingSyncActions({ownerUserId:studentA})).length,1);
+        const afterReload=queue.buildUnitWorkSyncPayload();
+        assert.equal(afterReload.workPatch.states.flashcards.currentIndex,0);
+        await queue.enqueueProgressSync({payload:afterReload,ownerUserId:studentA,generation:1});
+        await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
+        assert.equal(serverIndex(),0,'reload plus bounded cycle plus normal autosave preserves durable B');
+        queue.maxDrainAttempts=4;
+        // A later unpersisted RAM draft must survive an older receipt too.
+        sm.currentVocab={id:vocabularyId,name:'Fixture vocabulary'};
+        await imageDB.enqueueSyncAction('student-activity-progress',activityC,{ownerUserId:studentA});
+        const newerDraft=queue.buildUnitWorkSyncPayload();
+        const originalWrite=supabaseService.syncStudentUnitWork,originalEnqueue=imageDB.enqueueSyncAction;
+        supabaseService.syncStudentUnitWork=async()=>{throw new Error('Network unavailable');};
+        await assert.rejects(queue.executeUnitWork(newerDraft,{ownerUserId:studentA,generation:1}),/Network unavailable/);
+        imageDB.enqueueSyncAction=async()=>{throw new Error('Quota exceeded');};
+        await assert.rejects(queue.enqueueProgressSync({payload:newerDraft,ownerUserId:studentA,generation:1}),/Quota exceeded/);
+        imageDB.enqueueSyncAction=originalEnqueue;supabaseService.syncStudentUnitWork=originalWrite;
+        await queue.flushLocalSyncQueue({ownerUserId:studentA,generation:1,silent:true});
+        assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);
+        assert.equal((await imageDB.getPendingSyncActions({ownerUserId:studentA})).length,0,'C acknowledged normally');
+        assert.equal(sm.progressData.units[unitKey].scores.flashcards.bestAttempt.state.currentIndex,1);
+        await service.syncStudentUnitWork(queue.buildUnitWorkSyncPayload(),{ownerUserId:studentA});
+        assert.equal(serverIndex(),0,'normal save after old C preserves the unsaved newer draft');
+        cloud.applyUnitProgressResult(structuredClone(responseB),unitB);
+        processor.applyActivityProgressResult(structuredClone(responseC),activityC);
+        assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0,
+            'a confirmed finish cannot replace the newer review position');
+        console.log('Actual durable compaction replays C then B and preserves the newer review position.');
+    }
     await imageDB.close();
 
 } catch (error) {
-    console.error(error.message);
+    console.error(error.stack || error.message);
     if (error.stderr) console.error(String(error.stderr).slice(-2000));
     process.exitCode = 1;
 } finally {
