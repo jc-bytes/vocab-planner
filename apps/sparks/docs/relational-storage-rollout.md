@@ -20,7 +20,28 @@ After every integrated change, run the same 235-student term, compare submitted 
 
 Use one write path for completed attempts. Support for old clients and duplicate compatibility writes is outside the scope of this follow-up. Preserve retained submissions and grades when moving their readers to the supported path. Permanent submitted answers and results should have their own records so that retry receipts can expire independently.
 
-For Matching and Hangman, keep the full resume state while the student can still continue the attempt. Use the state needed to verify the score during submission. Once the server durably confirms a finished attempt, keep the result for that attempt and remove its resume state. Matching needs the completion status, score, correct and attempted counts, accuracy, and any round or timing summary used by reports. Hangman currently scores words completed out of total words. Preserve that meaning and the timing used by the app. Keep attempt identity, submission time and any fields used for grades, reports or rewards. Shuffled positions, guessed letters and intermediate board state can be discarded once the supported readers and scoring checks pass with the smaller result.
+Keep resume state until the server durably confirms the finished attempt, including any required corrections. A score can be available before that point. Then retain the smallest approved result and review record for the activity. Keep attempt identity, submission time, the assigned material version where applicable, and the final metrics used by grades, reports, rewards or leaderboards. For timed Learning Results, keep submitted evidence through server scoring and required review. Confirm which evidence is needed to reopen a finished result or verify an issued score before removing any stored events.
+
+### Activity retention targets
+
+These are proposed retention targets. They cover the [student activity registry](../js/student/studentActivityRegistry.js), [Learning Results activities](../js/learningResults/contract.js) and regular classroom Spark responses. The existing [PDF appendices](../js/reports/activityReportRenderer.js) and [teacher attempt view](../js/teacherStudentInsightView.js) currently read saved state. Move their needed fields into the finished record before clearing the resume state. Finished downloads should always use the submitted attempt's evidence. Today the [student PDF](../js/student/studentUnitWorkspace.js) can fall back to the current resume state if the attempt lacks its own state.
+
+| Activity | Keep after confirmed completion | Clear from the finished attempt |
+| --- | --- | --- |
+| Matching | Score, completion, selection accuracy and counts, plus the per-round timing and accuracy shown in the PDF. | Shuffled card positions, current selection and intermediate board state. |
+| Hangman | Words completed out of total words and any timing used. Keep the metric labelled as word completion. | Guessed letters and the partially revealed board. |
+| Word Scramble | Completed and correct word counts, accuracy, best streak and any additional score fields used by the selected mode. | Shuffled letters and in-progress input. |
+| Vocabulary Wordle | Solved and attempted word counts as applicable, final score and any published timing or streak metrics. | Guess grid and keyboard state once scoring and required review are complete. |
+| Speed Match | Score, target, completion, timing and any counts used in results or rankings. | Prompt queue, active timer state and the response sequence after scoring and required review depend only on the retained result. |
+| Fill in Blank | Word completion in basic practice. Keep compact per-question outcomes for scored modes when review or grade verification needs them. | Shuffled choices, active question and unfinished input. |
+| Flashcards | Mastery and first-attempt accuracy. Keep compact card IDs, check counts and first-attempt outcomes for teacher review. | Deck order, active card and interface state. |
+| Quiz | Score and per-question selections and outcomes, linked to the assigned questions for answer review. | Interface state and copies of the question text or options that the frozen assignment already owns. |
+| Synonym & Antonym | Score and per-question selections and outcomes for the PDF answer review. | Interface state and question text or options already available from the frozen assignment. |
+| Word Search | Found-word counts and a compact puzzle record sufficient to recreate the exact completed grid and highlighted words in the PDF. | Active selection and intermediate pointer movements. |
+| Crossword | Score, submitted outcomes needed for review and a compact puzzle record sufficient to recreate the completed grid and clues in the PDF. | Focused cell, typing state and intermediate edits. |
+| Word Hunt | Submitted definitions, examples, images or stable file references, and review decisions. | Superseded working copies after submission and file confirmation. |
+| Reading check | Submitted choices and written answers, scoring, teacher feedback and the version used to grade. | Draft edits superseded by the confirmed submission. |
+| Regular Spark responses | Submitted responses and any evaluation or teacher feedback attached to that revision. | Draft device state superseded by the confirmed submission. |
 
 Keep submitted answers, files or per-question evidence for activities whose grading, review or feedback uses them. When clearing a finished game's resume state, target the submitted attempt and revision so a retry cannot clear a newer attempt or a competing draft. Verify that an offline submit recovers, an exact retry records one result and one reward, a later attempt can resume, and student and teacher results and exports still agree. Compare database and index size on the same term workload before adopting the change for each activity.
 
