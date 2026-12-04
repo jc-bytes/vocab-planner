@@ -46,7 +46,19 @@ from public.student_activity_progress p join public.student_unit_progress u usin
 update public.student_activity_progress p set best_attempt_id=a.id,latest_attempt_id=a.id,best_accuracy=80,lifetime_correct=4,lifetime_attempted=5 from private.student_activity_attempts a where a.user_id=p.user_id and a.unit_key=p.unit_key and a.activity_type=p.activity_type;
 insert into public.student_coin_ledger(user_id,event_key,event_type,amount,balance_after,source,description,metadata,created_at)
 select md5('student'||s)::uuid,'snapshot-fixture:'||n,'earn',1,n,'fixture','Synthetic reward excluded from school records',jsonb_build_object('round',n),'2026-01-01'::timestamptz+n*interval '1 minute' from generate_series(1,30)s cross join generate_series(1,125)n;
-update public.student_progress_summary set coins=125,coin_data='{"balance":125,"totalEarned":125}',total_xp=1000,version=9 where user_id=any(array(select md5('student'||n)::uuid from generate_series(1,30)n));
+do $$
+begin
+    update public.student_progress_summary set coins=125,total_xp=1000,version=9
+    where user_id in (select md5('student'||n)::uuid from generate_series(1,30)n);
+    if exists (select from pg_attribute where attrelid='public.student_progress_summary'::regclass
+        and attname='gift_coins' and not attisdropped) then
+        update public.student_progress_summary set total_coins_earned=125
+        where user_id in (select md5('student'||n)::uuid from generate_series(1,30)n);
+    else
+        update public.student_progress_summary set coin_data='{"balance":125,"totalEarned":125}'
+        where user_id in (select md5('student'||n)::uuid from generate_series(1,30)n);
+    end if;
+end $$;
 delete from public.student_activity_state where user_id=md5('student3')::uuid;
 delete from public.student_progress_summary where user_id=md5('student60')::uuid;
 update public.student_unit_progress set work_data=work_data||'{"nested":{"nullable":null,"ordered":[3,1,2]},"teacherNote":null}' where user_id=md5('student1')::uuid;

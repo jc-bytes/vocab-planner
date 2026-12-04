@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
+import { hasTypedWalletCounters } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const suffix = randomBytes(8).toString('hex'), database = `progress_lint_${suffix}`, gateway = `progress-lint-${suffix}`, gatewayRole = `progress_lint_${suffix}`;
@@ -44,10 +45,13 @@ function canonical(value, clocks) {
     return value;
 }
 function resetData() {
+    const typed = hasTypedWalletCounters(sql);
+    const walletColumn = typed ? 'total_coins_earned' : 'coin_data';
+    const walletValue = typed ? '7' : q('{"balance":7,"giftCoins":0,"totalEarned":7,"totalSpent":0,"totalGifted":0}');
     sql(`delete from private.student_progress_event_receipts; delete from public.student_xp_events; delete from public.student_coin_ledger;
      delete from public.student_activity_state; delete from public.student_activity_progress; delete from private.student_activity_attempts; delete from public.student_unit_progress; delete from public.student_progress_summary;
-     insert into public.student_progress_summary(user_id,coins,coin_data,version,created_at,updated_at)
-       values(${q(id('student3'))},7,'{"balance":7,"giftCoins":0,"totalEarned":7,"totalSpent":0,"totalGifted":0}',2,${q(timestamp)},${q(timestamp)});
+     insert into public.student_progress_summary(user_id,coins,${walletColumn},version,created_at,updated_at)
+       values(${q(id('student3'))},7,${walletValue},2,${q(timestamp)},${q(timestamp)});
      insert into public.student_unit_progress(user_id,unit_key,assignment_id,unit_id,unit_name,subject_slug,work_data,created_at,updated_at)
        values(${q(id('student3'))},${q(unitKey)},${q(id('lint-assignment'))},'lint-vocabulary','Lint vocabulary','technology','{"notes":"Keep my existing work"}',${q(timestamp)},${q(timestamp)});
      insert into public.student_activity_progress(user_id,unit_key,assignment_id,activity_type,score,details,created_at,updated_at)

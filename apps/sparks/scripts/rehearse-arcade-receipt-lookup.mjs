@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { installSupabaseStudentWriteMethods } from '../js/supabaseStudentWriteMethods.js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
+import { hasTypedWalletCounters, walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const database = `arcade_lookup_rehearsal_${randomBytes(8).toString('hex')}`;
@@ -24,10 +25,14 @@ try {
         'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h 127.0.0.1 -U supabase_admin --schema-only --schema=public --schema=private --schema=auth --schema=storage --schema=realtime --schema=extensions "$1"', 'rehearsal', source.database]);
     sql('drop schema public; create schema extensions; create extension citext schema extensions; create extension pgcrypto schema extensions;');
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
+    const typed = hasTypedWalletCounters(sql);
     const owner = sql("select pg_get_userbyid(proowner) from pg_proc where oid='private.start_student_arcade_minute_v1(text,text,text)'::regprocedure");
     assert.ok(['postgres', 'supabase_admin'].includes(owner));
     const oldACL = legacyACL(), definition = readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8');
-    sql(definition, database, owner); sql(definition, database, owner);
+    if (!typed) {
+        sql(definition, database, owner);
+        sql(definition, database, owner);
+    }
     assert.equal(legacyACL(), oldACL);
     const [student, other] = [randomUUID(), randomUUID()];
     for (const id of [student, other]) {
@@ -36,7 +41,7 @@ try {
             select private.ensure_student_progress_summary_v3('${id}'); select private.ensure_arcade_time_wallet_v1('${id}');`);
     }
     sql(`insert into public.app_settings(key,value) values('gamification','{"exchangeRate":10}') on conflict(key) do update set value=excluded.value;
-        update public.student_progress_summary set coins=30,coin_data='{"balance":30,"giftCoins":0,"totalEarned":30,"totalSpent":0,"totalGifted":0}';
+        update public.student_progress_summary set ${walletSummaryAssignments(30, { typed, reset: true })};
         update public.student_arcade_time set available_seconds=180;`);
     const as = (actor, query, readOnly = false) => sql(`begin; ${readOnly ? 'set transaction read only;' : ''} set local role authenticated; set local request.jwt.claim.sub='${actor}'; ${query}; commit;`);
     const snapshot = () => sql(`select jsonb_build_object(
@@ -56,7 +61,7 @@ try {
     const paid = JSON.parse(as(student, `select public.start_student_arcade_minute_owned_v1('${student}','${event}','snake','original-client')`));
     assert.equal(paid.coinCost, 10);
     sql(`update public.app_settings set value='{"exchangeRate":20}' where key='gamification';
-        update public.student_progress_summary set coins=7,coin_data=jsonb_set(coin_data,'{balance}','7'),version=version+1 where user_id='${student}';
+        update public.student_progress_summary set ${walletSummaryAssignments(7, { typed })},version=version+1 where user_id='${student}';
         update public.student_arcade_time set available_seconds=0 where user_id='${student}';`);
     const beforeRecover = snapshot();
     const recovered = JSON.parse(as(student, recoverSql(event), true));
@@ -130,7 +135,7 @@ try {
     // Hold the real original purchase transaction open after its receipt exists.
     // The lookup must wait on that SAME event lock, then see the committed receipt.
     sql(`update public.app_settings set value='{"exchangeRate":10}' where key='gamification';
-        update public.student_progress_summary set coins=30,coin_data=jsonb_set(coin_data,'{balance}','30') where user_id='${student}';
+        update public.student_progress_summary set ${walletSummaryAssignments(30, { typed })} where user_id='${student}';
         update public.student_arcade_time set available_seconds=120 where user_id='${student}';`);
     const concurrentEvent = `concurrent-lookup:${randomUUID()}`;
     original = spawn('docker', ['exec', '-i', source.container, 'psql', '-U', 'postgres', '-d', database, '-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], { stdio: ['pipe', 'pipe', 'pipe'] });

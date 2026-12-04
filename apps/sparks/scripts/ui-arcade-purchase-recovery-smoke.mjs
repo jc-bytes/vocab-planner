@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import { ensureViteServer } from './lib/local-vite-server.mjs';
 import { seedLocalAuditData, runLocalAuditSql, AUDIT_STUDENT_EMAIL, AUDIT_PASSWORD } from './lib/local-supabase-audit.mjs';
 import { prepareResponsiveArcadeFixture } from './lib/responsive-arcade-fixture.mjs';
+import { walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
 
 const port = Number(process.env.UI_ARCADE_PURCHASE_PORT || 8698);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -34,7 +35,7 @@ try {
     browser = await chromium.launch();
     for (const scenario of ['lost-response-reload', 'stop-concurrent', 'sign-out', 'quota']) {
         // Only disposable audit-user balances change; global pricing stays untouched.
-        runLocalAuditSql(`update public.student_progress_summary set coins=${coinCost},coin_data=jsonb_build_object('balance',${coinCost},'giftCoins',0,'totalEarned',${coinCost},'totalSpent',0,'totalGifted',0),version=version+1 where user_id='${ownerId}';
+        runLocalAuditSql(`update public.student_progress_summary set ${walletSummaryAssignments(coinCost, { typed: 'gift_coins' in summaryBefore, reset: true })},version=version+1 where user_id='${ownerId}';
             update public.student_arcade_time set available_seconds=60 where user_id='${ownerId}';`);
         const context = await browser.newContext({ serviceWorkers: 'block' });
         await context.grantPermissions(['local-network-access'], { origin: baseUrl });

@@ -11,6 +11,7 @@ import { subjectsRepository } from '../../js/services/subjectsRepository.js';
 import { teacherGroupRestrictionsRepository } from '../../js/services/teacherGroupRestrictionsRepository.js';
 import { teacherExportRepository } from '../../js/services/teacherExportRepository.js';
 import { OWNED_RPC_PROBES } from '../verify-owned-rpc-readiness.mjs';
+import { hasTypedWalletCounters, walletSummaryAssignments } from './wallet-summary-fixture.mjs';
 
 // Invoked only inside the existing disposable SQL/PostgREST rehearsal. All rows,
 // JWTs and the shared authorized actors belong to that schema-only clone.
@@ -112,7 +113,7 @@ export async function rehearsePinnedMutations({ sql, base, jwt, teacher, student
             assert.equal(sql(`select late_override_by from private.student_activity_attempts where id='${attemptId}'`), teacher);
         });
         sql(`select private.ensure_student_progress_summary_v3('${studentA}'); select private.ensure_student_progress_summary_v3('${studentB}');
-            update public.student_progress_summary set coins=100,coin_data='{"balance":100,"giftCoins":0,"totalEarned":100,"totalSpent":0,"totalGifted":0}' where user_id in ('${studentA}','${studentB}');`);
+            update public.student_progress_summary set ${walletSummaryAssignments(100, { typed: hasTypedWalletCounters(sql), reset: true })} where user_id in ('${studentA}','${studentB}');`);
         const receipt = `pinned-spend-${randomUUID()}`;
         await race('Student coin debit', () => supabaseService.spendStudentCoins({ eventId: receipt, amount: 7, clientId: 'pinned-fixture' }), () => {
             assert.equal(sql(`select coins from public.student_progress_summary where user_id='${studentA}'`), '93');
