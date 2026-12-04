@@ -51,6 +51,14 @@ Keep submitted answers, files or per-question evidence for activities whose grad
 
 After a timed writing submission, `private.submitted_timed_answers` owns the answer body. The immutable writing revision, any retained classroom or retake archive and the retry confirmation can refer to it for that student. Expiring a confirmation cannot remove work still used by a submission or retake. When the last reference goes away, the database can remove the body. The existing student and teacher interfaces still return the full answers. This change does not shorten the lifetime of any confirmation. A receipt that had an unusual reply layout retains any extra fields needed for an exact retry.
 
+## Timed activity receipts
+
+Preparation receipts pack the personal start and target settings. Attempt-start and checkpoint receipts store the accepted hashes in a shorter encoding and reuse the operation ID and accepted revision from the receipt row. Their retry reply describes the original save even if the attempt has advanced. Timed reading submission receipts reuse fields from the frozen result. If that result is removed, the receipt first recovers its original reply.
+
+The shared read functions rebuild the original reply. Each encoder compares the full PostgreSQL JSON encoding before keeping the smaller form, and leaves unusual replies inline. The progress receipt migration packs new writes. Its private backfill function can pack existing rows in a separately measured local run.
+
+The 90-day timed-reading rehearsal used 235 students, 2,820 finished readings and 14,196 receipts. On matched repacked PostgreSQL tables with indexes, the original receipt layout used 10,133,504 bytes. Compact submission receipts brought it to 9,322,496 bytes. Adding preparation, start and checkpoint compaction brought it to 7,954,432 bytes. Every receipt kept the same metadata and returned the same reply bytes.
+
 ## Flashcard progress
 
 Moving to another card, changing mastery or using a hint changes a student's work. Pressing Save again without a change should leave both the local ordering time and the cloud checkpoint alone. If a genuine local change still needs to be sent, it keeps the time when the student made that change. Other games keep their existing rules.

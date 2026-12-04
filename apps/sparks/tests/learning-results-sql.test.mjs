@@ -125,9 +125,11 @@ test('device session claims and appends evidence through the actual SQL function
  await db.query("insert into private.learning_result_preparations(id,user_id,task_id,context_key,unit_key,vocabulary_id,target,target_source,manifest_hash,start_context) values($1,$2,$3,'vocabulary:learning-vocabulary','vocabulary:learning-vocabulary','learning-vocabulary',80,'{}',$4,'{}')",[preparationId,user,task.id,await sha256(bytes(task))]);
  const database=new ImageDB();database.dbName=`sql-evidence-${crypto.randomUUID()}`;
  const store=new LearningStore({database,activeOwner:()=>user});let lose=true;
+ const accepted=new Map();
  const repository={async mutate(kind,args,owner){
   const name=kind==='claim'?'learning_claim_v1':kind==='submit'?'learning_submit_v1':'learning_checkpoint_v1';
   const {rows:[{result}]}=await db.query(`select private.${name}($1,$2,$3) result`,[owner,args.p_operation_id,args.p_payload]);
+  accepted.set(args.p_operation_id,{kind,args,result});
   if(kind==='checkpoint' && lose){lose=false;throw new Error('lost acknowledgement');}return result;
  }};
  try {
@@ -142,7 +144,18 @@ test('device session claims and appends evidence through the actual SQL function
   const compatibility=(await db.query('select finished_at,completed_at,mastered from private.student_activity_attempts where id=$1',[session.attempt.id])).rows[0];assert.ok(compatibility.finished_at);assert.ok(compatibility.completed_at);assert.equal(compatibility.mastered,true);
   const {rows:[{count}]}=await db.query('select count(*)::integer count from private.learning_result_evidence where attempt_id=$1',[session.attempt.id]);assert.equal(count,3);
   const {rows:[{count:receipts}]}=await db.query('select count(*)::integer count from private.learning_result_receipts where user_id=$1',[user]);assert.equal(receipts,4);
-  const terminal=(await store.list('learningOutbox',user)).find(op=>op.kind==='submit');
+ const outbox=await store.list('learningOutbox',user);
+ const terminal=outbox.find(op=>op.kind==='submit');
+ const progressReplies=[...accepted.values()].filter(op=>['claim','checkpoint'].includes(op.kind));
+ for (const operation of progressReplies) {
+  const {rows:[stored]}=await db.query('select response from private.learning_result_receipts where user_id=$1 and operation_id=$2',[user,operation.args.p_operation_id]);
+  assert.equal(stored.response[0],'sparks-head-v1');
+  assert.deepEqual(await repository.mutate(operation.kind,operation.args,user),operation.result);
+ }
+ const originalClaim=progressReplies.find(op=>op.kind==='claim');
+ await db.query('update private.learning_result_receipts set response=$2 where operation_id=$1',[originalClaim.args.p_operation_id,originalClaim.result]);
+ assert.equal(Number((await db.query('select private.backfill_learning_progress_receipts_v1() n')).rows[0].n),1);
+ assert.deepEqual(await repository.mutate(originalClaim.kind,originalClaim.args,user),originalClaim.result);
   const beforeReplay=(await db.query('select coins,total_xp from public.student_progress_summary where user_id=$1',[user])).rows[0];
   const counters=async()=>(await db.query('select finished_runs,mastered_runs,lifetime_correct,lifetime_attempted,latest_attempt_id,best_attempt_id from public.student_activity_progress where user_id=$1 and unit_key=$2 and activity_type=$3',[user,session.attempt.startContext?.contextKey || 'vocabulary:learning-vocabulary','quiz'])).rows[0];
   const beforeCounters=await counters();assert.equal(beforeCounters.finished_runs,1);assert.equal(beforeCounters.mastered_runs,1);assert.equal(beforeCounters.lifetime_correct,1);assert.equal(beforeCounters.lifetime_attempted,1);assert.equal(beforeCounters.latest_attempt_id,session.attempt.id);assert.equal(beforeCounters.best_attempt_id,session.attempt.id);
@@ -375,8 +388,10 @@ test('teacher publication binds current source, grade authority, revisions and c
  const stored=(await db.query('select response from private.learning_result_receipts where operation_id=$1',[prepareOperation])).rows[0].response;
  assert.deepEqual(Object.keys(stored).sort(),['_receiptFormat','content','manifestHash','ownerUserId','preparationId']);
  assert.equal(stored._receiptFormat,'prepare-shared-v1');
+ assert.equal(stored.content._contextVersion,1);
  const {task:sharedTask,source:sharedSource,...personalContent}=prepared.content;
- assert.deepEqual(stored.content,personalContent);
+ const decoded=(await db.query('select private.expand_learning_prepare_context_v1($1) response',[stored])).rows[0].response;
+ assert.deepEqual(decoded.content,personalContent);
  const shared=(await db.query('select s.content from private.learning_lesson_snapshots s join private.learning_result_receipts r on r.lesson_key=s.key where r.user_id=$1 and r.operation_id=$2',[user,prepareOperation])).rows[0].content;
  assert.deepEqual(shared,{task:sharedTask,source:sharedSource});
  (await import('../js/learningResults/task.js')).validateTask(prepared.task);
