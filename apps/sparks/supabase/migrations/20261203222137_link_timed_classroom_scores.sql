@@ -6,7 +6,7 @@ create index class_scored_attempt_link on private.class_response_records(scored_
 
 -- Only source facts recoverable from the frozen attempt, original choice event
 -- and scored numbers. The teacher's decision and completion-at-submit stay local.
-create function private.scored_reading_event_v1(value bytea) returns jsonb language plpgsql immutable strict set search_path='' as $event$
+create function private.scored_reading_event_v1(value bytea) returns jsonb language plpgsql stable strict set search_path='' as $event$
 begin return convert_from(value,'UTF8')::jsonb;
 exception when invalid_text_representation or character_not_in_repertoire or untranslatable_character then return null;
 end;

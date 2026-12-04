@@ -4,7 +4,7 @@ set local lock_timeout='3s';
 -- Closed format. The receipt row already has its operation ID and revision.
 -- The remaining head values are frozen here, independent of the live attempt.
 create function private.expand_learning_progress_receipt_v1(document jsonb, operation uuid, accepted bigint)
-returns jsonb language sql immutable set search_path='' as $$
+returns jsonb language sql stable set search_path='' as $$
     select case when jsonb_typeof(document)='array' and document->>0='sparks-head-v1'
         then (document->5)||jsonb_build_object(
             'status','accepted','receiptId',operation,'revision',accepted,
@@ -15,7 +15,7 @@ returns jsonb language sql immutable set search_path='' as $$
 $$;
 
 create function private.pack_learning_progress_receipt_v1(document jsonb, operation uuid, accepted bigint)
-returns jsonb language plpgsql immutable set search_path='' as $$
+returns jsonb language plpgsql stable set search_path='' as $$
 declare packed jsonb;
 begin
     if jsonb_typeof(document) is distinct from 'object'
