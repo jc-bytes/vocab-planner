@@ -24,7 +24,7 @@ test('daily cleanup jobs target existing student tables after all migrations', a
         }
         await db.exec(command);
     }
-    for (const name of ['private.student_progress_event_receipts', 'private.activity_confirmation_markers', 'private.learning_reading_conflicts', 'private.wallet_entries', 'private.wallet_devices', 'private.class_draft_question_answers', 'private.submitted_timed_answers', 'private.student_activity_state']) {
+    for (const name of ['private.student_progress_event_receipts', 'private.activity_confirmation_markers', 'private.learning_reading_conflicts', 'private.processed_coin_actions', 'private.coin_welcome_recipients', 'private.class_draft_question_answers', 'private.submitted_timed_answers', 'private.student_activity_state']) {
         assert.ok(targets.has(name));
     }
     assert.ok(!targets.has('public.student_activity_state'), 'The public checkpoint name is a compatibility view');

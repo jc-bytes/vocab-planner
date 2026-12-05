@@ -117,8 +117,8 @@ try {
     const baseline = hasTypedWalletCounters(sql)
         ? historicalBody.replace('summary.coin_data', 'private.student_wallet_coin_data_v1(summary)')
         : historicalBody;
-    sql(baseline, database, originalMetadata.owner);
     sql(readFileSync(new URL('./fixtures/school-progress-snapshot.sql', import.meta.url), 'utf8'));
+    sql(baseline, database, originalMetadata.owner);
     const baselineDefinition = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
     report.before = outcomes();
     assertSchoolShape(report.before.assigned_teacher.selected_class.data);

@@ -69,7 +69,7 @@ test('aged activity retries acknowledge current progress without rerunning an ol
         (select to_jsonb(p) from public.student_activity_progress p where user_id=$1 and unit_key=$2),
         (select jsonb_agg(to_jsonb(s) order by activity_type) from public.student_activity_state s where user_id=$1 and unit_key=$2),
         (select jsonb_agg(to_jsonb(a) order by id) from private.student_activity_attempts a where user_id=$1),
-        (select count(*) from public.student_xp_events where user_id=$1),(select count(*) from public.student_coin_ledger where user_id=$1))`,[owner,unit]);
+        (select count(*) from public.student_xp_events where user_id=$1),(select count(*) from private.processed_coin_actions where user_id=$1))`,[owner,unit]);
     let before = await durable();
     assert.equal((await save(old,20)).activity.score,65);
     await assert.rejects(save(old,21),/different request/);

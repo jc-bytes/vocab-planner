@@ -64,7 +64,7 @@ test('typed learning protocol and frozen attempt sources cannot be changed',asyn
 test('legacy mutation entry points reject learning attempts before touching rewards',async()=>{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
  const snapshot=async()=> (await db.query(`select (select count(*) from private.student_progress_event_receipts) receipts,
-    (select count(*) from public.student_xp_events) xp,(select count(*) from public.student_coin_ledger) coins,
+    (select count(*) from public.student_xp_events) xp,(select count(*) from private.processed_coin_actions) coins,
     (select count(*) from public.student_activity_progress) activities`)).rows[0];
  const before=await snapshot();
  for(const fn of ['submit_student_activity_progress_v2','submit_student_activity_progress_v3','submit_student_activity_progress_v3_strict_legacy']) {
@@ -186,7 +186,7 @@ test('reading replay scores locked choices in question order and excludes writin
 });
 test('calling every retained legacy leaf rejects learning writes and leaves wallet and XP unchanged',async()=>{
  const snapshot=async()=>(await db.query(`select (select coalesce(sum(coins),0)::integer from public.student_progress_summary where user_id=$1) coins,
-  (select count(*)::integer from public.student_coin_ledger where user_id=$1) ledger,(select count(*)::integer from public.student_xp_events where user_id=$1) xp`,[user])).rows[0];
+  (select count(*)::integer from private.processed_coin_actions where user_id=$1) ledger,(select count(*)::integer from public.student_xp_events where user_id=$1) xp`,[user])).rows[0];
  const before=await snapshot();
  for(const name of ['submit_student_activity_progress_v2','submit_student_activity_progress_v3','submit_student_activity_progress_v3_strict_legacy']) {
   await assert.rejects(db.query(`select private.${name}(p_event_id=>'forged-learning-write',p_unit_key=>'spark:learning-reading',p_unit_context=>'{}',p_activity_type=>'reading-check',p_score=>100,p_attempt_id=>$1)`,[attemptId]),/LEARNING_RESULT_WRITE_REQUIRED/);
@@ -277,7 +277,7 @@ test('failure after reward insertion rolls finalization back and the frozen requ
   assert.ok(validation.replayState);assert.equal(validation.evaluation.finished,true);
   assert.deepEqual((await db.query('select coins,total_xp from public.student_progress_summary where user_id=$1',[user])).rows[0],before);
   const {rows:[row]}=await db.query(`select a.completed_at,l.bridge_revision,l.completion_applied_at,(select count(*)::integer from private.learning_result_results where attempt_id=a.id and validation_status='validated') results,
-   (select count(*)::integer from public.student_coin_ledger where event_key like 'learning:'||a.id::text||':%') ledger,
+   (select count(*)::integer from private.processed_coin_actions where user_id=a.user_id and position(private.pack_coin_action_key_v1('learning:'||a.id::text||':') in action_key)=1) ledger,
    (select count(*)::integer from public.student_xp_events where attempt_id=a.id::text) xp from private.student_activity_attempts a join private.learning_result_attempts l on l.id=a.id where a.id=$1`,[session.attempt.id]);
   assert.equal(row.completed_at,null);assert.equal(row.completion_applied_at,null);assert.ok(row.bridge_revision>0);assert.equal(row.results,0);assert.equal(row.ledger,1);assert.equal(row.xp,0);
   await db.exec('drop trigger learning_test_fail_after_awards on public.student_progress_summary;drop function private.learning_test_fail_after_awards();');

@@ -65,7 +65,7 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
     const deviceA=versionedActivityWriter(request,owner),deviceB=versionedActivityWriter(request,owner);
     const native=(name,args)=>request(name,args);
     const counts=async()=>value(`select jsonb_build_object('receipts',(select count(*) from ${receipts}),
-       'markers',(select count(*) from ${markers}),'xp',(select count(*) from public.student_xp_events),'coins',(select count(*) from public.student_coin_ledger))`);
+       'markers',(select count(*) from ${markers}),'xp',(select count(*) from public.student_xp_events),'coins',(select count(*) from private.processed_coin_actions))`);
     const startLegacy=()=>auth(owner,()=>value("select public.start_student_activity_attempt($1,$2,'flashcards')",[unit,vocab]));
     const makePayload=(id,detail,score=20,accuracy=75)=>({attemptId:id,unitKey:unit,unitContext:{unitId:vocab},activityType:'flashcards',score,
        isComplete:false,isFinished:false,details:{summary:detail,evidence:{attemptedCount:4,firstAttemptCorrectCount:3},accuracy},
