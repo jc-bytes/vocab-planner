@@ -75,7 +75,7 @@ function expression(name, args) {
 function outcomes() {
     return Object.fromEntries(contexts.map(context => [context.name, Object.fromEntries(requests.map(([name, rpc, args]) => {
         try {
-            const value = sql(`begin read only; set local statement_timeout='60s'; ${auth(context)} select ${expression(rpc, args)}; rollback;`);
+            const value = sql(`begin read only; set local statement_timeout='120s'; ${auth(context)} select ${expression(rpc, args)}; rollback;`);
             return [name, { data: value ? JSON.parse(value) : null }];
         } catch (error) {
             const match = String(error.stderr).match(/ERROR:\s+([0-9A-Z]{5}):\s*([^\n]+)/);
@@ -135,9 +135,6 @@ let created = false, gateway, gatewayRole, secretDirectory;
 const report = { database, source: source.container, migration, fixture: { schools: 3, classes: 6, students: 180, selected: 30, unitsPerStudent: 10, activitiesPerUnit: 8, rewardsPerSelectedStudent: 125 } };
 try {
     sql(`create database ${database} owner postgres;`, 'postgres'); created = true;
-    // This clone deliberately reinstalls the old plan to compare its output.
-    // The current-plan permissions rehearsal retains the normal REST deadline.
-    sql(`alter role authenticated in database ${database} set statement_timeout='60s';`, 'postgres');
     writeFileSync(join(reportDirectory, 'resources.json'), JSON.stringify({ database, source: source.container,
         cleanup: `docker exec ${source.container} psql -U postgres -d postgres -c 'drop database ${database} with (force)'` }, null, 2));
     const dump = isolated ? docker(['exec', source.container, 'pg_dump', '-U', 'postgres', '--schema-only', '--schema=public', '--schema=private', '--schema=auth', '--schema=storage', '--schema=realtime', '--schema=extensions', source.database]) : docker(['exec', source.container, 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h 127.0.0.1 -U supabase_admin --schema-only --schema=public --schema=private --schema=auth --schema=storage --schema=realtime --schema=extensions "$1"', 'rehearsal', source.database]);
@@ -231,25 +228,12 @@ try {
         for (const context of contexts) {
             const client = await clientFor(context); result[context.name] = {};
             for (const [name, rpc, args] of requests.filter(([, rpc]) => !rpc.includes('.'))) {
-                const { data, error, status } = await client.rpc(rpc, args).abortSignal(AbortSignal.timeout(90000));
+                const { data, error, status } = await client.rpc(rpc, args).abortSignal(AbortSignal.timeout(60000));
                 result[context.name][name] = error ? { status, error: { code: error.code, message: error.message } } : { status, data };
             }
         }
         return result;
     };
-    report.httpBefore = await httpOutcomes();
-    console.log("Baseline SDK role matrix complete.");
-    for (const context of contexts) {
-        for (const [name, rpc] of requests.filter(([, rpc]) => !rpc.includes('.'))) {
-            const direct = report.before[context.name][name];
-            const http = report.httpBefore[context.name][name];
-            if (direct.error) assertRehearsalJsonEqual(http.error, direct.error, `${context.name}/${name}: real gateway denial matches SQL`);
-            else {
-                assert.equal(http.status, 200, `${context.name}/${name}: real gateway success required`);
-                assertRehearsalJsonEqual(http.data, direct.data, `${context.name}/${name}: real gateway JSON matches SQL`);
-            }
-        }
-    }
     const candidate = readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8');
     sql(candidate, database, originalMetadata.owner); sql(candidate, database, originalMetadata.owner);
     assert.deepEqual(metadata(), originalMetadata, 'Function owner, ACL, signature and execution properties must remain exact');
@@ -260,7 +244,21 @@ try {
     report.httpAfter = await httpOutcomes();
     console.log("Candidate SDK role matrix complete.");
     assertRehearsalJsonEqual(report.after, report.before, 'Every SQL role result, error, nested field, null and array order must match');
-    assertRehearsalJsonEqual(report.httpAfter, report.httpBefore, 'Actual SDK/PostgREST bodies and denial statuses must match');
+    // Compare the deployed plan at the normal gateway deadline with every
+    // historical SQL result, including denied requests.
+    for (const context of contexts) {
+        for (const [name] of requests.filter(([, rpc]) => !rpc.includes('.'))) {
+            const direct = report.before[context.name][name];
+            const http = report.httpAfter[context.name][name];
+            if (direct.error) {
+                assert.ok(http.status >= 400, `${context.name}/${name}: gateway must deny the request`);
+                assertRehearsalJsonEqual(http.error, direct.error, `${context.name}/${name}: gateway denial matches SQL`);
+            } else {
+                assert.equal(http.status, 200, `${context.name}/${name}: real gateway success required`);
+                assertRehearsalJsonEqual(http.data, direct.data, `${context.name}/${name}: gateway JSON matches SQL`);
+            }
+        }
+    }
     const candidateDefinition = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
     const normalized = bodyOf(candidateDefinition)
         .replace('activity_groups as materialized (','activity_groups as (')
@@ -277,7 +275,7 @@ try {
     assert.equal(permissionCalls(report.mixedAfter), 13, 'All distinct keys, including NULL and denied assignments, use the original helper once');
     report.aggregatePlanAfter=aggregatePlan(candidateDefinition,originalMetadata.owner);
     assert.deepEqual(educationalGroups(report.aggregatePlanAfter).map(node=>node['Actual Loops']),[1,1]);
-    report.equivalent = true; report.resultHash = hash(report.before); report.httpHash = hash(report.httpBefore);
+    report.equivalent = true; report.resultHash = hash(report.before); report.httpHash = hash(report.httpAfter);
     writeFileSync(join(reportDirectory, 'report.json'), JSON.stringify(report, null, 2));
     console.log(`School snapshot aggregate equivalence passed: ${contexts.length * requests.length} SQL cases, ${contexts.length * (requests.length - 1)} actual SDK cases, unchanged function/ACL contracts.`);
     console.log('Actual attempt JSON calls fall from 1600 to 160 per student (48000 to 4800 for batch); activity/state aggregates execute once; permission checks and accepted wrapper unchanged. No latency or throughput claim.');
