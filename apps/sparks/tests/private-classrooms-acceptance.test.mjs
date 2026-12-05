@@ -456,7 +456,7 @@ test('private classes enforce ownership and verified enrollment through real aut
                     && window.location.hash.startsWith('#/unit/assignment.')
                     && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false');
                 assert.match(studentPage.url(), /unit\/assignment\./);
-                const attemptResponse = studentPage.waitForResponse(r => r.url().includes('/rpc/start_student_activity_attempt'));
+                const attemptResponse = studentPage.waitForResponse(r => new URL(r.url()).pathname.endsWith('/rpc/start_versioned_activity_progress_owned_v1'));
                 await studentPage.locator('#activity-menu-view [data-activity="flashcards"]').click();
                 assert.equal((await attemptResponse).status(), 200);
                 await studentPage.locator('#activity-view').waitFor({ state: 'visible' });
