@@ -675,7 +675,7 @@ declare
     a private.student_activity_attempts; activity public.student_activity_progress; state jsonb; response jsonb; current_revision integer;
     id_text text:=p_payload->>'attemptId'; event text:=p_payload->>'eventId'; unit text:=p_payload->>'unitKey'; kind text:=p_payload->>'activityType';
     score numeric:=(p_payload->>'score')::numeric; finished boolean:=coalesce((p_payload->>'isFinished')::boolean,false);
-    complete boolean:=coalesce((p_payload->>'isComplete')::boolean,false); candidate boolean:=false; result_status text;
+    complete boolean:=coalesce((p_payload->>'isComplete')::boolean,false); candidate boolean:=false;
     digest bytea; historical boolean;
 begin
     if auth.uid() is null or auth.uid() is distinct from p_expected_user_id then raise exception 'OWNER_CHANGED' using errcode='42501';end if;

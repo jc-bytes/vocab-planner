@@ -273,7 +273,7 @@ begin
             profile.updated_at as profile_updated_at,
             summary.total_xp,
             summary.coins,
-            private.student_wallet_coin_data_v1(summary) as coin_data,
+            summary.coin_data,
             summary.version,
             summary.created_at as progress_created_at,
             summary.updated_at as progress_updated_at

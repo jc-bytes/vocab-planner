@@ -22,7 +22,7 @@ begin
  for w in select item from jsonb_array_elements(d->'shuffledWords') with ordinality x(item,n) order by n loop
     select case when count(*)=1 then (min(n)-1)::smallint end into slot from jsonb_array_elements(words) with ordinality x(item,n) where x.item::text=w.item::text;
     if slot is null then
-        misses:=misses+1;slot:=(-misses)::smallint;f.other_words:=f.other_words||jsonb_build_array(w.item);
+        misses:=misses+1;slot:=(-misses)::smallint;f.other_words:=jsonb_insert(f.other_words,array['-1'],w.item,true);
     else linked:=linked+1;end if;
     f.word_slots:=array_append(f.word_slots,slot);
  end loop;
