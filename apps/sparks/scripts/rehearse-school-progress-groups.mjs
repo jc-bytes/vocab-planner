@@ -141,13 +141,14 @@ try {
     sql('drop schema public; create schema extensions; create extension citext schema extensions; create extension pgcrypto schema extensions;');
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     sql(readFileSync(new URL('../supabase/migrations/20261025180705_materialize_school_progress_batch_once.sql', import.meta.url), 'utf8'), database, 'postgres');
-    const originalMetadata = metadata(), originalProtected = protectedDefinitions(), originalPolicies = policiesAndPrivileges();
+    const originalMetadata = metadata(), originalProtected = protectedDefinitions();
     assert.ok(['postgres', 'supabase_admin'].includes(originalMetadata.owner));
     // CI may already contain the candidate. Restore only the accepted preceding
     // snapshot body; keep the accepted once-per-student batch wrapper protected.
     sql(readFileSync(new URL('../supabase/migrations/20261025182252_deduplicate_school_snapshot_assignment_checks.sql', import.meta.url), 'utf8'), database, originalMetadata.owner);
     sql(readFileSync(new URL('./fixtures/school-progress-snapshot.sql', import.meta.url), 'utf8'));
     sql(readFileSync(new URL('./fixtures/school-progress-permissions.sql', import.meta.url), 'utf8'));
+    const originalPolicies = policiesAndPrivileges();
     const baselineDefinition = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
     report.before = outcomes();
     console.log("Baseline SQL role matrix complete.");
