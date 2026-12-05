@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
-import { hasTypedWalletCounters } from './lib/wallet-summary-fixture.mjs';
+import { coinActionFixture, hasTypedWalletCounters } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const suffix = randomBytes(8).toString('hex'), database = `progress_lint_${suffix}`, gateway = `progress-lint-${suffix}`, gatewayRole = `progress_lint_${suffix}`;
@@ -22,7 +22,7 @@ const provision = 'private.provision_student_progress_v2(uuid,jsonb)';
 const strict = 'private.submit_student_activity_progress_v3_strict_legacy(text,text,jsonb,text,numeric,boolean,boolean,jsonb,jsonb,jsonb,jsonb,text,boolean,text)';
 const targets = [provision, strict];
 const timestamp = '2000-01-01T00:00:00+00:00';
-const stateTables = ['public.profiles', 'public.student_progress_summary', 'public.student_unit_progress', 'public.student_activity_progress', 'public.student_activity_state', 'private.student_activity_attempts', 'private.student_progress_event_receipts', 'public.student_coin_ledger', 'public.student_xp_events'];
+const stateTables = ['public.profiles', 'public.student_progress_summary', 'public.student_unit_progress', 'public.student_activity_progress', 'public.student_activity_state', 'private.student_activity_attempts', 'private.student_progress_event_receipts', 'public.student_xp_events'];
 function tableStateQuery(table) {
     let row = 'to_jsonb(t)', order = 'to_jsonb(t)::text';
     if (table === 'public.student_xp_events') row = "to_jsonb(t)-'id'";
@@ -36,7 +36,7 @@ function tableStateQuery(table) {
     }
     return `(select coalesce(jsonb_agg(${row} order by ${order}), '[]') from ${table} t)`;
 }
-const stateSql = () => `jsonb_build_object(${stateTables.flatMap(table => [q(table), tableStateQuery(table)]).join(',')})`;
+const stateSql = () => `jsonb_build_object(${[...stateTables, coinActionFixture(sql).table].flatMap(table => [q(table), tableStateQuery(table)]).join(',')})`;
 const state = () => JSON.parse(sql(`select ${stateSql()}`));
 function canonical(value, clocks) {
     if (typeof value === 'string') return Object.hasOwn(clocks, value) ? clocks[value] : value;
@@ -48,7 +48,7 @@ function resetData() {
     const typed = hasTypedWalletCounters(sql);
     const walletColumn = typed ? 'total_coins_earned' : 'coin_data';
     const walletValue = typed ? '7' : q('{"balance":7,"giftCoins":0,"totalEarned":7,"totalSpent":0,"totalGifted":0}');
-    sql(`delete from private.student_progress_event_receipts; delete from public.student_xp_events; delete from public.student_coin_ledger;
+    sql(`delete from private.student_progress_event_receipts; delete from public.student_xp_events; delete from ${coinActionFixture(sql).table};
      delete from public.student_activity_state; delete from public.student_activity_progress; delete from private.student_activity_attempts; delete from public.student_unit_progress; delete from public.student_progress_summary;
      insert into public.student_progress_summary(user_id,coins,${walletColumn},version,created_at,updated_at)
        values(${q(id('student3'))},7,${walletValue},2,${q(timestamp)},${q(timestamp)});

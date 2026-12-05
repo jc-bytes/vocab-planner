@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { installSupabaseStudentWriteMethods } from '../js/supabaseStudentWriteMethods.js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
-import { hasTypedWalletCounters, walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
+import { coinActionFixture, hasTypedWalletCounters, walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const database = `arcade_purchase_rehearsal_${randomBytes(8).toString('hex')}`;
@@ -23,6 +23,7 @@ try {
     sql('drop schema public; create schema extensions; create extension citext schema extensions; create extension pgcrypto schema extensions;');
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     const typed = hasTypedWalletCounters(sql);
+    const coins = coinActionFixture(sql);
     const owner = sql("select pg_get_userbyid(proowner) from pg_proc where oid='private.start_student_arcade_minute_v1(text,text,text)'::regprocedure");
     assert.ok(['postgres', 'supabase_admin'].includes(owner));
     const aclBefore = sql("select coalesce(proacl::text,'') from pg_proc where oid='private.start_student_arcade_minute_v1(text,text,text)'::regprocedure");
@@ -49,7 +50,7 @@ try {
     const replay = purchase();
     assert.equal(replay.coinCost, 10); assert.equal(replay.minuteSeconds, 60);
     assert.equal(replay.coinWallet.coins, 7); assert.equal(replay.arcadeTime.availableSeconds, 120);
-    assert.equal(sql(`select count(*) from public.student_coin_ledger where user_id='${student}' and event_key='arcade:${event}'`), '1');
+    assert.equal(sql(`select count(*) from ${coins.table} where user_id='${student}' and ${coins.key(`'arcade:${event}'`)}`), '1');
     assert.equal(sql(`select count(*) from public.student_arcade_time_ledger where user_id='${student}' and event_key='arcade:${event}'`), '1');
     assert.throws(() => purchase(student, 'pong'), /different request/);
     assert.throws(() => purchase(student, 'snake', 'changed-client'), /different request/);
@@ -80,7 +81,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 100));
     }
     sql(`update public.student_progress_summary set ${walletSummaryAssignments(20, { typed, reset: true })} where user_id='${other}'; update public.student_arcade_time set available_seconds=60 where user_id='${other}';`);
-    const snapshot = () => sql(`select jsonb_build_object('a',(select coins from public.student_progress_summary where user_id='${student}'),'b',(select coins from public.student_progress_summary where user_id='${other}'),'at',(select available_seconds from public.student_arcade_time where user_id='${student}'),'bt',(select available_seconds from public.student_arcade_time where user_id='${other}'),'ledger',(select count(*) from public.student_coin_ledger))`);
+    const snapshot = () => sql(`select jsonb_build_object('a',(select coins from public.student_progress_summary where user_id='${student}'),'b',(select coins from public.student_progress_summary where user_id='${other}'),'at',(select available_seconds from public.student_arcade_time where user_id='${student}'),'bt',(select available_seconds from public.student_arcade_time where user_id='${other}'),'ledger',(select count(*) from ${coins.table}))`);
     const beforeRace = snapshot();
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ role: 'authenticated', sub: other, exp: Math.floor(Date.now() / 1000) + 600 })}`;

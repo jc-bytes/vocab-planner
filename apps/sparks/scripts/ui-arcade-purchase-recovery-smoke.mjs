@@ -9,11 +9,12 @@ import { walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
 const port = Number(process.env.UI_ARCADE_PURCHASE_PORT || 8698);
 const baseUrl = `http://127.0.0.1:${port}`;
 const built = process.env.UI_ARCADE_PURCHASE_DIST === '1';
-let browser, server, seeded, summaryBefore, walletBefore, requiredWorkFixture;
+let browser, server, seeded, summaryBefore, walletBefore, requiredWorkFixture, compactCoins;
 const events = new Set();
 try {
     seeded = await seedLocalAuditData();
     const config = seeded.browserConfig, ownerId = seeded.users.student.id;
+    compactCoins = /^\s*t\s*$/m.test(runLocalAuditSql("select to_regclass('private.processed_coin_actions') is not null"));
     assert.ok(['127.0.0.1', 'localhost'].includes(new URL(config.url).hostname));
     runLocalAuditSql(`select private.ensure_student_progress_summary_v3('${ownerId}'); select private.ensure_arcade_time_wallet_v1('${ownerId}');`);
     summaryBefore = (await seeded.admin.from('student_progress_summary').select('*').eq('user_id', ownerId).single().throwOnError()).data;
@@ -150,15 +151,24 @@ try {
             const pending = await page.evaluate(owner => JSON.parse(localStorage.getItem(`student_arcade_session_v2:${owner}`)).pendingPurchase, ownerId);
             assert.equal(pending.eventId, calls[0].p_event_id);
             assert.equal(await page.evaluate(() => arcadeFault.gameTimeRemaining), 0);
+            if (compactCoins && scenario === 'lost-response-reload') {
+                runLocalAuditSql(`delete from private.student_progress_event_receipts
+                    where user_id='${ownerId}' and event_id='${pending.eventId}';`);
+            }
             await login(); await purchaseController(page, 'changed-client-after-reload');
             assert.equal(await page.evaluate(() => arcadeFault.startGame('snake')), true);
             assert.equal(await page.evaluate(() => arcadeFault.gameTimeRemaining), 60);
             assert.equal(calls.length, 1, 'Paid recovery must not dispatch another spend');
             assert.equal(recoveries.length, 1);
             assert.deepEqual(recoveries[0], calls[0], 'Read-only recovery keeps original owner, event, game and client');
-            const ledger = await seeded.admin.from('student_coin_ledger').select('id', { count: 'exact', head: true })
-                .eq('user_id', ownerId).eq('event_key', `arcade:${pending.eventId}`).throwOnError();
-            assert.equal(ledger.count, 1);
+            if (compactCoins) {
+                assert.match(runLocalAuditSql(`select count(*) from private.processed_coin_actions
+                    where user_id='${ownerId}' and action_key=private.pack_coin_action_key_v1('arcade:${pending.eventId}')`), /^\s*1\s*$/m);
+            } else {
+                const ledger = await seeded.admin.from('student_coin_ledger').select('id', { count: 'exact', head: true })
+                    .eq('user_id', ownerId).eq('event_key', `arcade:${pending.eventId}`).throwOnError();
+                assert.equal(ledger.count, 1);
+            }
             if (stale) {
                 await stale.evaluate(async () => { arcadeFault.updateGameTimer(); while (arcadeFault.lifecycle.clockWritePending) await new Promise(resolve => setTimeout(resolve, 0)); });
                 assert.equal(await stale.evaluate(() => arcadeFault.gameTimeRemaining), 60);
@@ -176,8 +186,11 @@ try {
             if (events.size) {
                 const ids = [...events].map(event => `'${event}'`).join(',');
                 const keys = [...events].map(event => `'arcade:${event}'`).join(',');
+                const deleteCoinActions = compactCoins
+                    ? `delete from private.processed_coin_actions where user_id='${ownerId}' and action_key in (select private.pack_coin_action_key_v1(event_key) from unnest(array[${keys}]) event_key)`
+                    : `delete from public.student_coin_ledger where user_id='${ownerId}' and event_key in (${keys})`;
                 runLocalAuditSql(`delete from private.student_progress_event_receipts where user_id='${ownerId}' and event_id in (${ids});
-                    delete from public.student_coin_ledger where user_id='${ownerId}' and event_key in (${keys});
+                    ${deleteCoinActions};
                     delete from public.student_arcade_time_ledger where user_id='${ownerId}' and event_key in (${keys});`);
             }
             await seeded.admin.from('student_progress_summary').upsert(summaryBefore).throwOnError();

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { createClient } from '@supabase/supabase-js';
 import { installSupabaseStudentWriteMethods } from '../js/supabaseStudentWriteMethods.js';
 import { resolveLocalDatabaseSource } from './lib/localDatabaseRehearsal.mjs';
-import { hasTypedWalletCounters, walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
+import { coinActionFixture, hasTypedWalletCounters, walletSummaryAssignments } from './lib/wallet-summary-fixture.mjs';
 
 const source = resolveLocalDatabaseSource(readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8'), process.env);
 const database = `arcade_lookup_rehearsal_${randomBytes(8).toString('hex')}`;
@@ -26,6 +26,7 @@ try {
     sql('drop schema public; create schema extensions; create extension citext schema extensions; create extension pgcrypto schema extensions;');
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     const typed = hasTypedWalletCounters(sql);
+    const coins = coinActionFixture(sql);
     const owner = sql("select pg_get_userbyid(proowner) from pg_proc where oid='private.start_student_arcade_minute_v1(text,text,text)'::regprocedure");
     assert.ok(['postgres', 'supabase_admin'].includes(owner));
     const oldACL = legacyACL(), definition = readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8');
@@ -48,7 +49,7 @@ try {
         'summary',(select jsonb_agg(to_jsonb(s) order by user_id) from public.student_progress_summary s),
         'time',(select jsonb_agg(to_jsonb(t) order by user_id) from public.student_arcade_time t),
         'receipts',coalesce((select jsonb_agg(to_jsonb(r) order by user_id,event_id) from private.student_progress_event_receipts r),'[]'),
-        'coins',coalesce((select jsonb_agg(to_jsonb(c) order by id) from public.student_coin_ledger c),'[]'),
+        'coins',coalesce((select jsonb_agg(to_jsonb(c) order by to_jsonb(c)::text) from ${coins.table} c),'[]'),
         'timeLedger',coalesce((select jsonb_agg(to_jsonb(l) order by id) from public.student_arcade_time_ledger l),'[]'))`);
     const absent = `unpaid-lookup:${randomUUID()}`;
     const recoverSql = (event, game = 'snake', client = 'original-client', actor = student) => (
@@ -159,7 +160,7 @@ try {
     original.stdin.end('commit;\n'); await finished; original = null;
     const concurrent = await recovering;
     assert.equal(concurrent.receiptFound, true); assert.equal(concurrent.purchase.minuteSeconds, 60);
-    assert.equal(sql(`select count(*) from public.student_coin_ledger where user_id='${student}' and event_key='arcade:${concurrentEvent}'`), '1');
+    assert.equal(sql(`select count(*) from ${coins.table} where user_id='${student}' and ${coins.key(`'arcade:${concurrentEvent}'`)}`), '1');
     assert.equal(sql(`select count(*) from public.student_arcade_time_ledger where user_id='${student}' and event_key='arcade:${concurrentEvent}'`), '1');
     assert.equal(legacyACL(), oldACL);
     console.log('Concurrent original commit: lookup waited on the actual advisory lock, then recovered one paid receipt with no second debit.');

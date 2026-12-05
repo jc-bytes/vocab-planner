@@ -44,6 +44,14 @@ insert into private.student_activity_attempts(id,user_id,vocabulary_id,unit_key,
 select md5(p.user_id::text||p.unit_key||p.activity_type)::uuid,p.user_id,u.unit_id,p.unit_key,p.assignment_id,p.activity_type,'2026-02-01','2026-02-01 00:03:00+00',80,80,'{"correctCount":4,"attemptedCount":5}','{"responses":[{"word":"Data","correct":true}]}','{"round":2,"draft":null}'
 from public.student_activity_progress p join public.student_unit_progress u using(user_id,unit_key) where p.user_id=any(array(select md5('student'||n)::uuid from generate_series(1,30)n));
 update public.student_activity_progress p set best_attempt_id=a.id,latest_attempt_id=a.id,best_accuracy=80,lifetime_correct=4,lifetime_attempted=5 from private.student_activity_attempts a where a.user_id=p.user_id and a.unit_key=p.unit_key and a.activity_type=p.activity_type;
+-- The historical query plan proof needs a ledger even on current schemas.
+do $$ begin
+    if to_regclass('public.student_coin_ledger') is null then
+        create table public.student_coin_ledger(user_id uuid, event_key text, event_type text,
+            amount integer, balance_after integer, source text, description text, metadata jsonb, created_at timestamptz);
+        create index on public.student_coin_ledger(user_id,created_at desc);
+    end if;
+end $$;
 insert into public.student_coin_ledger(user_id,event_key,event_type,amount,balance_after,source,description,metadata,created_at)
 select md5('student'||s)::uuid,'snapshot-fixture:'||n,'earn',1,n,'fixture','Synthetic reward excluded from school records',jsonb_build_object('round',n),'2026-01-01'::timestamptz+n*interval '1 minute' from generate_series(1,30)s cross join generate_series(1,125)n;
 do $$

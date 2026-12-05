@@ -135,6 +135,13 @@ try {
         assert.ifError(reloadError);
         assert.deepEqual(recovered.work.states.flashcards, laterState);
         assert.deepEqual(sm.progressData.units[unitKey].scores.flashcards.bestAttempt.state, finishState);
+        if (sql("select to_regclass('private.processed_coin_actions') is not null") === 't') {
+            const balance = () => Number(sql(`select coins from public.student_progress_summary where user_id='${studentA}'`));
+            const awardedBalance = balance();
+            assert.ok(awardedBalance > 0, 'completion awarded coins');
+            await Promise.all([1, 2].map(() => service.submitStudentActivityProgress(activityC, {ownerUserId:studentA})));
+            assert.equal(balance(), awardedBalance, 'concurrent activity retries cannot award coins again');
+        }
         console.log('Actual durable compaction replays C then B; B remains recoverable and C retains its graded evidence.');
     } else {
         assert.equal(sm.progressData.units[unitKey].states.flashcards.currentIndex,0);

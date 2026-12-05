@@ -295,7 +295,6 @@ class TeacherStudentProgressRenderMethods {
         this.renderStudentProfileAttention(model);
         this.renderStudentProfileUnits(model);
         this.renderStudentProfileActivities(student, model);
-        this.renderStudentProfileCoinHistory(model);
         this.updateStudentProfileNavigation(model.id);
         this.setStudentProfileTab(tab, { updateRoute: false });
 
@@ -390,24 +389,6 @@ class TeacherStudentProgressRenderMethods {
         $$('.activity-late-override-btn').forEach(button => {
             button.addEventListener('click', () => this.handleActivityLateOverride(student, button), { signal: this.progressListenersController?.signal });
         });
-    }
-
-    renderStudentProfileCoinHistory(model) {
-        const container = $('#student-profile-coin-history');
-        if (!container) return;
-        if (model.coinHistory.length === 0) {
-            container.innerHTML = '<p class="teacher-empty-state">No coin transactions recorded.</p>';
-            return;
-        }
-        container.innerHTML = `<table class="data-table student-profile-coin-table">
-            <thead><tr><th class="data-table__header-cell">Date</th><th class="data-table__header-cell">Description</th><th class="data-table__header-cell">Source</th><th class="data-table__header-cell">Amount</th></tr></thead>
-            <tbody>${model.coinHistory.map(entry => `<tr>
-                <td class="data-table__cell" data-label="Date">${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '-'}</td>
-                <td class="data-table__cell" data-label="Description">${escapeHtml(entry.description || entry.type || 'Coin transaction')}</td>
-                <td class="data-table__cell" data-label="Source">${escapeHtml(entry.source || '-')}</td>
-                <td class="data-table__cell data-table__metric" data-label="Amount">${entry.amount > 0 ? '+' : ''}${entry.amount}</td>
-            </tr>`).join('')}</tbody>
-        </table>`;
     }
 
     setStudentProfileTab(tab, { updateRoute = true } = {}) {

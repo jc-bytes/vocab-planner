@@ -1,3 +1,4 @@
+import { coinActionFixture } from './wallet-summary-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -118,7 +119,8 @@ export async function rehearsePinnedMutations({ sql, base, jwt, teacher, student
         await race('Student coin debit', () => supabaseService.spendStudentCoins({ eventId: receipt, amount: 7, clientId: 'pinned-fixture' }), () => {
             assert.equal(sql(`select coins from public.student_progress_summary where user_id='${studentA}'`), '93');
             assert.equal(sql(`select coins from public.student_progress_summary where user_id='${studentB}'`), '100');
-            assert.equal(sql(`select user_id from public.student_coin_ledger where event_key='spend:${receipt}'`), studentA);
+            const coins = coinActionFixture(sql);
+            assert.equal(sql(`select user_id from ${coins.table} where ${coins.key(`'spend:${receipt}'`)}`), studentA);
         }, studentA, studentB);
         const client = await prepare();
         let reached, release;

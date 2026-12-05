@@ -1,3 +1,4 @@
+import { coinActionFixture } from '../scripts/lib/wallet-summary-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
@@ -561,11 +562,11 @@ test('local Supabase repository, RLS, RPC, and Realtime acceptance', { timeout: 
                 clientId: `${RUN_ID}-welcome`
             }));
             assert.equal(welcomeRetry.coinData.balance, welcome.coinData.balance);
-            const { count: welcomeCount, error: welcomeCountError } = await admin
-                .from('student_coin_ledger').select('id', { count: 'exact', head: true })
-                .eq('user_id', student.id).eq('source', 'welcome');
-            if (welcomeCountError) throw welcomeCountError;
-            assert.equal(welcomeCount, 1);
+            const coins = coinActionFixture(runLocalAuditSql);
+            const welcomeRecords = coins.compact
+                ? 'private.coin_welcome_recipients where user_id='
+                : "public.student_coin_ledger where source='welcome' and user_id=";
+            assert.match(runLocalAuditSql(`select count(*) from ${welcomeRecords}'${student.id}'`), /^\s*1\s*$/m);
 
             await expectRejected(() => withServiceClient(studentClient, () => (
                 supabaseService.startStudentActivityAttempt({

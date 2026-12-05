@@ -18,3 +18,15 @@ export function walletSummaryAssignments(coins, { typed, reset = false }) {
         : `jsonb_set(coin_data,'{balance}','${coins}')`;
     return `coins=${coins}, coin_data=${wallet}`;
 }
+
+export function coinActionFixture(sql) {
+    const compact = String(sql("select to_regclass('private.processed_coin_actions') is not null"))
+        .split('\n').some(line => line.trim() === 't');
+    return {
+        compact,
+        table: compact ? 'private.processed_coin_actions' : 'public.student_coin_ledger',
+        key(value) {
+            return compact ? `action_key=private.pack_coin_action_key_v1(${value})` : `event_key=${value}`;
+        }
+    };
+}
