@@ -180,11 +180,11 @@ try {
     const env = join(secretDirectory, 'gateway.env');
     writeFileSync(env, `PGRST_DB_URI=postgres://${loginRole}:${password}@${source.container}:5432/${database}\nPGRST_DB_SCHEMAS=public\nPGRST_DB_ANON_ROLE=anon\nPGRST_JWT_SECRET=${secret}\nPGRST_DB_EXTRA_SEARCH_PATH=public,extensions\nPGRST_DB_POOL=5\n`, { mode: 0o600 });
     if (isolated) {
-        docker(['create', '--rm', '--name', gateway, '--cpus=0.25', '--memory=128m', '--memory-swap=128m', '--network', isolated.network, '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
+        docker(['create', '--rm', '--name', gateway, '--cpus=0.5', '--memory=256m', '--memory-swap=256m', '--network', isolated.network, '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
         docker(['network', 'connect', isolated.ingress, gateway]);
         docker(['start', gateway]);
     } else {
-        docker(['run', '--rm', '-d', '--name', gateway, '--cpus=0.25', '--memory=128m', '--memory-swap=128m', '--network', Object.keys(rest.NetworkSettings.Networks)[0], '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
+        docker(['run', '--rm', '-d', '--name', gateway, '--cpus=0.5', '--memory=256m', '--memory-swap=256m', '--network', Object.keys(rest.NetworkSettings.Networks)[0], '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
     }
     const port = docker(['port', gateway, '3000/tcp']).trim().split(':').at(-1), base = `http://127.0.0.1:${port}`;
     let gatewayReady = false;
@@ -198,7 +198,11 @@ try {
     const clientFor = async context => {
         const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ role: context.role, ...(context.key ? { sub: id(context.key) } : {}), exp: Math.floor(Date.now() / 1000) + 600 })}`;
         const token = `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
-        const client = createClient(base, 'test-publishable-key', { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: (url, options) => fetch(String(url).replace('/rest/v1/', '/'), options) } });
+        const client = createClient(base, 'test-publishable-key', { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: (url, options) => {
+            const headers = new Headers(options.headers);
+            headers.set('Connection', 'close');
+            return fetch(String(url).replace('/rest/v1/', '/'), { ...options, headers });
+        } } });
         await new Promise(resolve => setImmediate(resolve));
         client.auth.getSession = async () => ({ data: { session: { access_token: token } }, error: null });
         return client;
@@ -209,6 +213,8 @@ try {
             const client = await clientFor(context); result[context.name] = {};
             for (const [name, rpc, args] of requests.filter(([, rpc]) => !rpc.includes('.'))) {
                 const { data, error, status } = await client.rpc(rpc, args).abortSignal(AbortSignal.timeout(60000));
+                if (status >= 500 || status === 0) console.error(context.name, name, status, error?.code, error?.message);
+                assert.notEqual(status, 0, `${context.name}/${name}: gateway transport failed: ${error?.message}`);
                 result[context.name][name] = error ? { status, error: { code: error.code, message: error.message } } : { status, data };
             }
         }
