@@ -9,7 +9,7 @@
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self' blob: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321; base-uri 'self'; form-action 'self'; object-src 'none'">
     <title>Vocabulary Master - Student</title>
-  <script type="module" crossorigin src="./assets/student-D7Azs4VA.js"></script>
+  <script type="module" crossorigin src="./assets/student-Cfs-65X8.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-YP0FEG5d.js">
   <link rel="modulepreload" crossorigin href="./assets/hashRouting-BNJM9-yV.js">
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-M8DPJa5q.js">
@@ -18,22 +18,25 @@
   <link rel="modulepreload" crossorigin href="./assets/supabase-vendor-D0xo5piM.js">
   <link rel="modulepreload" crossorigin href="./assets/supabase-config-BFZ3rJh-.js">
   <link rel="modulepreload" crossorigin href="./assets/random-utils-BaA2Aqxn.js">
-  <link rel="modulepreload" crossorigin href="./assets/sectionRead-DuV-vtkr.js">
-  <link rel="modulepreload" crossorigin href="./assets/vocabularyRepository-ZYmywGlk.js">
+  <link rel="modulepreload" crossorigin href="./assets/sectionRead-Cyz6ynss.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocabularyRepository-Lf8F9rUc.js">
   <link rel="modulepreload" crossorigin href="./assets/app-shared-S9Mcoojb.js">
   <link rel="modulepreload" crossorigin href="./assets/dateUtils-rmhkkvm7.js">
   <link rel="modulepreload" crossorigin href="./assets/sparkCheckModel-CdMB8EfU.js">
   <link rel="modulepreload" crossorigin href="./assets/sparkModel-CZVGyqe0.js">
-  <link rel="modulepreload" crossorigin href="./assets/student-storage-policy-Dmjk6TIa.js">
-  <link rel="modulepreload" crossorigin href="./assets/vocabularyCardView-CJXm49Em.js">
-  <link rel="modulepreload" crossorigin href="./assets/studentActivities-uPIrJ2bS.js">
-  <link rel="modulepreload" crossorigin href="./assets/student-storage-BixBqkeD.js">
-  <link rel="modulepreload" crossorigin href="./assets/sparkResponsesRepository-uaT6_RQJ.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentActivityStateValues-BahWF7_V.js">
+  <link rel="modulepreload" crossorigin href="./assets/student-storage-policy-DkPFarJB.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocabularyCardView-DenB-_cW.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentActivities-Bkc7BDzg.js">
+  <link rel="modulepreload" crossorigin href="./assets/classWritingStorage-S4lRfsF-.js">
+  <link rel="modulepreload" crossorigin href="./assets/student-storage-CDUbEcSO.js">
+  <link rel="modulepreload" crossorigin href="./assets/sparkResponsesRepository-DHL7tXCv.js">
+  <link rel="modulepreload" crossorigin href="./assets/activityProgressVersions-DA2kDp79.js">
   <link rel="modulepreload" crossorigin href="./assets/studentArcadeTimeStorage-L3SQC5-R.js">
   <link rel="modulepreload" crossorigin href="./assets/optionalPreferences-hb7S6jHh.js">
   <link rel="modulepreload" crossorigin href="./assets/tabNavigation-CVomcPss.js">
   <link rel="stylesheet" crossorigin href="./assets/hashRouting-BSCDfPHR.css">
-  <link rel="stylesheet" crossorigin href="./assets/student-CyjNjn5X.css">
+  <link rel="stylesheet" crossorigin href="./assets/student-DobA_Z58.css">
   <link rel="stylesheet" crossorigin href="./assets/containers-B5kAQKuS.css">
 </head>
 
@@ -491,6 +494,8 @@
                         </div>
                     </div>
                 </div>
+                <section id="student-draft-recovery" class="student-draft-recovery" aria-label="Saved versions" hidden></section>
+                <section id="student-activity-save-recovery" class="student-draft-recovery" aria-label="Saved activity changes" hidden></section>
                 <div class="activities-grid" aria-label="Vocabulary activities"></div>
             </section>
 
@@ -511,6 +516,7 @@
                         </button>
                     </div>
                 </div>
+                <button id="student-draft-notice" class="btn secondary-btn" type="button" hidden>Review saved versions of this unit</button>
                 <div id="activity-container"></div>
             </section>
 

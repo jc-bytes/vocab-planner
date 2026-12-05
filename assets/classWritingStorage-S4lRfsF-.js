@@ -1,0 +1,1 @@
+import{h as t}from"./student-storage-policy-DkPFarJB.js";function r(r,o=""){return t("class-writing-draft",r)+"/"+o+(o?"/":"")}function o(t){var o;try{const a=r(t);for(let t=0;t<localStorage.length;t++)if(null==(o=localStorage.key(t))?void 0:o.startsWith(a))return!0}catch{}return!1}export{o as h,r as w};
