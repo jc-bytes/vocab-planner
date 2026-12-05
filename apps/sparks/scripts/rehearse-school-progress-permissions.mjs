@@ -131,6 +131,7 @@ try {
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     sql(readFileSync(new URL('../supabase/migrations/20261025180705_materialize_school_progress_batch_once.sql', import.meta.url), 'utf8'), database, 'postgres');
     const originalMetadata = metadata(), originalProtected = protectedDefinitions();
+    const installedSnapshot = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
     assert.ok(['postgres', 'supabase_admin'].includes(originalMetadata.owner));
     // CI may already contain the candidate. Restore only the accepted preceding
     // snapshot body; keep the accepted once-per-student batch wrapper protected.
@@ -233,7 +234,9 @@ try {
             }
         }
     }
-    const candidate = readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8');
+    const candidate = installedSnapshot.includes('activity_groups as materialized (')
+        ? installedSnapshot
+        : readFileSync(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8');
     sql(candidate, database, originalMetadata.owner); sql(candidate, database, originalMetadata.owner);
     assert.deepEqual(metadata(), originalMetadata, 'Function owner, ACL, signature and execution properties must remain exact');
     assert.equal(protectedDefinitions(), originalProtected, 'Every other function definition and ACL, including account-self snapshots, must remain untouched');
@@ -244,7 +247,9 @@ try {
     assertRehearsalJsonEqual(report.after, report.before, 'Every SQL role result, error, nested field, null and array order must match');
     assertRehearsalJsonEqual(report.httpAfter, report.httpBefore, 'Actual SDK/PostgREST bodies and denial statuses must match');
     const candidateDefinition = sql(`select pg_get_functiondef('${target}'::regprocedure)`);
-    let normalized = bodyOf(candidateDefinition);
+    let normalized = bodyOf(candidateDefinition)
+        .replace('activity_groups as materialized (', 'activity_groups as (')
+        .replace('state_groups as materialized (', 'state_groups as (');
     normalized = normalized.replace(/with assignment_keys as materialized[\s\S]*?\), activity_groups as \(/, 'with activity_groups as (');
     for (const alias of ['progress','state','unit']) {
         const replacement = `exists (

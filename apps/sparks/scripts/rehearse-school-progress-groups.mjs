@@ -75,7 +75,7 @@ function expression(name, args) {
 function outcomes() {
     return Object.fromEntries(contexts.map(context => [context.name, Object.fromEntries(requests.map(([name, rpc, args]) => {
         try {
-            const value = sql(`begin read only; set local statement_timeout='30s'; ${auth(context)} select ${expression(rpc, args)}; rollback;`);
+            const value = sql(`begin read only; set local statement_timeout='60s'; ${auth(context)} select ${expression(rpc, args)}; rollback;`);
             return [name, { data: value ? JSON.parse(value) : null }];
         } catch (error) {
             const match = String(error.stderr).match(/ERROR:\s+([0-9A-Z]{5}):\s*([^\n]+)/);
@@ -127,7 +127,7 @@ function aggregatePlan(definition, owner) {
     return JSON.parse(sql(`begin read only; ${auth(contexts[0])} set local role ${owner}; explain(analyze,buffers,verbose,format json) ${query} rollback;`))[0];
 }
 const allNodes=node=>[node,...(node.Plans||[]).flatMap(allNodes)];
-const educationalGroups=plan=>allNodes(plan.Plan).filter(node=>node['Node Type']==='Aggregate' && node['Group Key']?.some(key=>/^(progress|state(?:_\d+)?)\.unit_key$/.test(key)));
+const educationalGroups=plan=>allNodes(plan.Plan).filter(node=>node['Node Type']==='Aggregate' && node['Group Key']?.some(key=>/(?:^|\.)unit_key$/.test(key)));
 const calls = (proof, name) => proof.calls.find(row => row.name === name)?.calls || 0;
 const snapshotCalls = proof => calls(proof, 'private.student_progress_snapshot_school_v2');
 const permissionCalls = proof => calls(proof, 'private.can_read_school_student_assignment');
@@ -135,6 +135,9 @@ let created = false, gateway, gatewayRole, secretDirectory;
 const report = { database, source: source.container, migration, fixture: { schools: 3, classes: 6, students: 180, selected: 30, unitsPerStudent: 10, activitiesPerUnit: 8, rewardsPerSelectedStudent: 125 } };
 try {
     sql(`create database ${database} owner postgres;`, 'postgres'); created = true;
+    // This clone deliberately reinstalls the old plan to compare its output.
+    // The current-plan permissions rehearsal retains the normal REST deadline.
+    sql(`alter role authenticated in database ${database} set statement_timeout='60s';`, 'postgres');
     writeFileSync(join(reportDirectory, 'resources.json'), JSON.stringify({ database, source: source.container,
         cleanup: `docker exec ${source.container} psql -U postgres -d postgres -c 'drop database ${database} with (force)'` }, null, 2));
     const dump = isolated ? docker(['exec', source.container, 'pg_dump', '-U', 'postgres', '--schema-only', '--schema=public', '--schema=private', '--schema=auth', '--schema=storage', '--schema=realtime', '--schema=extensions', source.database]) : docker(['exec', source.container, 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h 127.0.0.1 -U supabase_admin --schema-only --schema=public --schema=private --schema=auth --schema=storage --schema=realtime --schema=extensions "$1"', 'rehearsal', source.database]);
@@ -196,11 +199,11 @@ try {
     const env = join(secretDirectory, 'gateway.env');
     writeFileSync(env, `PGRST_DB_URI=postgres://${loginRole}:${password}@${source.container}:5432/${database}\nPGRST_DB_SCHEMAS=public\nPGRST_DB_ANON_ROLE=anon\nPGRST_JWT_SECRET=${secret}\nPGRST_DB_EXTRA_SEARCH_PATH=public,extensions\nPGRST_DB_POOL=5\n`, { mode: 0o600 });
     if (isolated) {
-        docker(['create', '--rm', '--name', gateway, '--cpus=0.25', '--memory=128m', '--memory-swap=128m', '--network', isolated.network, '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
+        docker(['create', '--rm', '--name', gateway, '--cpus=0.5', '--memory=256m', '--memory-swap=256m', '--network', isolated.network, '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
         docker(['network', 'connect', isolated.ingress, gateway]);
         docker(['start', gateway]);
     } else {
-        docker(['run', '--rm', '-d', '--name', gateway, '--cpus=0.25', '--memory=128m', '--memory-swap=128m', '--network', Object.keys(rest.NetworkSettings.Networks)[0], '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
+        docker(['run', '--rm', '-d', '--name', gateway, '--cpus=0.5', '--memory=256m', '--memory-swap=256m', '--network', Object.keys(rest.NetworkSettings.Networks)[0], '-p', '127.0.0.1::3000', '--env-file', env, rest.Config.Image]);
     }
     const port = docker(['port', gateway, '3000/tcp']).trim().split(':').at(-1), base = `http://127.0.0.1:${port}`;
     let gatewayReady = false;
@@ -214,7 +217,11 @@ try {
     const clientFor = async context => {
         const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ role: context.role, ...(context.key ? { sub: id(context.key) } : {}), exp: Math.floor(Date.now() / 1000) + 600 })}`;
         const token = `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
-        const client = createClient(base, 'test-publishable-key', { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: (url, options) => fetch(String(url).replace('/rest/v1/', '/'), options) } });
+        const client = createClient(base, 'test-publishable-key', { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: (url, options) => {
+            const headers = new Headers(options.headers);
+            headers.set('Connection', 'close');
+            return fetch(String(url).replace('/rest/v1/', '/'), { ...options, headers });
+        } } });
         await new Promise(resolve => setImmediate(resolve));
         client.auth.getSession = async () => ({ data: { session: { access_token: token } }, error: null });
         return client;
@@ -224,7 +231,7 @@ try {
         for (const context of contexts) {
             const client = await clientFor(context); result[context.name] = {};
             for (const [name, rpc, args] of requests.filter(([, rpc]) => !rpc.includes('.'))) {
-                const { data, error, status } = await client.rpc(rpc, args).abortSignal(AbortSignal.timeout(60000));
+                const { data, error, status } = await client.rpc(rpc, args).abortSignal(AbortSignal.timeout(90000));
                 result[context.name][name] = error ? { status, error: { code: error.code, message: error.message } } : { status, data };
             }
         }
