@@ -12,10 +12,10 @@ Started December 5, 2026 from the production source at `e8f1c5330`. Work is in t
 
 | Area | Acceptance | Status |
 | --- | --- | --- |
-| Wallet | Server owns eligibility. Current browser consumes the explicit decision. Old clients and browser caches recover correctly. Duplicate awards and paid Arcade sessions stay protected. | In progress |
-| Progress receipts | Document operation lifetimes. Reduce storage against an unchanged workload. Compare exact replay inside the retry window and test offline recovery and final evidence at expiry. | Pending measurement |
-| SQL | Keep complete active definitions and a callable inventory. Compare fresh-install and upgrade definitions and grants. Identify real callers before retiring an endpoint. | Fresh validation database starting |
-| Arcade source | Remove unused imports and binary build dependencies from the checkout. Verify the packaged registry and assets. | In progress |
+| Wallet | Server owns eligibility. Current browser consumes the explicit decision. Old clients and browser caches recover correctly. Duplicate awards and paid Arcade sessions stay protected. | Implemented |
+| Progress receipts | Document operation lifetimes. Reduce storage against an unchanged workload. Compare exact replay inside the retry window and test offline recovery and final evidence at expiry. | Implemented and measured in fixtures |
+| SQL | Keep complete active definitions and a callable inventory. Compare fresh-install and upgrade definitions and grants. Identify real callers before retiring an endpoint. | Clean replay and staged upgrade compared |
+| Arcade source | Remove unused imports and binary build dependencies from the checkout. Verify the packaged registry and assets. | Implemented |
 
 ## Recovery notes
 
@@ -44,5 +44,20 @@ git restore --source=e8f1c5330 --worktree -- js/games/js13k2021-main/tools/shade
 - The unit suite passed 1,840 tests. The first browser run stopped when a build required Supabase configuration. The rerun uses the disposable validation stack's URL and publishable key. Its log is `/tmp/sparks-architecture-browser-checks.log`.
 - The full migration replay and staged upgrade matched 481 effective function definitions, owners, and grants in embedded PostgreSQL. Both migrations also applied on the local Supabase PostgreSQL 17 validation stack. The database harness passed initial eligibility, a zero-balance returning student, concurrent welcome claims, and paid Arcade recovery after receipt deletion.
 - The read-only budget query measured 65,396,736 allocated bytes across the receipt and marker relations in the December 5 restore. It reported zero rows beyond retention. The restore predates some background compaction, so its row distribution differs from the live snapshot in the audit.
-- The restored production catalog has two extra public functions that do not occur in the tracked app source or migrations: `save_library_topics_v1(uuid,text,text,text[],integer)` and `save_teacher_quiz_draft_v1(uuid,text,jsonb,integer)`. The 119 shared public function definitions matched. Effective anon and authenticated execution matched for all 119. Hosting grants the service role additional access. The two extra routines return real teacher data types, so trace their owning release and usage before changing their grants or reintroducing their schema into the main migration chain. Preserve the data behind them.
-- Resume with the full Supabase clean-install comparison. The upgrade catalog is `/tmp/sparks-architecture-upgrade-catalog.json` and the clean stack location is in `/tmp/sparks-architecture-clean-current`. Run the same catalog command with `SPARKS_TEST_DB_CONTAINER=supabase_db_sparks_architecture_clean_validation` and compare it to the upgraded catalog. The effective catalog comparison uses `--catalog`; the committed wallet snapshot and callable list use the default check mode.
+- The restored production catalog has two extra public functions that do not occur in the tracked app source or migrations: `save_library_topics_v1(uuid,text,text,text[],integer)` and `save_teacher_quiz_draft_v1(uuid,text,jsonb,integer)`. The 119 shared public function definitions matched. Effective anon and authenticated execution matched for all 119. Hosting grants the service role additional access. The two extra routines were traced to archived migrations in the follow-up below.
+- The initial 152-migration Supabase replay, followed by its upgrade, matched a separate 154-migration replay across 481 application functions. The upgrade catalog is `/tmp/sparks-architecture-upgrade-catalog.json` and the clean stack location is in `/tmp/sparks-architecture-clean-current`. Run the same catalog command with `SPARKS_TEST_DB_CONTAINER=supabase_db_sparks_architecture_clean_validation` and compare it to the upgraded catalog. The effective catalog comparison uses `--catalog`; the committed wallet snapshot and callable list use the default check mode.
+
+## Migration history recovered from the production backup
+
+The December 5 database dump records four migrations absent from the published source tree. The previous release staging copy contained the original SQL. The backup's recorded statements were used to verify and reconstruct the files, preserving the recorded versions so an already upgraded database will not rerun them.
+
+| Version | Owns |
+| --- | --- |
+| 20261114220000 | School library topics table, permission policy, and save RPC |
+| 20261115150000 | Grade-specific Spark questions, published content, and grading |
+| 20261115163000 | Question-count rule for Spark response submissions |
+| 20261116010000 | Teacher quiz draft table, permission policy, and save RPC |
+
+The repository now includes every migration version recorded in that backup. The restored topic and quiz tables had 445 records and one draft respectively. The callable inventory now includes 121 public routines. A clean replay of all 158 migrations and a replay that applied the two new migrations as an upgrade matched 487 PostgreSQL application function definitions, owners, and grants in the embedded database. An explicit test selected the correct grade's Spark questions. The 17 focused tests passed after restoration.
+
+Continue from the committed files. Keep the database upgrade ahead of the web publication and confirm the production migration list before shipping. The full browser suite needs a healthy isolated Supabase stack. The configured rerun reached the authenticated student-class-selector fixture, where PostgreSQL canceled the seed statement on timeout. The browser checks before that point passed, including the worker lifecycle and 13 HTML game sandboxes. Native clean Supabase replay of the final 158-file chain and live term measurements remain production acceptance items.

@@ -74,6 +74,7 @@ revoke_school_invitation_v1(uuid)	postgres	false	true	js/services/schoolReposito
 save_class_response_owned_v1(uuid,uuid,text,integer)	postgres	false	true	js/services/classroomRepository.js
 save_class_response_v1(uuid,text,integer)	postgres	false	true	-
 save_class_writing_draft_owned_v1(uuid,uuid,uuid,bigint,uuid,jsonb,jsonb,integer,boolean)	postgres	false	true	js/services/classroomRepository.js
+save_library_topics_v1(uuid,text,text,text[],integer)	postgres	false	true	-
 save_student_assignment_feedback_v1(uuid,uuid,uuid,text,text,text,integer,integer)	postgres	false	true	js/services/classroomRepository.js
 save_student_learning_checkpoint_owned_v1(uuid,uuid,text)	postgres	false	true	js/services/learningResultsRepository.js
 save_student_learning_reading_draft_owned_v1(uuid,uuid,text)	postgres	false	true	js/services/learningResultsRepository.js
@@ -81,6 +82,7 @@ save_student_learning_writing_owned_v1(uuid,uuid,text)	postgres	false	true	js/se
 save_student_unit_draft_owned_v1(uuid,text,bigint,uuid,jsonb)	postgres	false	true	js/supabaseStudentWriteOperations.js
 save_teacher_learning_settings_owned_v1(uuid,uuid,text)	postgres	false	true	js/services/learningResultsRepository.js
 save_teacher_learning_target_owned_v1(uuid,uuid,text)	postgres	false	true	js/services/learningResultsRepository.js
+save_teacher_quiz_draft_v1(uuid,text,jsonb,integer)	postgres	false	true	-
 save_versioned_activity_progress_owned_v1(uuid,integer,jsonb,jsonb)	postgres	false	true	js/supabaseStudentWriteOperations.js
 save_vocabulary_revision_v1(uuid,text,jsonb,integer,uuid)	postgres	false	true	js/services/vocabularyRepository.js
 set_class_teacher_v1(uuid,uuid,boolean)	postgres	false	true	js/services/classroomRepository.js
