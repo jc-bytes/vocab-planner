@@ -53,5 +53,3 @@ end;
 $$;
 revoke all on function public.save_teacher_quiz_draft_v1(uuid,text,jsonb,integer) from public, anon;
 grant execute on function public.save_teacher_quiz_draft_v1(uuid,text,jsonb,integer) to authenticated;
-
-

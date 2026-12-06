@@ -68,4 +68,3 @@ end;
 $$;
 revoke all on function public.save_library_topics_v1(uuid,text,text,text[],integer) from public,anon;
 grant execute on function public.save_library_topics_v1(uuid,text,text,text[],integer) to authenticated;
-
