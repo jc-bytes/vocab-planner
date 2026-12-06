@@ -9,12 +9,12 @@ async refreshImageStatus() {
             if (blob) {
                 entry.hasImage = true;
                 if (entry.pendingImageUpload) {
-                    await this.uploadStoredImage(word.word, blob, entry);
+                    await this.retryImageUpload(word.word, blob);
                 }
                 continue;
             }
 
-            if (entry.imagePath && this.loadRemoteImage) {
+            if (!entry.pendingImageUpload && entry.imagePath && this.loadRemoteImage) {
                 try {
                     const remoteBlob = await this.loadRemoteImage(entry.imagePath);
                     if (remoteBlob) {
@@ -32,49 +32,77 @@ async refreshImageStatus() {
     },
 
 async processAndSaveImage(file) {
+        const word = this.getCurrentWord()?.word;
+        if (!word || this.imageChanges.has(word)) return;
+
+        this.imageChanges.add(word);
         try {
             const imageData = await compressImageToWebp(file);
-            const word = this.getCurrentWord().word;
-            const entry = this.getEntry(word);
             const now = new Date().toISOString();
-
             await imageDB.saveDrawing(this.vocabName, word, imageData.blob, { ownerUserId: this.ownerUserId });
-            entry.hasImage = true;
-            entry.imageSizeBytes = imageData.sizeBytes;
-            entry.imageWidth = imageData.width;
-            entry.imageHeight = imageData.height;
-            entry.imageUpdatedAt = now;
-            entry.updatedAt = now;
-
-            await this.uploadStoredImage(word, imageData.blob, entry);
-
-            this.displayImage(imageData.blob);
+            Object.assign(this.getEntry(word), {
+                hasImage: true,
+                imageSizeBytes: imageData.sizeBytes,
+                imageWidth: imageData.width,
+                imageHeight: imageData.height,
+                imageUpdatedAt: now,
+                updatedAt: now,
+                pendingImageUpload: Boolean(this.uploadImage)
+            });
+            // Persist the pending state before the request so reloading during
+            // the upload still leaves a retryable image on this device.
             this.saveEntry(word);
-            this.updateLiveStatus();
+            if (word === this.getCurrentWord()?.word) {
+                this.displayImage(imageData.blob);
+                this.updateLiveStatus();
+            }
+            await this.uploadStoredImage(word, imageData.blob);
         } catch (error) {
             console.error('Error processing image:', error);
             alert(error.message || 'Failed to process image.');
+        } finally {
+            this.imageChanges.delete(word);
+            if (word === this.getCurrentWord()?.word) this.updateLiveStatus();
         }
     },
 
-async uploadStoredImage(word, blob, entry) {
-        if (!this.uploadImage) return;
+async retryImageUpload(word, storedBlob) {
+        if (!word || this.imageChanges.has(word) || !this.getEntry(word).pendingImageUpload) return;
+        this.imageChanges.add(word);
+        this.updateImageUploadStatus();
+        try {
+            const blob = storedBlob || await imageDB.getDrawing(this.vocabName, word, { ownerUserId: this.ownerUserId });
+            if (blob) {
+                await this.uploadStoredImage(word, blob);
+            } else if (word === this.getCurrentWord()?.word) {
+                this.toggleImageInput(true);
+                this.showImageInputFeedback('Choose the image again to upload it.');
+            }
+        } catch (error) {
+            console.warn('Could not read the saved Word Hunt image:', error);
+            if (word === this.getCurrentWord()?.word) {
+                this.toggleImageInput(true);
+                this.showImageInputFeedback('Could not open the saved image. Choose it again to upload it.');
+            }
+        } finally {
+            this.imageChanges.delete(word);
+            if (word === this.getCurrentWord()?.word) this.updateLiveStatus();
+        }
+    },
 
+async uploadStoredImage(word, blob) {
+        if (!this.uploadImage) return;
+        const entry = this.getEntry(word);
         try {
             const metadata = await this.uploadImage(word, blob, {
                 width: entry.imageWidth,
                 height: entry.imageHeight,
                 sizeBytes: blob.size
             });
-
-            if (metadata) {
-                Object.assign(entry, metadata);
-            }
-
-            entry.hasImage = true;
-            entry.pendingImageUpload = false;
+            // Text can be edited while the upload runs. Merge into the latest entry.
+            Object.assign(this.getEntry(word), metadata, { pendingImageUpload: false });
+            this.saveEntry(word);
         } catch (error) {
-            entry.pendingImageUpload = true;
             console.warn('Word Hunt image saved locally but not uploaded yet:', error);
         }
     },
@@ -92,7 +120,7 @@ async loadImage() {
             return;
         }
 
-        if (entry.imagePath && this.loadRemoteImage) {
+        if (!entry.pendingImageUpload && entry.imagePath && this.loadRemoteImage) {
             try {
                 const remoteBlob = await this.loadRemoteImage(entry.imagePath);
                 if (remoteBlob) {
@@ -118,7 +146,7 @@ async loadImage() {
 
 async removeCurrentImage() {
         const word = this.getCurrentWord()?.word;
-        if (!word) return;
+        if (!word || this.imageChanges.has(word)) return;
 
         const entry = this.getEntry(word);
         await imageDB.deleteDrawing(this.vocabName, word, { ownerUserId: this.ownerUserId });

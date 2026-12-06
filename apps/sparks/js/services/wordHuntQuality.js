@@ -12,7 +12,7 @@ export function hasMeaningfulWordHuntText(value, rules = WORD_HUNT_TEXT_RULES.de
 export function getWordHuntQuality(entry = {}) {
     const quality = {
         definition: hasMeaningfulWordHuntText(entry.definition, WORD_HUNT_TEXT_RULES.definition),
-        image: Boolean(entry.hasImage || entry.imagePath),
+        image: !entry.pendingImageUpload && Boolean(entry.hasImage || entry.imagePath),
         examples: (
             hasMeaningfulWordHuntText(entry.exampleOne, WORD_HUNT_TEXT_RULES.example) &&
             hasMeaningfulWordHuntText(entry.exampleTwo, WORD_HUNT_TEXT_RULES.example)

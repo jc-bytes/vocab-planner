@@ -58,7 +58,7 @@ test('Illustration runtime responsibilities have one complete owner each', () =>
     ];
     const methodNames = groups.flatMap(group => Object.keys(group));
 
-    assert.equal(methodNames.length, 58);
+    assert.equal(methodNames.length, 60);
     assert.equal(new Set(methodNames).size, methodNames.length);
     methodNames.forEach(name => assert.equal(typeof IllustrationActivity.prototype[name], 'function'));
     assert.deepEqual(
@@ -198,10 +198,13 @@ test('Illustration upload metadata replaces pending state after a successful upl
         imageWidth: metadata.width,
         imageHeight: metadata.height
     });
-    const entry = { imageWidth: 160, imageHeight: 112, pendingImageUpload: true };
+    activity.entries.Algorithm = { hasImage: true, imageWidth: 160, imageHeight: 112, pendingImageUpload: true };
+    const upload = activity.uploadStoredImage('Algorithm', new Blob(['image']));
+    activity.getEntry('Algorithm').definition = 'A definition edited while uploading.';
+    await upload;
 
-    await activity.uploadStoredImage('Algorithm', new Blob(['image']), entry);
-
+    const entry = activity.getEntry('Algorithm');
+    assert.equal(entry.definition, 'A definition edited while uploading.');
     assert.equal(entry.imagePath, 'Algorithm.webp');
     assert.equal(entry.hasImage, true);
     assert.equal(entry.pendingImageUpload, false);
@@ -232,4 +235,15 @@ test('Illustration destruction releases listeners, writing checks, and preview U
     assert.equal(calls.some(call => Array.isArray(call) && call[0] === 'paste'), true);
     assert.equal(calls.includes('writing'), true);
     assert.equal(calls.some(call => Array.isArray(call) && call[0] === 'revoke'), true);
+});
+
+test('Word Hunt keeps a locally saved image incomplete until its upload is confirmed', () => {
+    const activity = createActivity();
+    activity.entries.Algorithm = completeEntry({ pendingImageUpload: true });
+
+    assert.equal(activity.isEntryComplete(activity.getEntry('Algorithm')), false);
+
+    activity.entries.Algorithm.pendingImageUpload = false;
+    activity.entries.Algorithm.imagePath = 'assignment/student/algorithm.webp';
+    assert.equal(activity.isEntryComplete(activity.getEntry('Algorithm')), true);
 });

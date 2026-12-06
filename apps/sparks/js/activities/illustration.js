@@ -31,6 +31,7 @@ export class IllustrationActivity {
         this.ownerUserId = options.ownerUserId || getActiveStudentStorageOwner();
         this.currentIndex = this.clampIndex(options.initialIndex || 0);
         this.entries = this.mergeEntries(initialData);
+        this.imageChanges = new Set();
         this.previewImage = null;
         this.previewUrl = null;
         this.pasteHandler = null;

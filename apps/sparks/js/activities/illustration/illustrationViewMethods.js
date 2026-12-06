@@ -19,6 +19,7 @@ renderWord() {
 
         this.previewImage = this.container.querySelector('#word-hunt-preview');
         this.removeImageButton = this.container.querySelector('[data-word-hunt-remove-image]');
+        this.updateImageUploadStatus();
         this.loadImage();
 
         this.pasteHandler = event => this.handlePaste(event);
@@ -312,6 +313,15 @@ createImagePanel(entry) {
         panel.appendChild(label);
         panel.appendChild(uploadArea);
         panel.appendChild(preview);
+        const uploadStatus = createElement('p', 'word-hunt-upload-status');
+        uploadStatus.setAttribute('role', 'status');
+        uploadStatus.hidden = true;
+        panel.appendChild(uploadStatus);
+        const retry = createElement('button', 'btn secondary-btn word-hunt-retry-upload', 'Retry upload');
+        retry.type = 'button';
+        retry.hidden = true;
+        retry.addEventListener('click', () => this.retryImageUpload(this.getCurrentWord()?.word));
+        panel.appendChild(retry);
 
         return panel;
     },
@@ -357,7 +367,22 @@ createStatusPanel(entry) {
         return status;
     },
 
+updateImageUploadStatus() {
+        const status = this.container.querySelector('.word-hunt-upload-status');
+        const retry = this.container.querySelector('.word-hunt-retry-upload');
+        if (!status || !retry) return;
+        const entry = this.getEntry();
+        const uploading = this.imageChanges.has(this.getCurrentWord()?.word);
+        status.hidden = !entry.pendingImageUpload && !entry.imagePath;
+        status.textContent = entry.pendingImageUpload
+            ? (uploading ? 'Uploading image…' : 'Image saved on this device. Upload pending.')
+            : (entry.imagePath ? 'Image uploaded.' : '');
+        retry.hidden = !entry.pendingImageUpload;
+        retry.disabled = uploading;
+    },
+
 updateLiveStatus() {
+        this.updateImageUploadStatus();
         const entry = this.getEntry();
         const canContinue = this.isEntryComplete(entry);
         this.container.querySelectorAll('.word-hunt-next-btn, .word-hunt-nav .primary-btn').forEach(nextButton => {
@@ -382,7 +407,7 @@ updateLiveStatus() {
         }
 
         if (this.removeImageButton) {
-            this.removeImageButton.hidden = !quality.image;
+            this.removeImageButton.hidden = !entry.hasImage;
         }
     },
 

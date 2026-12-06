@@ -246,19 +246,20 @@ test('real image processing -> aborted upload -> saveEntry cannot write replacem
     f.sm.progressData = { units: { A: f.unit } };
     const context = launchContext(f);
     t.mock.method(imageDB, 'saveDrawing', async (_unit, _word, _blob, options) => assert.equal(options.ownerUserId, f.sm.currentUser.uid));
-    // Real activity handles the rejected upload, then still invokes its real saveEntry callback.
+    // The pending marker is saved for the original account before the upload starts.
     f.activities.uploadWordHuntImage = async () => { entered.resolve(); await held.promise; throw new DOMException('Account changed', 'AbortError'); };
     const activity = Object.create(IllustrationActivity.prototype);
     Object.assign(activity, { vocabName: context.vocabName, ownerUserId: context.ownerUserId,
         words: [{ word: 'source' }], currentIndex: 0, entries: { source: {} }, uploadImage: context.uploadImage,
-        onWordHuntSave: context.onSave, displayImage() {}, updateLiveStatus() {}, checkProgress() {} });
+        imageChanges: new Set(), onWordHuntSave: context.onSave, displayImage() {}, updateLiveStatus() {}, checkProgress() {} });
     const operation = activity.processAndSaveImage(new Blob(['source'])); await entered.promise;
+    const savesBeforeSwitch = f.sm.saves;
     const replacement = { images: {}, wordHunt: { source: { text: 'B private work' } } };
     f.sm.currentUser = { uid: '22222222-2222-4222-8222-222222222222' };
     f.sm.progressData = { units: { A: replacement } }; f.sm.unitWordHunt = replacement.wordHunt;
     held.resolve(); await operation;
     assert.deepEqual(replacement, { images: {}, wordHunt: { source: { text: 'B private work' } } });
-    assert.equal(f.sm.saves, 0); assert.equal(activity.entries.source.pendingImageUpload, true);
+    assert.equal(f.sm.saves, savesBeforeSwitch); assert.equal(activity.entries.source.pendingImageUpload, true);
 });
 test('teacher preview onSave remains synchronous within its captured local session', () => {
     const f = fixture(); f.sm.currentUser = null; f.sm.authDisabled = false;

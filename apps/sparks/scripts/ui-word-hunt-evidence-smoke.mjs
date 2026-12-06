@@ -30,6 +30,7 @@ try {
         const { supabaseService } = await import('/js/supabaseService.js');
         const dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
         const writes = [];
+        const saveDrawing = imageDB.saveDrawing;
         imageDB.saveDrawing = async (...args) => writes.push(['drawing', args[0], args[3].ownerUserId, args[2].type]);
         supabaseService.uploadWordHuntImage = async ({ path }) => { writes.push(['upload', path]); return path; };
         const fixture = () => {
@@ -57,6 +58,7 @@ try {
         const stale = { writes: writes.length, legacy: old.unit.images.Pixel === dataUrl, entry: old.unit.wordHunt.Pixel };
         const normal = fixture();
         await normal.evidence.migrateLegacyWordHuntImages();
+        imageDB.saveDrawing = saveDrawing;
         return { stale, normal: { writes, legacy: Boolean(normal.unit.images.Pixel), entry: normal.unit.wordHunt.Pixel } };
     });
     assert.deepEqual(result.stale, { writes: 0, legacy: true, entry: { definition: 'Keep writing' } });
@@ -66,8 +68,80 @@ try {
     assert.equal(result.normal.entry.definition, 'Keep writing');
     assert.equal(result.normal.entry.hasImage, true);
     assert.match(result.normal.entry.imagePath, /aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\/11111111-1111-4111-8111-111111111111\/pixel.webp/);
+    const uploadAttempts = [];
+    const objects = new Map();
+    await page.route('**/__word-hunt-storage/**', async route => {
+        const path = new URL(route.request().url()).pathname;
+        const bytes = route.request().postDataBuffer();
+        uploadAttempts.push(path);
+        if (uploadAttempts.length > 1) objects.set(path, bytes);
+        if (uploadAttempts.length <= 2) await route.abort('internetdisconnected');
+        else await route.fulfill({ status: 200 });
+    });
+    await page.evaluate(async () => {
+        const { IllustrationActivity } = await import('/js/activities/illustration.js');
+        const { installSupabaseStorageMethods } = await import('/js/supabaseStorageMethods.js');
+        const owner = '11111111-1111-4111-8111-111111111111';
+        const storage = {
+            currentUser: { uid: owner }, init: async () => {},
+            client: { storage: { from: bucket => ({
+                async upload(path, blob) {
+                    await fetch(`/__word-hunt-storage/${bucket}/${path}`, { method: 'POST', body: blob });
+                    return { data: { path } };
+                }
+            }) } }
+        };
+        installSupabaseStorageMethods(storage);
+        window.imageProgress = [];
+        window.savedWordHunt = {};
+        window.mountWordHunt = () => new IllustrationActivity(document.body, [{ word: 'Pixel' }], 'Reconnect smoke',
+            score => window.imageProgress.push(score.isComplete),
+            (_unit, word, result) => { window.savedWordHunt[word] = result.entry; }, {
+                Pixel: {
+                    definition: 'A small dot in a digital image.',
+                    exampleOne: 'One pixel turned blue on the screen.',
+                    exampleTwo: 'We counted every pixel in the row.'
+                }
+            }, {
+                ownerUserId: owner,
+                uploadImage: async (word, blob) => {
+                    const path = storage.buildWordHuntImagePath({ assignmentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', word });
+                    await storage.uploadWordHuntImage({ path, blob }, { ownerUserId: owner });
+                    return { imagePath: path };
+                }
+            });
+        window.wordHuntActivity = window.mountWordHunt();
+    });
+    await page.locator('input[type=file]').setInputFiles({
+        name: 'pixel.webp', mimeType: 'image/webp',
+        buffer: Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+    });
+    const pending = page.getByText('Image saved on this device. Upload pending.', { exact: true });
+    const retry = page.getByRole('button', { name: 'Retry upload', exact: true });
+    await pending.waitFor();
+    assert.equal(await page.locator('.word-hunt-next-btn').isDisabled(), true);
+    assert.equal(objects.size, 0, 'First attempt drops before Storage writes the object');
+    await page.evaluate(() => {
+        window.wordHuntActivity.destroy();
+        window.wordHuntActivity = window.mountWordHunt();
+    });
+    await pending.waitFor();
+    assert.equal(objects.size, 1, 'Second attempt writes the object and loses the response');
+    assert.equal(await page.locator('.word-hunt-next-btn').isDisabled(), true);
+    await retry.click();
+    await page.getByText('Image uploaded.', { exact: true }).waitFor();
+    await page.locator('.word-hunt-next-btn').click();
+    await page.getByRole('heading', { name: 'Word Hunt Complete', exact: true }).waitFor();
+    assert.equal(objects.size, 1);
+    assert.equal(uploadAttempts.length, 3);
+    assert.equal(new Set(uploadAttempts).size, 1);
+    assert.ok(objects.get(uploadAttempts[0]).length > 0);
+    const recovered = await page.evaluate(() => ({ progress: window.imageProgress, entry: window.savedWordHunt.Pixel }));
+    assert.equal(recovered.progress.at(-1), true);
+    assert.equal(recovered.entry.pendingImageUpload, false);
+    assert.match(recovered.entry.imagePath, /\/pixel\.webp$/);
     assert.deepEqual(errors, []);
-    console.log('Word Hunt evidence source smoke passed: held actual image processing canceled; real canvas compression and owned migration confirmed.');
+    console.log('Word Hunt evidence source smoke passed: held actual image processing canceled; real canvas compression, owned migration, and interrupted uploads confirmed.');
 } finally {
     await browser?.close();
     server?.kill();
