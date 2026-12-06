@@ -472,6 +472,95 @@ test('private classes enforce ownership and verified enrollment through real aut
                 const unfinished = await admin.from('student_activity_progress').select('is_complete').eq('user_id', neither.id);
                 assert.ifError(unfinished.error);
                 assert.ok(!(unfinished.data || []).some(row => row.is_complete), 'Opening controllers does not complete student work');
+                const wordHuntMaterial = `word-hunt-reconnect-${run}`;
+                materials.push(wordHuntMaterial);
+                await admin.from('vocabularies').insert({
+                    id: wordHuntMaterial, owner_id: a.id, school_id: schoolA, teacher_subject_id: sa.id,
+                    name: 'Word Hunt reconnect', activity_settings: { requiredActivities: ['illustration'] },
+                    words: [{ word: 'Cell', definition: 'A box in a spreadsheet.' }]
+                }).throwOnError();
+                const [wordHunt] = await a.repo.publishMaterial({
+                    classIds: [ca.id], kind: 'vocabulary', materialId: wordHuntMaterial,
+                    expectedRevision: 1, releaseAt: new Date(Date.now() - 60000).toISOString(),
+                    publicationKey: crypto.randomUUID()
+                });
+                const wordHuntUnit = `assignment:${wordHunt.id}`;
+                const { data: prerequisite } = await neither.client.rpc('start_student_activity_attempt', {
+                    p_unit_key: wordHuntUnit, p_vocabulary_id: wordHuntMaterial, p_activity_type: 'flashcards'
+                }).throwOnError();
+                runLocalAuditSql(`update private.student_activity_attempts set started_at=now()-interval '1 minute' where id='${prerequisite.attemptId}';`);
+                await neither.client.rpc('submit_student_activity_progress_v3', {
+                    p_event_id: crypto.randomUUID(), p_unit_key: wordHuntUnit, p_unit_context: {}, p_activity_type: 'flashcards',
+                    p_score: 100, p_is_complete: true, p_is_finished: true, p_attempt_id: prerequisite.attemptId,
+                    p_details: { evidence: { masteredCount: 1, correctCount: 1, totalCount: 1, attemptedCount: 1, firstAttemptCorrectCount: 1 } }
+                }).throwOnError();
+                const objectPath = `${wordHunt.id}/${neither.id}/cell.webp`;
+                const uploads = studentPage.locator('#activity-view input[type=file]');
+                try {
+                    await studentPage.reload();
+                    await studentPage.waitForFunction(() => studentApp.authInitialized && studentApp.routing.routeReady);
+                    await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), wordHunt.id);
+                    await studentPage.locator('#activity-menu-view [data-activity="illustration"]').click();
+                    await studentPage.locator('#word-hunt-definition').fill('A single box in a spreadsheet.');
+                    await studentPage.locator('#word-hunt-example-one').fill('I entered the value in one cell.');
+                    await studentPage.locator('#word-hunt-example-two').fill('Each cell can contain a formula.');
+                    const uploadAttempts = [];
+                    await studentPage.route(url => url.pathname.endsWith('/object/word-hunt-images/' + objectPath), async route => {
+                        if (route.request().method() !== 'POST') return route.continue();
+                        if (!uploadAttempts.length) {
+                            uploadAttempts.push('dropped before write');
+                            return route.abort('internetdisconnected');
+                        }
+                        const response = await route.fetch();
+                        uploadAttempts.push(response.status());
+                        if (uploadAttempts.length === 2) return route.abort('internetdisconnected');
+                        await route.fulfill({ response });
+                    });
+                    await uploads.setInputFiles({
+                        name: 'cell.webp', mimeType: 'image/webp',
+                        buffer: Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+                    });
+                    const pending = studentPage.getByText('Image saved on this device. Upload pending.', { exact: true });
+                    const retry = studentPage.getByRole('button', { name: 'Retry upload', exact: true });
+                    await pending.waitFor();
+                    assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true,
+                        'Pending evidence must not count as finished');
+                    const bucket = a.client.storage.from('word-hunt-images');
+                    const folder = `${wordHunt.id}/${neither.id}`;
+                    const before = await bucket.list(folder);
+                    assert.ifError(before.error);
+                    assert.equal(before.data.length, 0);
+                    await retry.click();
+                    await pending.waitFor();
+                    assert.deepEqual(uploadAttempts, ['dropped before write', 200],
+                        'Storage saved the image before its reply was lost');
+                    const first = await bucket.download(objectPath);
+                    assert.ifError(first.error);
+                    assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true);
+                    await retry.click();
+                    await studentPage.getByText('Image uploaded.', { exact: true }).waitFor();
+                    await studentPage.locator('.word-hunt-next-btn').click();
+                    await studentPage.getByRole('heading', { name: 'Word Hunt Complete', exact: true }).waitFor();
+                    let confirmed;
+                    for (let check = 0; check < 30; check++) {
+                        const { data } = await a.client.rpc('list_word_hunt_reviews_school_v1', { p_school_id: schoolA }).throwOnError();
+                        confirmed = data.filter(row => row.userId === neither.id && row.units[wordHuntUnit]?.wordHunt?.Cell?.imagePath === objectPath
+                            && row.units[wordHuntUnit]?.scores?.illustration?.score === 100);
+                        if (confirmed.length) break;
+                        await new Promise(resolve => setTimeout(resolve, 250));
+                    }
+                    assert.equal(confirmed.length, 1, 'The teacher sees one Word Hunt entry with its confirmed image');
+                    const files = await bucket.list(folder);
+                    assert.ifError(files.error);
+                    assert.deepEqual(files.data.map(file => file.name), ['cell.webp']);
+                    const downloaded = await bucket.download(objectPath);
+                    assert.ifError(downloaded.error);
+                    assert.ok(downloaded.data.size > 0, 'The teacher can open the retried image');
+                    assert.deepEqual(Buffer.from(await downloaded.data.arrayBuffer()), Buffer.from(await first.data.arrayBuffer()));
+                    assert.deepEqual(uploadAttempts, ['dropped before write', 200, 200]);
+                } finally {
+                    await admin.storage.from('word-hunt-images').remove([objectPath]);
+                }
                 await teacherPage.evaluate(() => window.scrollTo(0, 0));
                 await teacherPage.screenshot({ path: '/tmp/sparks-private-teacher-classes.png' });
                 await studentPage.screenshot({ path: '/tmp/sparks-private-student-classes.png' });
