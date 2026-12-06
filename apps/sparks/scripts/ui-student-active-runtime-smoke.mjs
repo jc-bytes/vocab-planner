@@ -37,9 +37,13 @@ try {
             .filter(name => /^(start_versioned_activity_progress|save_versioned_activity_progress)_owned_v1$/.test(name));
         await page.goto(activityUrl('flashcards'));
         await page.getByRole('button', { name: 'Completed', exact: true }).waitFor();
-        delete unit.states.flashcards;
+        // Production can retain just the first-attempt evidence for the finished board.
+        unit.scores.flashcards.latestAttempt.state = {
+            attemptsByCard: board.attemptsByCard, firstAttemptCorrectCards: board.firstAttemptCorrectCards
+        };
+        unit.states.flashcards = { ...board, currentIndex: 0, answeredCards: [], firstAttemptCorrectCards: [], attemptsByCard: {} };
         await page.reload();
-        await page.getByRole('button', { name: 'Completed', exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Completed', exact: true }).waitFor({ timeout: 10000 });
         await page.locator('#prev-card').click();
         await page.evaluate(() => studentApp.activities.flushPendingActivityProgress());
         assert.deepEqual(writes(), [], 'Opening, reloading and reviewing completed Flashcards must not write another attempt');

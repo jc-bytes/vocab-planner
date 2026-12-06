@@ -56,9 +56,15 @@ export class FlashcardsActivity extends FlashcardsEmber {
         // A delayed cloud snapshot must not replace newer same-assignment work.
         const localSavedAt = Number(localState?.savedAt) || 0;
         const initialSavedAt = Number(this.initialState?.savedAt) || 0;
-        const state = localSavedAt > initialSavedAt
+        const savedState = localSavedAt > initialSavedAt
             ? localState : (this.initialState || localState);
-        if (!state) return false;
+        if (!savedState) return false;
+        // Finished results can retain only accuracy evidence instead of the full board.
+        const state = this.readOnly && !Array.isArray(savedState.answeredCards)
+            ? { ...savedState, masteryVersion: FLASHCARD_MASTERY_VERSION,
+                answeredCards: this.words.map((_, index) => index),
+                currentIndex: this.words.length - 1, ember: { introduced: true, completed: true } }
+            : savedState;
         const guide = state.ember || {};
         this.guideSkipped = guide.skipped === true;
         this.introductionShown = guide.introduced === true || (state.answeredCards?.length > 0);
