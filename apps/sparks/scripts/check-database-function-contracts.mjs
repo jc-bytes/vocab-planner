@@ -28,6 +28,14 @@ const routines = JSON.parse(execFileSync(command, [...prefix,
     `
 ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }));
 assert.ok(routines.length > 0, 'Connected database has no Sparks functions.');
+// Keep generated files stable across PostgreSQL database collations.
+for (const routine of routines) routine.acl.sort();
+routines.sort((a, b) => {
+    const left = a.schema + '\t' + a.signature;
+    const right = b.schema + '\t' + b.signature;
+    if (left < right) return -1;
+    return Number(left > right);
+});
 
 if (mode === '--catalog') {
     process.stdout.write(JSON.stringify(routines, null, 2) + '\n');
@@ -99,7 +107,7 @@ if (mode === '--write') mkdirSync(directory, { recursive: true });
 for (const [name, content] of Object.entries(artifacts)) {
     const path = new URL(name, directory);
     if (mode === '--write') writeFileSync(path, content);
-    else assert.equal(readFileSync(path, 'utf8'), content, `${name} differs from the database or the current JavaScript.\n`
+    else assert.ok(readFileSync(path, 'utf8') === content, `${name} differs from the database or the current JavaScript.\n`
         + 'Check the difference, then regenerate from a clean local migration replay.');
 }
 console.log(`${definitions.length} wallet and progress definitions and ${catalog.length} callable public functions.`);

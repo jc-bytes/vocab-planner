@@ -889,6 +889,15 @@ AS $function$
 $function$;
 
 -- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
+CREATE OR REPLACE FUNCTION public.start_student_activity_attempt(p_unit_key text, p_vocabulary_id text, p_activity_type text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO 'public', 'private', 'extensions'
+AS $function$
+    select private.start_student_activity_attempt(p_unit_key, p_vocabulary_id, p_activity_type);
+$function$;
+
+-- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
 CREATE OR REPLACE FUNCTION public.start_student_activity_attempt_owned_v1(p_expected_user_id uuid, p_unit_key text, p_vocabulary_id text, p_activity_type text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -900,15 +909,6 @@ begin
     end if;
     return private.start_student_activity_attempt(p_unit_key, p_vocabulary_id, p_activity_type);
 end;
-$function$;
-
--- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
-CREATE OR REPLACE FUNCTION public.start_student_activity_attempt(p_unit_key text, p_vocabulary_id text, p_activity_type text)
- RETURNS jsonb
- LANGUAGE sql
- SET search_path TO 'public', 'private', 'extensions'
-AS $function$
-    select private.start_student_activity_attempt(p_unit_key, p_vocabulary_id, p_activity_type);
 $function$;
 
 -- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
@@ -984,6 +984,15 @@ AS $function$
 $function$;
 
 -- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
+CREATE OR REPLACE FUNCTION public.submit_student_game_score(p_game_id text, p_score numeric, p_metadata jsonb DEFAULT '{}'::jsonb)
+ RETURNS scores
+ LANGUAGE sql
+ SET search_path TO 'public', 'private', 'extensions'
+AS $function$
+    select private.submit_student_game_score(p_game_id, p_score, p_metadata);
+$function$;
+
+-- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
 CREATE OR REPLACE FUNCTION public.submit_student_game_score_owned_v1(p_expected_user_id uuid, p_game_id text, p_score numeric, p_metadata jsonb DEFAULT '{}'::jsonb)
  RETURNS scores
  LANGUAGE plpgsql
@@ -995,15 +1004,6 @@ begin
     end if;
     return private.submit_student_game_score(p_game_id, p_score, p_metadata);
 end;
-$function$;
-
--- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
-CREATE OR REPLACE FUNCTION public.submit_student_game_score(p_game_id text, p_score numeric, p_metadata jsonb DEFAULT '{}'::jsonb)
- RETURNS scores
- LANGUAGE sql
- SET search_path TO 'public', 'private', 'extensions'
-AS $function$
-    select private.submit_student_game_score(p_game_id, p_score, p_metadata);
 $function$;
 
 -- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres

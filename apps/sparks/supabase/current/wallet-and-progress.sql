@@ -481,6 +481,16 @@ begin
 end $function$;
 
 -- Owner: postgres | ACL: postgres=X/postgres
+CREATE OR REPLACE FUNCTION private.get_student_progress_event_receipt(p_user_id uuid, p_event_id text, p_operation text, p_request_hash text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    select private.get_student_progress_event_receipt($1,$2,$3,$4,null,null);
+$function$;
+
+-- Owner: postgres | ACL: postgres=X/postgres
 CREATE OR REPLACE FUNCTION private.get_student_progress_event_receipt(p_user_id uuid, p_event_id text, p_operation text, p_request_hash text, p_unit_key text, p_activity_type text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -527,16 +537,6 @@ begin
     if result is null then raise exception 'Current student progress could not be loaded.'; end if;
     return result;
 end;
-$function$;
-
--- Owner: postgres | ACL: postgres=X/postgres
-CREATE OR REPLACE FUNCTION private.get_student_progress_event_receipt(p_user_id uuid, p_event_id text, p_operation text, p_request_hash text)
- RETURNS jsonb
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-    select private.get_student_progress_event_receipt($1,$2,$3,$4,null,null);
 $function$;
 
 -- Owner: postgres | ACL: postgres=X/postgres

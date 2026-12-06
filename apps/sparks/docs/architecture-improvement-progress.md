@@ -65,3 +65,5 @@ Continue from the committed files. Keep the database upgrade ahead of the web pu
 The two new migrations also passed a rollback rehearsal against the December 5 production restore. Fingerprints matched for all 238 wallet summaries, 61,524 coin actions, 107,025 progress receipts, 8 attempts, 445 topic records, and one quiz draft. The rehearsal rolled back both function replacements. Production has received no writes from this work.
 
 The final unit run on the restored 158-file chain passed all 1,840 tests. A retry of the authenticated browser check against the explicitly isolated validation stack reached student sign-in, where the local Supabase gateway returned HTTP 504 before the changed wallet request ran. The log is `/tmp/sparks-architecture-class-selector.log`. The checked-in SQL reference also includes complete bodies and grants for all 121 callable public routines.
+
+The wallet and public SQL references also matched the final 158-migration replay after sorting catalog entries independently of database collation. The comparison now yields the same files in the native and embedded test environments.
