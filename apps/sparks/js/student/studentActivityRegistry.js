@@ -159,14 +159,16 @@ function createWordListActivity({
     prepared,
     onProgress,
     onSaveState,
-    savedState
+    savedState,
+    readOnly
 }) {
     return new ActivityClass(
         container,
         prepared.words,
         onProgress,
         onSaveState,
-        savedState
+        savedState,
+        ...(readOnly ? [{ readOnly }] : [])
     );
 }
 

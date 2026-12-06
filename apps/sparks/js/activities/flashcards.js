@@ -8,13 +8,14 @@ import { sameFlashcardProgress } from '../student/studentActivityStateValues.js'
 const FLASHCARD_MASTERY_VERSION = 3;
 
 export class FlashcardsActivity extends FlashcardsEmber {
-    constructor(container, words, onProgress, onSaveState, initialState) {
+    constructor(container, words, onProgress, onSaveState, initialState, { readOnly = false } = {}) {
         super();
         this.container = container;
         this.words = words;
         this.onProgress = onProgress;
         this.onSaveState = onSaveState;
         this.initialState = initialState;
+        this.readOnly = readOnly;
 
         this.currentIndex = 0;
         this.isFlipped = true;
@@ -49,7 +50,7 @@ export class FlashcardsActivity extends FlashcardsEmber {
     }
 
     restoreState() {
-        const localState = this.loadLocalState();
+        const localState = this.readOnly ? null : this.loadLocalState();
         this.lastDeviceSnapshot = localState;
         this.lastAppSnapshot = this.initialState;
         // A delayed cloud snapshot must not replace newer same-assignment work.
@@ -126,6 +127,7 @@ export class FlashcardsActivity extends FlashcardsEmber {
     }
 
     saveState() {
+        if (this.readOnly) return;
         const state = {
             masteryVersion: FLASHCARD_MASTERY_VERSION,
             ember: { skipped: !!this.guideSkipped, introduced: !!this.introductionShown,

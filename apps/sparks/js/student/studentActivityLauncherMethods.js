@@ -1,7 +1,7 @@
 import { assignmentUnavailableMessage } from '../services/assignmentAvailability.js';
 import { activityHasPlayableRound, weeklyVocabularyVisible } from './weeklyVocabularyPolicy.js';
 import { loadStudentFeatureStyles } from './studentFeatureStyleLoader.js';
-import { $ } from '../main.js';
+import { $, createElement } from '../main.js';
 import { notifications } from '../notifications.js';
 import { getSubjectBySlug, getVocabSubjectSlug } from '../services/vocabularyApi.js';
 import { getActivityStartupMessage, renderActivityStartupError, runActivityStartupStage } from './studentActivityStartupRecovery.js';
@@ -9,6 +9,7 @@ import { getStudentActivity } from './studentActivityRegistry.js';
 import { schoolContext } from '../services/schoolContext.js';
 import { getActiveStudentStorageOwner } from './persistence/studentStorage.js';
 import { getStudentPageSkeleton, setStudentPageLoading } from './studentLoadingSkeletons.js';
+import { areActivityStatesEquivalent, sameFlashcardProgress } from './studentActivityStateValues.js';
 
 const ACTIVITY_DESCRIPTOR_CONTRACT_ERROR = 'ACTIVITY_DESCRIPTOR_CONTRACT';
 
@@ -101,6 +102,7 @@ export class StudentActivityLauncher {
             onProgress: context.onProgress,
             onSaveState: context.onSaveState,
             savedState: context.savedState,
+            readOnly: context.readOnly,
             persistenceId: context.persistenceId,
             onNewRound: context.onNewRound,
             featureContext: context.featureContext
@@ -244,6 +246,7 @@ export class StudentActivityLauncher {
         }
         this.sm.switchView('activity-view');
         this.setActivityHeaderTitle(type);
+        $('#activity-progress-indicator')?.classList.add('hidden');
 
         const container = $('#activity-container');
         if (!container) {
@@ -261,7 +264,7 @@ export class StudentActivityLauncher {
         $('#activity-view')?.classList.remove('flashcards-active');
         container.innerHTML = getStudentPageSkeleton('activity', 'Loading activity', { activityType: type });
 
-        let ActivityClass,learningPrepared=null;
+        let ActivityClass, learningPrepared = null, finishedAttempt = null;
         const launchController = session.activityLaunchController;
         const cancelStartup = () => launchController?.abort();
         if (navigation?.aborted) cancelStartup();
@@ -284,6 +287,8 @@ export class StudentActivityLauncher {
                             learningPrepared=await prepareVocabularyLearning(this.sm,type,{signal});
                         }
                         if(learningPrepared)return learningPrepared.session?.attempt || learningPrepared;
+                        finishedAttempt = this.getFinishedAttempt(type, options);
+                        if (finishedAttempt) return finishedAttempt;
                         return this.activities.startVerifiedActivityAttempt(type, { ...launchOptions, signal });
                     })();
                 }, { ...launchOptions, retry: false }))
@@ -295,7 +300,7 @@ export class StudentActivityLauncher {
             console.error('Failed to prepare the activity:', error);
             const message = this.getActivityLoadErrorMessage(error);
             setStudentPageLoading(activityView, false);
-            this.renderActivityError(container, type, unitId, message, error);
+            this.renderActivityError(container, type, unitId, message, error, options);
             notifications.error(message);
             return;
         } finally {
@@ -315,9 +320,22 @@ export class StudentActivityLauncher {
             return;
         }
 
+        const startNewRound = async () => {
+            if (!isCurrentLaunch()) return;
+            this.activities.resetActivityState(type);
+            await this.startActivity(type, { fromRoute: true, newRound: true });
+        };
+        const activityDescriptor = getStudentActivity(type);
+        const initialState = finishedAttempt?.state ?? this.sm.unitStates?.[type] ?? null;
+        if (finishedAttempt && (type !== 'flashcards' || !initialState)) {
+            this.renderFinishedAttempt(container, finishedAttempt, activityDescriptor, startNewRound);
+            setStudentPageLoading(activityView, false);
+            return;
+        }
+
         let replaying = false;
         const onProgress = scoreData => {
-            if (!isCurrentLaunch() || replaying) return;
+            if (!isCurrentLaunch() || replaying || finishedAttempt) return;
             const attempt = session.activityAttempt;
             if (!scoreData.isReplay || attempt?.progressProtocol !== 1) {
                 this.activities.handleAutoSave(scoreData);
@@ -333,18 +351,15 @@ export class StudentActivityLauncher {
                     this.renderActivityError(container, type, unitId, 'Your previous result is still syncing. Try again once it is saved.');
                     return;
                 }
-                this.activities.resetActivityState(type);
-                await this.startActivity(type, { fromRoute: true });
+                await startNewRound();
             })().catch(error => {
                 if (isCurrentLaunch()) this.renderActivityError(container, type, unitId, 'Reopen this activity to try again.', error);
             });
         };
         const onSaveState = stateData => {
-            if (isCurrentLaunch() && !replaying) this.activities.handleStateSave(stateData);
+            if (isCurrentLaunch() && !replaying && !finishedAttempt) this.activities.handleStateSave(stateData);
         };
-        const initialState = this.sm.unitStates ? this.sm.unitStates[type] : null;
         const settings = vocab.activitySettings || {};
-        const activityDescriptor = getStudentActivity(type);
         const playableWords = vocab.words.filter(word => this.activities.isActivityWordPlayable(type, word));
         if (!isCurrentLaunch()) return;
         container.innerHTML = '';
@@ -382,11 +397,10 @@ export class StudentActivityLauncher {
                     ),
                     onProgress,
                     onSaveState,
+                    readOnly: Boolean(finishedAttempt),
                     persistenceId: this.activities.getUnitProgressKey?.(vocab) || vocab.id || vocab.name,
                     onNewRound: () => {
-                        if (!isCurrentLaunch()) return;
-                        this.activities.resetActivityState(type);
-                        this.startActivity(type, { fromRoute: true }).catch(error => {
+                        startNewRound().catch(error => {
                             console.error(`Failed to restart ${type}:`, error);
                         });
                     },
@@ -398,7 +412,7 @@ export class StudentActivityLauncher {
             if (!isCurrentLaunch()) return;
             console.error('Failed to start activity:', error);
             setStudentPageLoading(activityView, false);
-            this.renderActivityError(container, type, unitId, undefined, { stage: 'construction', code: error?.code });
+            this.renderActivityError(container, type, unitId, undefined, { stage: 'construction', code: error?.code }, options);
             notifications.error('This activity could not start.');
             return;
         }
@@ -428,10 +442,44 @@ export class StudentActivityLauncher {
             }
             if (!isCurrentLaunch()) return;
         }
-        session.startActivityTimer();
-        const restored = this.getRestoredCompletion(type, initialState, activityInstance, playableWords);
-        if (restored && isCurrentLaunch()) this.activities.handleAutoSave(restored);
+        if (finishedAttempt) {
+            const indicator = $('#activity-progress-indicator');
+            if (indicator && Number.isFinite(finishedAttempt.score)) {
+                indicator.textContent = `Progress: ${finishedAttempt.score}%`;
+                indicator.classList.remove('hidden');
+            }
+        } else {
+            session.startActivityTimer();
+            const restored = this.getRestoredCompletion(type, initialState, activityInstance, playableWords);
+            if (restored && isCurrentLaunch()) this.activities.handleAutoSave(restored);
+        }
         setStudentPageLoading(activityView, false);
+    }
+
+    getFinishedAttempt(type, options) {
+        if (options.newRound || this.sm.authDisabled || !this.sm.currentUser || type === 'illustration') return null;
+        const attempt = this.sm.unitScores?.[type]?.latestAttempt;
+        if (!attempt?.attemptId || !attempt.finishedAt || !(attempt.mastered || attempt.captureQuality === 'complete')) return null;
+        // A newer checkpoint may belong to a round the student started after this result.
+        const state = this.sm.unitStates?.[type];
+        if (!state) return attempt;
+        if (state._attemptId) return state._attemptId === attempt.attemptId ? attempt : null;
+        const sameBoard = type === 'flashcards' ? sameFlashcardProgress : areActivityStatesEquivalent;
+        return sameBoard(state, attempt.state) ? attempt : null;
+    }
+
+    renderFinishedAttempt(container, attempt, descriptor, startNewRound) {
+        const summary = createElement('div', 'completion-screen');
+        summary.append(createElement('h2', 'activity-result-heading',
+            `${descriptor.title} ${attempt.mastered ? 'complete' : 'finished'}`));
+        if (Number.isFinite(attempt.score)) summary.append(createElement('p', '', `Score ${attempt.score}%`));
+        if (!descriptor.nonReplayable) {
+            const button = createElement('button', 'btn primary-btn', attempt.mastered ? 'Play again' : 'Try again');
+            button.type = 'button';
+            button.onclick = () => startNewRound().catch(error => console.error('Could not start another round:', error));
+            summary.append(button);
+        }
+        container.replaceChildren(summary);
     }
 
     getRestoredCompletion(type, initialState, activity, playableWords) {
@@ -469,13 +517,13 @@ export class StudentActivityLauncher {
         return getActivityStartupMessage(error);
     }
 
-    renderActivityError(container, type, unitId, message = 'Your progress is safe. Try loading it again.', error = null) {
+    renderActivityError(container, type, unitId, message = 'Your progress is safe. Try loading it again.', error = null, options = {}) {
         renderActivityStartupError(container, {
             error,
             message,
             retry: () => {
                 this.activities.moduleLoader.clearActivityModule(type);
-                this.startActivity(type, { fromRoute: true }).catch(error => {
+                this.startActivity(type, { ...options, fromRoute: true }).catch(error => {
                     console.error('Failed to retry activity:', error);
                 });
             },

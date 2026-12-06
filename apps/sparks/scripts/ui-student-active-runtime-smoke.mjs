@@ -17,6 +17,54 @@ try {
     server = await ensureViteServer({ baseUrl, probePath: '/student.html', host: '127.0.0.1', port,
         ...(built ? { args: ['vite', 'preview', '--outDir', 'dist-desktop', '--host', '127.0.0.1', '--port', String(port), '--strictPort'] } : {}) });
     browser = await chromium.launch();
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage();
+        const fixture = await installStudentAssignedFlowFixture(page);
+        const unitId = `assignment.${fixture.ids.assignment}`;
+        const activityUrl = type => `${baseUrl}/student.html#/unit/${unitId}/activity/${type}`;
+        const unit = fixture.progress.units[`assignment:${fixture.ids.assignment}`];
+        const attemptId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        const answeredCards = fixture.detail.content.words.map((_, index) => index);
+        const board = { masteryVersion: 3, currentIndex: answeredCards.length - 1, answeredCards,
+            firstAttemptCorrectCards: answeredCards, attemptsByCard: Object.fromEntries(answeredCards.map(index => [index, 1])),
+            score: 100, ember: { skipped: true, introduced: true, completed: true }, _attemptId: attemptId };
+        unit.states.flashcards = board;
+        unit.scores.flashcards.latestAttempt = { attemptId, finishedAt: '2026-10-02T12:00:00Z', state: board, score: 100, mastered: true };
+        fixture.detail.content.activitySettings.requiredActivities = ['flashcards', 'quiz'];
+        unit.scores.quiz = { latestAttempt: { attemptId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            finishedAt: '2026-10-02T12:00:00Z', score: 40, mastered: false, captureQuality: 'complete' } };
+        const writes = () => fixture.calls.map(call => call.name)
+            .filter(name => /^(start_versioned_activity_progress|save_versioned_activity_progress)_owned_v1$/.test(name));
+        await page.goto(activityUrl('flashcards'));
+        await page.getByRole('button', { name: 'Completed', exact: true }).waitFor();
+        delete unit.states.flashcards;
+        await page.reload();
+        await page.getByRole('button', { name: 'Completed', exact: true }).waitFor();
+        await page.locator('#prev-card').click();
+        await page.evaluate(() => studentApp.activities.flushPendingActivityProgress());
+        assert.deepEqual(writes(), [], 'Opening, reloading and reviewing completed Flashcards must not write another attempt');
+        await page.goto(activityUrl('quiz'));
+        await page.getByRole('heading', { name: 'Quiz finished' }).waitFor();
+        assert.deepEqual(writes(), [], 'Opening a scored but unmastered result must not start another attempt');
+        await page.getByRole('button', { name: 'Try again', exact: true }).click();
+        await page.getByText(/^Question 1 of /).waitFor();
+        assert.deepEqual(writes(), ['start_versioned_activity_progress_owned_v1'], 'An explicit retry starts one fresh attempt');
+        await context.close();
+        console.log('Completed Flashcards and finished Quiz reopen without writes. An explicit Quiz retry starts one attempt.');
+        const draftContext = await browser.newContext({ serviceWorkers: 'block' }), draftPage = await draftContext.newPage();
+        const draftFixture = await installStudentAssignedFlowFixture(draftPage);
+        const draftUnit = draftFixture.progress.units[`assignment:${draftFixture.ids.assignment}`];
+        draftUnit.scores.flashcards = unit.scores.flashcards;
+        draftUnit.states.flashcards = { ...board, currentIndex: 1, answeredCards: [0], firstAttemptCorrectCards: [0],
+            attemptsByCard: { 0: 1 }, _attemptId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' };
+        await draftPage.goto(activityUrl('flashcards'));
+        await draftPage.waitForFunction(() => window.studentApp?.activityInstance?.answeredCards?.size === 1);
+        assert.equal(await draftPage.evaluate(() => studentApp.activityInstance.readOnly), false);
+        assert.equal(draftFixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 1,
+            'A newer unfinished checkpoint still opens through the editable attempt flow');
+        await draftContext.close();
+        console.log('A newer unfinished Flashcards checkpoint opens for editing.');
+    }
     for (const view of ['menu', 'units', 'sparks', 'arcade', 'activity']) {
         const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage();
         const fixture = await installStudentAssignedFlowFixture(page, { completeRequiredActivities: true });

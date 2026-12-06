@@ -73,5 +73,5 @@ export async function installStudentAssignedFlowFixture(page, { startEnrolled = 
         }
         await route.fulfill({ status: 200, headers, body: JSON.stringify(data) });
     });
-    return { ids, calls, errors, detail, holdReads() { holdRead = true; }, releaseRead() { holdRead = false; releaseRead?.(); }, hasPendingRead: () => Boolean(releaseRead) };
+    return { ids, calls, errors, detail, progress, holdReads() { holdRead = true; }, releaseRead() { holdRead = false; releaseRead?.(); }, hasPendingRead: () => Boolean(releaseRead) };
 }
