@@ -80,11 +80,16 @@ const inventory = catalog.map(routine => {
     return [routine.signature, routine.owner, routine.anon, routine.authenticated,
         references.map(([file]) => file).join(', ') || '-'].join('\t');
 });
-const artifacts = {
-    'wallet-and-progress.sql': '-- Generated with scripts/check-database-function-contracts.mjs --write.\n'
+function formatDefinitions(routinesToWrite) {
+    return '-- Generated with scripts/check-database-function-contracts.mjs --write.\n'
         + '-- Reference for the effective functions. Apply changes through migrations.\n\n'
-        + definitions.map(routine => `-- Owner: ${routine.owner} | ACL: ${routine.acl.join(', ')}\n`
-            + routine.definition.trimEnd() + ';\n').join('\n'),
+        + routinesToWrite.map(routine => `-- Owner: ${routine.owner} | ACL: ${routine.acl.join(', ')}\n`
+            + routine.definition.trimEnd() + ';\n').join('\n');
+}
+
+const artifacts = {
+    'wallet-and-progress.sql': formatDefinitions(definitions),
+    'public-rpc.sql': formatDefinitions(catalog),
     'public-rpc-inventory.tsv': 'signature\towner\tanon\tauthenticated\tliteral_js_references\n'
         + inventory.join('\n') + '\n'
 };
