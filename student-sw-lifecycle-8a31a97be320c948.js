@@ -134,4 +134,4 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
     };
 };
 
-self.installStudentWorkerLifecycle({"cachePrefix":"vocabulary-student-graph-2fb7fee65d5680cf"});
+self.installStudentWorkerLifecycle({"cachePrefix":"vocabulary-student-graph-8a31a97be320c948"});
