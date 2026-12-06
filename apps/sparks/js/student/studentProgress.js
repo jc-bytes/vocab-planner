@@ -41,30 +41,6 @@ export class StudentProgress {
         return this.core.normalizeCoinData(coinData);
     }
 
-    normalizeTimestamp(timestamp) {
-        return this.core.normalizeTimestamp(timestamp);
-    }
-
-    coinHistoryFingerprint(entry = {}) {
-        return this.core.coinHistoryFingerprint(entry);
-    }
-
-    normalizeCoinHistory(history = []) {
-        return this.core.normalizeCoinHistory(history);
-    }
-
-    timestampMs(value) {
-        return this.core.timestampMs(value);
-    }
-
-    latestCoinHistoryMs(history = this.sm.coinHistory) {
-        return this.core.latestCoinHistoryMs(history);
-    }
-
-    getUnsyncedLocalCoinHistory(cloudHistory = []) {
-        return this.core.getUnsyncedLocalCoinHistory(cloudHistory);
-    }
-
     loadLocalProgress(options = {}) {
         return this.core.loadLocalProgress(options);
     }
@@ -93,8 +69,8 @@ export class StudentProgress {
         this.scheduledCloudSaveTimeout = null;
     }
 
-    applyCoinSnapshot(coinData, coinHistory, options = {}) {
-        return this.core.applyCoinSnapshot(coinData, coinHistory, options);
+    applyCoinSnapshot(coinData, options = {}) {
+        return this.core.applyCoinSnapshot(coinData, options);
     }
 
     applyProgressSnapshot(progress, options = {}) {
@@ -151,10 +127,6 @@ export class StudentProgress {
 
     dataURLToBlob(dataUrl) {
         return this.cloud.dataURLToBlob(dataUrl);
-    }
-
-    addCoinHistory(type, amount, source, description = '') {
-        return this.coins.addCoinHistory(type, amount, source, description);
     }
 
     addCoins(amount, source = 'activity', description = '', options = {}) {

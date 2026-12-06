@@ -87,6 +87,8 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
        details:{summary:'Final',accuracy:100,evidence:{totalCount:1,correctCount:1,attemptedCount:1,firstAttemptCorrectCount:1}}});
     const directFinal=makeFinal(legacy);
     await oldSave(makePayload(legacy,'initial'));
+    assert.equal((await counts()).receipts,2);
+    const legacyInitialReceiptBytes=await value(`select sum(pg_column_size(r))::int from ${receipts} r`);
     await oldSave(makePayload(legacy,'current'));
     const oldMid=await current(legacy);
     await db.query("update private.student_activity_attempts set started_at=now()-interval '2 minutes' where id=$1",[legacy]);
@@ -100,7 +102,10 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
     await assert.rejects(startLegacy(),/PROGRESS_VERSION_REQUIRED/);
     const first=deviceA.make(id,0,makePayload(id,'initial'));const accepted=await deviceA.send(first);
     assert.equal(accepted.status,'retained');assert.equal(accepted.revision,1);
-    const countFirst=await counts();assert.equal(countFirst.receipts,2);assert.equal(countFirst.coins,1);
+    const countFirst=await counts();assert.equal(countFirst.receipts,1);assert.equal(countFirst.coins,1);
+    const versionedInitialReceiptBytes=await value(`select sum(pg_column_size(r))::int from ${receipts} r`);
+    assert.ok(versionedInitialReceiptBytes < legacyInitialReceiptBytes);
+    t.diagnostic(`First retained save receipt row bytes: ${legacyInitialReceiptBytes} legacy, ${versionedInitialReceiptBytes} versioned`);
     const reservedConflict=deviceB.make(id,0,makePayload(id,'competing for first slot'));
     assert.equal((await deviceB.send(reservedConflict)).status,'stale');
     const one=deviceA.make(id,1,makePayload(id,'current'));
@@ -140,7 +145,7 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
     assert.equal((await deviceB.send(staleScored)).status,'stale');assert.equal((await deviceB.send(staleFinish)).status,'stale');
     assert.deepEqual(await counts(),countFirst);
     const sameSlot=deviceA.make(id,3,makePayload(id,'fixed accuracy changed',20,76));const change=await deviceA.send(sameSlot);
-    assert.equal(change.status,'retained');assert.equal((await counts()).receipts,countFirst.receipts+2);
+    assert.equal(change.status,'retained');assert.equal((await counts()).receipts,countFirst.receipts+1);
     const scored=deviceA.make(id,4,makePayload(id,'scored',65,81)),earned=await deviceA.send(scored);
     assert.equal(earned.status,'retained');assert.ok((await counts()).coins>countFirst.coins);
     let base=5;
@@ -182,11 +187,18 @@ test('ordinary progress versions preserve legacy grading, prevent stale writes a
     await db.query(`update ${receipts} set created_at=now()-interval '8 days'`);
     await db.query('select * from private.maintain_aged_activity_confirmations(1000)');
     await db.query('select * from private.maintain_aged_activity_confirmations(1000)');
-    const aged=await counts();assert.ok(aged.markers>=6);assert.equal(aged.receipts,0);
+    const aged=await counts();assert.equal(aged.markers,total.receipts);assert.equal(aged.receipts,0);
     const oldFinalReply=await deviceA.send(fin);assert.equal(oldFinalReply.status,'duplicate');
     assert.equal(oldFinalReply.progress.activity.isComplete,true);
     assert.equal((await deviceB.send(reservedConflict)).status,'stale');
     assert.deepEqual(await counts(),aged);
+    await db.query(`update ${markers} set created_at=now()-interval '91 days'`);
+    await db.query('select * from private.maintain_aged_activity_confirmations(1000)');
+    assert.equal((await counts()).markers,0);
+    assert.equal((await deviceA.send(fin)).status,'finished');
+    assert.equal((await counts()).xp,1);
+    assert.equal((await counts()).coins,total.coins);
+    assert.deepEqual(await current(id),oldFinal);
     const sizes=await value(`select jsonb_build_object('sameRowCompactBytes',pg_column_size(a),
        'sameRowWithNullMetadataBytes',pg_column_size(jsonb_populate_record(null::private.student_activity_attempts,to_jsonb(a)||
          '{"progress_revision":null,"progress_digest":null}')),

@@ -50,7 +50,7 @@ export class StudentProgressCore {
         if (data.coinData) {
             return {
                 coinData: this.normalizeCoinData(data.coinData),
-                coinHistory: this.normalizeCoinHistory(data.coinHistory || [])
+                coinUpdatedAt: this.readCoinUpdatedAt(data)
             };
         }
 
@@ -64,7 +64,7 @@ export class StudentProgressCore {
                 totalSpent: 0,
                 totalGifted: 0
             }),
-            coinHistory: []
+            coinUpdatedAt: this.readCoinUpdatedAt(data)
         };
     }
 
@@ -78,45 +78,6 @@ export class StudentProgressCore {
         };
     }
 
-    normalizeTimestamp(timestamp) {
-        const date = timestamp ? new Date(timestamp) : new Date();
-        return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
-    }
-
-    coinHistoryFingerprint(entry = {}) {
-        return [
-            entry.type || '',
-            Number(entry.amount) || 0,
-            entry.source || '',
-            entry.description || '',
-            entry.timestamp || ''
-        ].join('|');
-    }
-
-    normalizeCoinHistory(history = []) {
-        if (!Array.isArray(history)) return [];
-
-        const byKey = new Map();
-        history.forEach(entry => {
-            if (!entry || typeof entry !== 'object') return;
-            const normalized = {
-                id: entry.id || '',
-                type: entry.type || 'earn',
-                amount: Number(entry.amount) || 0,
-                source: entry.source || 'activity',
-                description: entry.description || '',
-                timestamp: this.normalizeTimestamp(entry.timestamp),
-                clientId: entry.clientId || ''
-            };
-            normalized.id = normalized.id || `legacy-${this.coinHistoryFingerprint(normalized)}`;
-            byKey.set(normalized.id, normalized);
-        });
-
-        return Array.from(byKey.values())
-            .sort((a, b) => this.timestampMs(a.timestamp) - this.timestampMs(b.timestamp))
-            .slice(-100);
-    }
-
     timestampMs(value) {
         if (!value) return 0;
         if (typeof value === 'object' && value.seconds !== undefined) return value.seconds * 1000;
@@ -125,21 +86,18 @@ export class StudentProgressCore {
         return Number.isNaN(parsed) ? 0 : parsed;
     }
 
-    latestCoinHistoryMs(history = this.sm.coinHistory) {
-        return this.normalizeCoinHistory(history).reduce((latest, entry) => {
-            return Math.max(latest, this.timestampMs(entry.timestamp));
-        }, 0);
-    }
-
-    getUnsyncedLocalCoinHistory(cloudHistory = []) {
-        const cloudKeys = new Set(this.normalizeCoinHistory(cloudHistory).map(entry => entry.id));
-        return this.normalizeCoinHistory(this.sm.coinHistory).filter(entry => !cloudKeys.has(entry.id));
+    readCoinUpdatedAt(data) {
+        if (Number.isFinite(data.coinUpdatedAt)) return data.coinUpdatedAt;
+        // Old browser saves used the last transaction time to order wallet updates.
+        if (!Array.isArray(data.coinHistory)) return 0;
+        return data.coinHistory.reduce((latest, entry) =>
+            Math.max(latest, this.timestampMs(entry?.timestamp)), 0);
     }
 
     resetSessionState() {
         this.sm.progressData = { studentProfile: {}, units: {} };
         this.sm.coinData = { ...DEFAULT_COIN_DATA };
-        this.sm.coinHistory = [];
+        this.sm.coinUpdatedAt = 0;
         this.sm.coins = 0;
         this.sm.updateCoinDisplay?.();
         this.updateLevelDisplay();
@@ -165,7 +123,7 @@ export class StudentProgressCore {
                     // Migrate coin data
                     const migrated = this.migrateCoinData(parsed);
                     this.sm.coinData = migrated.coinData;
-                    this.sm.coinHistory = migrated.coinHistory;
+                    this.sm.coinUpdatedAt = migrated.coinUpdatedAt;
                     
                     // Legacy support
                     this.sm.coins = this.sm.coinData.balance;
@@ -186,12 +144,12 @@ export class StudentProgressCore {
             this.sm.progressData ||= { studentProfile: {}, units: {} };
             this.sm.progressData.studentProfile = this.sm.studentProfile;
             this.sm.coinData = this.normalizeCoinData(this.sm.coinData);
-            this.sm.coinHistory = this.normalizeCoinHistory(this.sm.coinHistory);
             // Save both old and new format for compatibility
             this.sm.coins = this.sm.coinData.balance; // Legacy support
             this.sm.progressData.coins = this.sm.coins;
             this.sm.progressData.coinData = this.sm.coinData;
-            this.sm.progressData.coinHistory = this.sm.coinHistory;
+            delete this.sm.progressData.coinHistory;
+            this.sm.progressData.coinUpdatedAt = this.sm.coinUpdatedAt;
             writeStudentJson('progress', this.sm.progressData, {
                 owner: options.ownerUserId || this.sm.currentUser
             });
@@ -209,20 +167,19 @@ export class StudentProgressCore {
         }
     }
 
-    applyCoinSnapshot(coinData, coinHistory, options = {}) {
+    applyCoinSnapshot(coinData, { saveLocal = false, coinUpdatedAt = this.sm.coinUpdatedAt } = {}) {
         this.sm.logStudentDomUpdate?.('student-progress', { source: 'applyCoinSnapshot' });
         const normalizedCoinData = this.normalizeCoinData(coinData);
-        const normalizedHistory = this.normalizeCoinHistory(coinHistory || this.sm.coinHistory);
 
         this.sm.coinData = normalizedCoinData;
-        this.sm.coinHistory = normalizedHistory;
+        this.sm.coinUpdatedAt = coinUpdatedAt;
         this.sm.coins = normalizedCoinData.balance;
         this.sm.progressData.coinData = normalizedCoinData;
-        this.sm.progressData.coinHistory = normalizedHistory;
+        this.sm.progressData.coinUpdatedAt = coinUpdatedAt;
         this.sm.progressData.coins = normalizedCoinData.balance;
         this.sm.updateCoinDisplay();
 
-        if (options.saveLocal) {
+        if (saveLocal) {
             this.saveLocalProgress(true);
         }
     }
@@ -249,10 +206,10 @@ export class StudentProgressCore {
             totalXp: Number(progress.totalXp) || 0,
             coins: migrated.coinData.balance,
             coinData: migrated.coinData,
-            coinHistory: migrated.coinHistory
+            coinUpdatedAt: migrated.coinUpdatedAt
         };
         this.sm.coinData = migrated.coinData;
-        this.sm.coinHistory = migrated.coinHistory;
+        this.sm.coinUpdatedAt = migrated.coinUpdatedAt;
         this.sm.coins = migrated.coinData.balance;
 
         if (this.sm.currentVocab && this.sm.activities?.getUnitProgressKey) {
@@ -275,8 +232,8 @@ export class StudentProgressCore {
 
     shouldApplyIncomingLocalCoins(data) {
         const incoming = this.migrateCoinData(data || {});
-        const incomingLatest = this.latestCoinHistoryMs(incoming.coinHistory);
-        const currentLatest = this.latestCoinHistoryMs(this.sm.coinHistory);
+        const incomingLatest = incoming.coinUpdatedAt;
+        const currentLatest = (this.sm.coinUpdatedAt || 0);
 
         if (incomingLatest > currentLatest) return true;
         if (incomingLatest < currentLatest) return false;
@@ -300,7 +257,7 @@ export class StudentProgressCore {
             if (!this.shouldApplyIncomingLocalCoins(parsed)) return;
 
             const incoming = this.migrateCoinData(parsed);
-            this.applyCoinSnapshot(incoming.coinData, incoming.coinHistory);
+            this.applyCoinSnapshot(incoming.coinData, { coinUpdatedAt: incoming.coinUpdatedAt });
         } catch (error) {
             console.warn('Ignored invalid local coin sync payload:', error);
         }

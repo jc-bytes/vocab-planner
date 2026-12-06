@@ -1,0 +1,48 @@
+# Sparks architecture improvements
+
+Started December 5, 2026 from the production source at `e8f1c5330`. Work is in the Sparks checkout at `~/Documents/sparks-relational-rollout`. Use the entries below to resume. Each entry records what passed, what still needs evidence, and where to continue.
+
+## Release baseline
+
+- The coin release replaced the transaction ledger with compact action keys. Production kept 61,524 retry identities and all wallet balances. Allocated coin record storage fell from 22.95 MB to 11.47 MB.
+- The last production reading showed 141.63 MB across the shared database, with 67.44 MB in Sparks progress receipts. The 90-day receipt prune and confirmation compaction jobs reported successful runs.
+- The application still reads the empty cloud coin history. Production had 121 non-extension public functions executable by authenticated accounts, including multiple generations of some interfaces.
+
+## Work and acceptance
+
+| Area | Acceptance | Status |
+| --- | --- | --- |
+| Wallet | Server owns eligibility. Current browser consumes the explicit decision. Old clients and browser caches recover correctly. Duplicate awards and paid Arcade sessions stay protected. | In progress |
+| Progress receipts | Document operation lifetimes. Reduce storage against an unchanged workload. Compare exact replay inside the retry window and test offline recovery and final evidence at expiry. | Pending measurement |
+| SQL | Keep complete active definitions and a callable inventory. Compare fresh-install and upgrade definitions and grants. Identify real callers before retiring an endpoint. | Fresh validation database starting |
+| Arcade source | Remove unused imports and binary build dependencies from the checkout. Verify the packaged registry and assets. | In progress |
+
+## Recovery notes
+
+Start from the branch shown by `git status -sb`. The old production source and its backup are independent of this work. The local database validation workspace is recorded in `/tmp/sparks-architecture-validation-current`. It can be recreated from tracked migrations. No hosted changes have been made by this work.
+
+To rebuild the two imported games from source, restore the historical pinned tool into a local checkout. The Sparks web and desktop builds consume the checked-in runtime files and do not run these upstream build scripts. Run these commands from `apps/sparks` as needed:
+
+```sh
+git restore --source=e8f1c5330 --worktree -- js/games/the-maze-of-space-goblins-main/closure/closure.jar
+git restore --source=e8f1c5330 --worktree -- js/games/js13k2021-main/tools/shader_minifier.exe
+```
+
+## Checkpoint after implementation
+
+- Arcade source cleanup removed 10 tracked files, 41,113,923 bytes. The packaged build passed the 20-game registry, seven lazy canvas bundles, offline precache, and 30 MB delivery budget. The web/desktop package measured 21.9 MB. The missing production configuration in the first build was resolved for this local check with `ALLOW_MISSING_SUPABASE_CONFIG=1`.
+- Welcome eligibility now comes from one SQL rule used by both the account snapshot and the locked claim. The browser stores a wallet update timestamp. An old local history is read once for its latest timestamp, then dropped on the next save. Database deployment must precede web deployment. Already cached clients still make valid requests and server-side duplicate protection applies.
+- Keep processed coin action keys, welcome status, and paid Arcade recovery details for the account lifetime. Existing clients can send a late event with no trusted age. Purging those keys on a clock would reopen a debit or award. The compact table is the durable proof and cascades when the account is deleted.
+- Versioned activity saves now retain one exact response for the outer request where they previously stored both an intermediate and final response. Replaceable checkpoints still store no receipt. The matched first-save fixture used 736 row bytes for the versioned flow and 1,053 for the legacy flow. This measurement excludes indexes and uses the test fixture's payload. Replays, conflicts from a second device, grading, and frozen attempt evidence passed. Historical receipts use the existing maintenance schedule.
+- Ordinary activity replies are exact until the 7-day compaction boundary. The marker protects the operation and returns current progress through day 90. After expiry the durable version or finished result handles late versioned retries. Other progress receipts keep their existing 90-day policy. The old unit-work receipt is already a small acknowledgment. The current draft writer uses versioned work records. Historical unit-work receipts can age out through the existing job.
+- The initial maintenance budget is 100 MiB allocated across progress receipts and markers. Run `psql -X -v ON_ERROR_STOP=1 -f supabase/snippets/progress_receipt_storage_budget.sql` on a real term fixture and in production using a read-only connection. Review the allocated total, seven-day arrival count, and expired backlog. Measure again after the next busy term. This budget is an operational threshold, with no effect on student saves.
+- The effective SQL reference covers 22 wallet and progress functions. The callable public inventory lists definitions, owners, privileges, and literal source hits. A dash means the literal scan found no current source match. Dynamic calls and cached or desktop clients still need investigation before retiring a grant. The validation workflow checks the reference against a clean migrated database. Use `node scripts/check-database-function-contracts.mjs --write` after an intentional contract change. The script uses local `PG*` connection settings or `SPARKS_TEST_DB_CONTAINER`.
+- Production remains on the prior release. Before promotion, verify on a fresh PostgreSQL 17 Supabase stack and an upgrade from a current backup, compare the installed function definitions and grants, run the release workflow, and apply the database migrations first. Preserve the final test and publication evidence in this log.
+
+## Verification and production differences
+
+- The unit suite passed 1,840 tests. The first browser run stopped when a build required Supabase configuration. The rerun uses the disposable validation stack's URL and publishable key. Its log is `/tmp/sparks-architecture-browser-checks.log`.
+- The full migration replay and staged upgrade matched 481 effective function definitions, owners, and grants in embedded PostgreSQL. Both migrations also applied on the local Supabase PostgreSQL 17 validation stack. The database harness passed initial eligibility, a zero-balance returning student, concurrent welcome claims, and paid Arcade recovery after receipt deletion.
+- The read-only budget query measured 65,396,736 allocated bytes across the receipt and marker relations in the December 5 restore. It reported zero rows beyond retention. The restore predates some background compaction, so its row distribution differs from the live snapshot in the audit.
+- The restored production catalog has two extra public functions that do not occur in the tracked app source or migrations: `save_library_topics_v1(uuid,text,text,text[],integer)` and `save_teacher_quiz_draft_v1(uuid,text,jsonb,integer)`. The 119 shared public function definitions matched. Effective anon and authenticated execution matched for all 119. Hosting grants the service role additional access. The two extra routines return real teacher data types, so trace their owning release and usage before changing their grants or reintroducing their schema into the main migration chain. Preserve the data behind them.
+- Resume with the full Supabase clean-install comparison. The upgrade catalog is `/tmp/sparks-architecture-upgrade-catalog.json` and the clean stack location is in `/tmp/sparks-architecture-clean-current`. Run the same catalog command with `SPARKS_TEST_DB_CONTAINER=supabase_db_sparks_architecture_clean_validation` and compare it to the upgraded catalog. The effective catalog comparison uses `--catalog`; the committed wallet snapshot and callable list use the default check mode.

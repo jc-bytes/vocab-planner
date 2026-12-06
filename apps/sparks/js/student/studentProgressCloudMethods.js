@@ -172,10 +172,7 @@ export class StudentProgressCloud {
         const cloudCoinData = this.progress.migrateCoinData(progress);
         this.sm.progressData.totalXp = Number(progress.totalXp) || 0;
 
-        const coinHistory = Array.isArray(progress.coinHistory)
-            ? cloudCoinData.coinHistory
-            : this.sm.coinHistory;
-        this.progress.applyCoinSnapshot(cloudCoinData.coinData, coinHistory, { saveLocal: true });
+        this.progress.applyCoinSnapshot(cloudCoinData.coinData, { saveLocal: true });
         this.progress.updateLevelDisplay();
         this.sm.setAuthStatus(this.syncQueue.getAuthStatus());
     }
@@ -199,7 +196,7 @@ export class StudentProgressCloud {
         this.sm.progressData.totalXp = Number(progress.totalXp) || 0;
         this.sm.progressData.version = Number(progress.version) || this.sm.progressData.version || 0;
         if (progress.coinData) {
-            this.progress.applyCoinSnapshot(progress.coinData, this.sm.coinHistory, { saveLocal: false });
+            this.progress.applyCoinSnapshot(progress.coinData);
         }
         if (this.sm.currentVocab && this.sm.activities?.getUnitProgressKey?.(this.sm.currentVocab) === unitKey) {
             this.sm.unitScores = units[unitKey].scores;
@@ -274,9 +271,8 @@ export class StudentProgressCloud {
             const cloudCoinData = this.progress.migrateCoinData(data);
             const cloudGiftCoins = cloudCoinData.coinData.giftCoins || 0;
             const localGiftCoins = this.sm.coinData.giftCoins || 0;
-            const hasWelcomeBonus = cloudCoinData.coinHistory.some(entry => entry?.source === 'welcome');
             this.sm.coinData = cloudCoinData.coinData;
-            this.sm.coinHistory = cloudCoinData.coinHistory;
+            this.sm.coinUpdatedAt = cloudCoinData.coinUpdatedAt;
 
             if (cloudGiftCoins > localGiftCoins) {
                 this.progress.showNotificationBadge();
@@ -295,15 +291,15 @@ export class StudentProgressCloud {
                 totalXp: Number(data.totalXp) || 0,
                 coins: this.sm.coins,
                 coinData: this.sm.coinData,
-                coinHistory: this.sm.coinHistory
+                coinUpdatedAt: this.sm.coinUpdatedAt
             };
             this.sm.updateCoinDisplay();
             this.sm.studentProfile = mergedStudentProfile;
             await this.restoreImagesFromProgress({ ...options, ownerUserId });
             if (!isCurrent()) return;
 
-            if (!hasWelcomeBonus && this.sm.coinData.balance === 0 && typeof supabaseService.claimStudentWelcomeBonus === 'function') {
-                const progress = await supabaseService.claimStudentWelcomeBonus({ clientId: this.progress.clientId });
+            if (data.canClaimWelcomeBonus === true) {
+                const progress = await supabaseService.claimStudentWelcomeBonus({ clientId: this.progress.clientId }, { isCurrent });
                 if (!isCurrent()) return;
                 if (progress) {
                     const previousBalance = this.sm.coinData.balance;

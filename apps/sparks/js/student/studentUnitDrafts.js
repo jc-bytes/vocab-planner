@@ -7,7 +7,7 @@ const assignment = /^assignment:[0-9a-f-]{36}$/i;
 const acknowledged = new Set(['saved', 'unchanged', 'conflict', 'already_resolved']);
 const metadata = ['unitKey', 'unitId', 'unitName', 'subjectSlug', 'trimester', 'schoolYear', 'grade'];
 export function editableUnit(unit = {}) {
-    const { _draftSync, scores, coins, coinData, coinHistory, ...work } = unit;
+    const { _draftSync, scores, coins, coinData, coinHistory, coinUpdatedAt, ...work } = unit;
     for (const field of metadata) delete work[field];
     for (const key of ['images','wordHunt']) {
         if (work[key] && typeof work[key] === 'object' && !Object.keys(work[key]).length) delete work[key];

@@ -33,9 +33,17 @@ try {
         select private.ensure_student_progress_summary_v3('${student}');
         select private.ensure_arcade_time_wallet_v1('${student}');
         update public.student_arcade_time set available_seconds=120 where user_id='${student}';`);
+    const initial = await asStudent('select public.get_own_student_progress_v2()');
+    assert.equal(initial.canClaimWelcomeBonus, true);
+    assert.equal(Object.hasOwn(initial, 'coinHistory'), false);
     const claims = await Promise.all(Array.from({length: 2}, () =>
         asStudent(`select public.claim_student_welcome_bonus_v2('${awardId}','first-device')`)));
     assert.deepEqual(claims.map(reply => reply.coins), [100, 100]);
+
+    assert.equal((await asStudent('select public.get_own_student_progress_v2()')).canClaimWelcomeBonus, false);
+    await sql(`update public.student_progress_summary set coins=0 where user_id='${student}'`);
+    assert.equal((await asStudent('select public.get_own_student_progress_v2()')).canClaimWelcomeBonus, false);
+    await sql(`update public.student_progress_summary set coins=100 where user_id='${student}'`);
 
     const purchase = 'start_student_arcade_minute_owned_v1';
     const recover = 'recover_student_arcade_minute_owned_v1';

@@ -51,7 +51,7 @@ function createManager() {
         authDisabled: true,
         currentUser: null,
         coinData: { balance: 0, giftCoins: 0, totalEarned: 0, totalSpent: 0, totalGifted: 0 },
-        coinHistory: [],
+        coinUpdatedAt: 0,
         coins: 0,
         progressData: { units: {} },
         setAuthStatus() {},
@@ -255,8 +255,7 @@ test('coin operations use the coordinator for core persistence', () => {
     assert.equal(manager.coinData.balance, 12);
     assert.equal(manager.coinData.totalEarned, 12);
     assert.equal(manager.coins, 12);
-    assert.equal(manager.coinHistory.length, 1);
-    assert.equal(manager.coinHistory[0].clientId, progress.clientId);
+    assert.ok(manager.coinUpdatedAt > 0);
     assert.equal(saveCount, 1);
 });
 
@@ -345,4 +344,21 @@ test('coin sync observes an account-scoped query and feeds realtime snapshots th
         studentProgressRepository.subscribe = originalSubscribe;
         setActiveStudentStorageOwner('local-dev');
     }
+});
+
+test('a newer spend from an old browser save beats a stale higher balance', () => {
+    const manager = createManager();
+    const progress = new StudentProgress(manager);
+    manager.coinData.balance = 50;
+    manager.coinUpdatedAt = Date.parse('2026-12-05T10:00:00Z');
+    const oldBrowserSave = {
+        coinData: { balance: 40, totalSpent: 10 },
+        coinHistory: [{ timestamp: '2026-12-05T10:00:01Z', type: 'spend' }]
+    };
+    progress.applyLocalProgressFromStorage(JSON.stringify(oldBrowserSave));
+    assert.equal(manager.coinData.balance, 40);
+    assert.equal(manager.coinUpdatedAt, Date.parse('2026-12-05T10:00:01Z'));
+    assert.equal(progress.shouldApplyIncomingLocalCoins({
+        coinUpdatedAt: Date.parse('2026-12-05T10:00:00Z'), coinData: { balance: 50 }
+    }), false);
 });

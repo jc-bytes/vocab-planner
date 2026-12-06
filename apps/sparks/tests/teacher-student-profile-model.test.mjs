@@ -104,12 +104,12 @@ test('student profile exposes honest late and empty-state attention', () => {
     assert.deepEqual(empty.attention, ['No activity has been recorded yet.']);
 });
 
-test('student profile prefers readable unit names and sorts coin history newest first', () => {
+test('student profile prefers readable unit names and omits legacy coin history', () => {
     const model = buildStudentProfileModel(buildStudent());
 
     assert.equal(model.units[0].name, 'Robotics Week 2');
     assert.equal(model.activities[0].unitName, 'Robotics Week 2');
-    assert.deepEqual(model.coinHistory.map(entry => entry.id), ['new', 'old']);
+    assert.equal(Object.hasOwn(model, 'coinHistory'), false);
 });
 
 test('student profile activity labels cover current teacher activities', () => {

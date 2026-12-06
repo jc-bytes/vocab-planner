@@ -30,7 +30,7 @@ export class StudentManager {
             totalSpent: 0,
             totalGifted: 0
         };
-        this.coinHistory = [];
+        this.coinUpdatedAt = 0;
         this.currentRole = 'student';
 
         this.authInitialized = false;

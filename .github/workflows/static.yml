@@ -99,6 +99,10 @@ jobs:
             echo "Container registry throttled the download; retrying with cached images in 30 seconds."
             sleep 30
           done
+      - name: Verify current database functions and public RPC inventory
+        env:
+          SPARKS_TEST_DB_CONTAINER: supabase_db_ifofhiypzffruzhiukst
+        run: node scripts/check-database-function-contracts.mjs
       - name: Verify vocabulary lifecycle and student data preservation
         run: npm run test:vocabulary-content:database
       - name: Verify student insight and feedback database regressions

@@ -79,7 +79,7 @@ export class StudentActivityResultProcessor {
         this.sm.progressData.totalXp = Number(progress.totalXp) || 0;
         this.sm.progressData.version = Number(progress.version) || this.sm.progressData.version || 0;
         if (progress.coinData) {
-            this.sm.progress.applyCoinSnapshot(progress.coinData, this.sm.coinHistory, { saveLocal: false });
+            this.sm.progress.applyCoinSnapshot(progress.coinData);
         }
         const isCurrentUnit = this.sm.currentVocab
             && this.activities.getUnitProgressKey(this.sm.currentVocab) === unitKey;

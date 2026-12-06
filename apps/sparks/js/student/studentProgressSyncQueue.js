@@ -56,7 +56,7 @@ export class StudentProgressSyncQueue {
             // Match unit-work RPC semantics: educational fields merge shallowly,
             // only an object state map replaces states, and rewards stay remote.
             const { scores: _scores, states, coins: _coins, coinData: _coinData,
-                coinHistory: _coinHistory, ...work } = source;
+                coinHistory: _coinHistory, coinUpdatedAt: _coinUpdatedAt, ...work } = source;
             const previous = restored[key] || {};
             const next = { ...previous, ...work, scores: previous.scores || {} };
             if (states && typeof states === 'object' && !Array.isArray(states)) next.states = states;
@@ -204,6 +204,7 @@ export class StudentProgressSyncQueue {
             coins: _coins,
             coinData: _coinData,
             coinHistory: _coinHistory,
+            coinUpdatedAt: _coinUpdatedAt,
             ...workPatch
         } = unitProgress;
 

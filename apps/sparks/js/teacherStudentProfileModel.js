@@ -134,17 +134,6 @@ export function buildStudentProfileModel(student, { now = Date.now() } = {}) {
         ? Math.round((lifetimeCorrect / lifetimeAttempted) * 100)
         : average(activities.map(activity => activity.accuracy));
 
-    const coinHistory = [...(student.coinHistory || [])]
-        .map(entry => Object.freeze({
-            id: String(entry.id || ''),
-            type: String(entry.type || ''),
-            amount: numberOrNull(entry.amount) ?? 0,
-            source: String(entry.source || ''),
-            description: String(entry.description || ''),
-            timestamp: timestampValue(entry.timestamp)
-        }))
-        .sort((left, right) => right.timestamp - left.timestamp);
-
     return Object.freeze({
         id: String(student.id || student.userId),
         name: studentName(profile),
@@ -166,8 +155,7 @@ export function buildStudentProfileModel(student, { now = Date.now() } = {}) {
         }),
         attention: Object.freeze(attention),
         units: Object.freeze(units),
-        activities: Object.freeze(activities),
-        coinHistory: Object.freeze(coinHistory)
+        activities: Object.freeze(activities)
     });
 }
 

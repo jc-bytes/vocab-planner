@@ -1,7 +1,6 @@
 import { getActiveStudentStorageOwner, normalizeStudentOwnerId } from './persistence/studentStorage.js';
 import { $, refreshIcons } from '../main.js';
 import { studentApi as supabaseService } from '../services/studentApi.js';
-import { createUniqueId } from '../randomUtils.js';
 
 export function captureCoinSession(progress) {
     const { sm, cloud } = progress;
@@ -20,26 +19,11 @@ export class StudentProgressCoins {
         this.sm = progress.sm;
     }
 
-    addCoinHistory(type, amount, source, description = '') {
-        const timestamp = new Date().toISOString();
-        this.sm.coinHistory.push({
-            id: createUniqueId(`${this.progress.clientId}-${timestamp}-`),
-            type,
-            amount,
-            source,
-            description,
-            timestamp,
-            clientId: this.progress.clientId
-        });
-        // Keep only last 100 entries
-        this.sm.coinHistory = this.progress.normalizeCoinHistory(this.sm.coinHistory);
-    }
-
     addCoins(amount, source = 'activity', description = '', options = {}) {
         this.sm.coinData.balance += amount;
         this.sm.coinData.totalEarned += amount;
         this.sm.coins = this.sm.coinData.balance; // Legacy support
-        this.addCoinHistory('earn', amount, source, description);
+        this.sm.coinUpdatedAt = Math.max(Date.now(), (this.sm.coinUpdatedAt || 0) + 1);
         this.sm.updateCoinDisplay();
         this.progress.saveLocalProgress(Boolean(options.skipCloud));
 
@@ -59,7 +43,7 @@ export class StudentProgressCoins {
             this.sm.coinData.balance -= amount;
             this.sm.coinData.totalSpent += amount;
             this.sm.coins = this.sm.coinData.balance;
-            this.addCoinHistory('spend', amount, 'game', 'Spent on game');
+            this.sm.coinUpdatedAt = Math.max(Date.now(), (this.sm.coinUpdatedAt || 0) + 1);
             this.sm.updateCoinDisplay();
             this.progress.saveLocalProgress(true);
             return true;

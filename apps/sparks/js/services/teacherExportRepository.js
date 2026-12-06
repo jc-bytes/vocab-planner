@@ -8,7 +8,7 @@ import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
 // Export only school-attributable educational records.
 function withoutAccountRewards(record) {
     const result = { ...record };
-    for (const key of ['coins', 'coinData', 'coinHistory', 'totalXp', 'version']) delete result[key];
+    for (const key of ['coins', 'coinData', 'coinHistory', 'coinUpdatedAt', 'canClaimWelcomeBonus', 'totalXp', 'version']) delete result[key];
     return result;
 }
 
