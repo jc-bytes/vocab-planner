@@ -6,7 +6,9 @@ export async function seedReturningStudentGuidePreferences(page, ownerUserId, ac
         const guides = [...screens.map(type => `screen:${type}`), ...activityGuides];
         for (const guide of guides) {
             const key = `student:v2:${encodeURIComponent(owner)}:${encodeURIComponent(`ember-guide:${guide}`)}`;
-            localStorage.setItem(key, JSON.stringify({ introduced: true, skipped: true }));
+            const preferences = { introduced: true, skipped: true };
+            if (activityGuides.includes(guide)) preferences.completed = true;
+            localStorage.setItem(key, JSON.stringify(preferences));
         }
     }, { owner: ownerUserId, activityGuides });
 }
