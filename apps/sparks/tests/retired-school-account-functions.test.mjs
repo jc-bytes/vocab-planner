@@ -32,7 +32,11 @@ for (const endpoint of ['create-student-account', 'reset-student-password']) {
     body: JSON.stringify({ studentId: 'other-account', password: 'never-used', email: 'recipient@example.invalid', app_metadata: { school_admin: true } }),
    }));
    assert.equal(response.status, 410);
-   assert.equal((await response.json()).code, 'SCHOOL_ACCOUNT_RECOVERY_REQUIRED');
+   const payload = await response.json();
+   assert.equal(payload.code, 'SCHOOL_ACCOUNT_RECOVERY_REQUIRED');
+   if (endpoint === 'reset-student-password') {
+    assert.match(payload.error, /school administrators cannot reset a shared account password/);
+   }
   }
   assert.equal((await handler(new Request(`http://local.test/${endpoint}`, { method: 'OPTIONS' }))).status, 200);
   assert.equal((await handler(new Request(`http://local.test/${endpoint}`, { method: 'GET' }))).status, 405);

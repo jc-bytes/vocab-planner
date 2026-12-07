@@ -8,7 +8,9 @@ import { createClient } from '@supabase/supabase-js';
 import { readLocalSupabaseStatus, createLocalAdminClient, getBrowserSupabaseConfig, runLocalAuditSql } from '../scripts/lib/local-supabase-audit.mjs';
 import { createClassroomRepository } from '../js/services/classroomRepository.js';
 
-test('private classes enforce ownership and verified enrollment through real authenticated requests', async t => {
+const builtBrowser = process.env.PRIVATE_CLASSROOM_UI_DIST === '1';
+
+async function withPrivateClassroomFixture(runScenario) {
     const status = await readLocalSupabaseStatus({ startIfStopped: false });
     const config = getBrowserSupabaseConfig(status);
     const dbContainer = process.env.SPARKS_TEST_DB_CONTAINER || 'supabase_db_ifofhiypzffruzhiukst';
@@ -19,7 +21,6 @@ test('private classes enforce ownership and verified enrollment through real aut
     assert.equal(dbContainer, configured.container, 'SQL fixtures must target the selected local Supabase project');
     const admin = createLocalAdminClient(status);
     const run = crypto.randomUUID();
-    let sparkCheckMaterialId;
     const users = [], clients = [], subjects = [], classes = [], materials = [], sparks = [];
     const schoolA = crypto.randomUUID(), schoolB = crypto.randomUUID();
     async function actor(label, role, confirmed = true) {
@@ -42,25 +43,104 @@ test('private classes enforce ownership and verified enrollment through real aut
         assert.ifError(signed.error);
         return { id: user.id, email, password, client, repo: createClassroomRepository(() => client, () => label === 'teacher-b' ? schoolB : schoolA) };
     }
+    async function addSchool(schoolId, label, owner) {
+        runLocalAuditSql(`insert into public.schools(id,name,timezone) values('${schoolId}','Classes ${label} ${run}','America/Panama');`);
+        runLocalAuditSql(`insert into public.school_memberships(school_id,user_id) values('${schoolId}','${owner.id}');`);
+        runLocalAuditSql(`insert into public.school_member_roles(school_id,user_id,role) values('${schoolId}','${owner.id}','school_admin'),('${schoolId}','${owner.id}','teacher');`);
+        await owner.client.rpc('set_school_year_v1', { p_school_id: schoolId, p_year: 2026, p_label: '2026', p_archived: false }).throwOnError();
+    }
+
+    function addSchoolStudent(schoolId, student) {
+        runLocalAuditSql(`insert into public.school_memberships(school_id,user_id,grade,section) values('${schoolId}','${student.id}','6','A'); insert into public.school_member_roles(school_id,user_id,role) values('${schoolId}','${student.id}','student');`);
+    }
+
+    async function createSubject(owner, name) {
+        const subject = await owner.repo.createSubject(name);
+        subjects.push(subject.id);
+        return subject;
+    }
+
+    async function createClass(owner, name, subject) {
+        const classroom = await owner.repo.createClass({ name, subjectId: subject.id, schoolYear: 2026 });
+        classes.push(classroom.id);
+        return classroom;
+    }
+
+    async function addVocabulary(owner, subject, word) {
+        const id = `private-vocab-${run}`;
+        materials.push(id);
+        await admin.from('vocabularies').insert({
+            id, owner_id: owner.id, school_id: schoolA, teacher_subject_id: subject.id, name: 'Cell practice',
+            activity_settings: { requiredActivities: ['flashcards', 'matching'] },
+            assigned_date: '2026-10-01', trimester: '3', month: 'October', week: 1, words: [word]
+        }).throwOnError();
+        return id;
+    }
+
+    async function addReflection(owner, subject) {
+        const id = `private-spark-${run}`;
+        sparks.push(id);
+        await admin.from('weekly_sparks').insert({
+            id, owner_id: owner.id, school_id: schoolA, teacher_subject_id: subject.id,
+            title: 'Private reflection', spark_text: 'Read and reflect.', question: 'What did you learn?'
+        }).throwOnError();
+        return id;
+    }
+
+    async function addSparkCheck(owner, subject) {
+        const id = `private-check-${run}`;
+        sparks.push(id);
+        const questions = [
+            { id: 'choice', type: 'multiple_choice', prompt: 'Choose the spreadsheet cell.', options: ['A slide', 'A box'], correctOption: 1 },
+            { id: 'explain', type: 'short_text', prompt: 'Explain your answer.', options: [] }
+        ];
+        await admin.from('weekly_sparks').insert({
+            id, owner_id: owner.id, school_id: schoolA, teacher_subject_id: subject.id, title: 'Private check',
+            spark_type: 'trivia', spark_text: 'Cells store information.', question: '', check_mode: 'optional', questions
+        }).throwOnError();
+        return { id, questions };
+    }
+
     try {
+        await runScenario({
+            admin, status, config, run, schoolA, schoolB, materials, actor, addSchool, addSchoolStudent,
+            createSubject, createClass, addVocabulary, addReflection, addSparkCheck
+        });
+    } finally {
+        // Local test data only, in dependency order. Private invitation rows are
+        // cleaned using the local database, never a hosted URL or token.
+        if (classes.length) {
+            const ids = classes.map(id => `'${id}'`).join(',');
+            runLocalAuditSql(`delete from public.student_xp_events where user_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from public.student_unit_progress where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from private.student_activity_attempts where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from public.class_assignments where class_id in (${ids}); delete from private.class_material_versions where owner_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from private.class_invitations where class_id in (${ids}); delete from public.class_memberships where class_id in (${ids}); delete from public.class_teachers where class_id in (${ids}); delete from public.teaching_classes where id in (${ids});`);
+        }
+        if (sparks.length) await admin.from('weekly_sparks').delete().in('id', sparks).throwOnError();
+        if (materials.length) await admin.from('vocabularies').delete().in('id', materials).throwOnError();
+        if (subjects.length) await admin.from('teacher_subjects').delete().in('id', subjects).throwOnError();
+        runLocalAuditSql(`delete from private.vocabulary_change_receipts where school_id in ('${schoolA}','${schoolB}'); delete from private.school_admin_events where school_id in ('${schoolA}','${schoolB}'); delete from private.school_invitations where school_id in ('${schoolA}','${schoolB}'); delete from public.school_settings where school_id in ('${schoolA}','${schoolB}'); delete from public.school_member_roles where school_id in ('${schoolA}','${schoolB}'); delete from public.school_memberships where school_id in ('${schoolA}','${schoolB}'); delete from public.school_academic_years where school_id in ('${schoolA}','${schoolB}'); delete from public.schools where id in ('${schoolA}','${schoolB}');`);
+        for (const user of users) {
+            await admin.auth.admin.deleteUser(user.id);
+            if (user.role === 'teacher') await admin.from('teacher_allowlist').delete().eq('email', user.email);
+        }
+        await Promise.all(clients.map(c => c.auth.signOut()));
+    }
+}
+
+if (!builtBrowser) {
+    test('private classes enforce ownership through real authenticated requests', t => withPrivateClassroomFixture(async fixture => {
+        const { admin, status, config, run, schoolA, schoolB, materials, actor, addSchool, addSchoolStudent,
+            createSubject, createClass, addVocabulary, addReflection, addSparkCheck } = fixture;
         const a = await actor('teacher-a', 'teacher'), b = await actor('teacher-b', 'teacher');
         const both = await actor('both', 'student'), neither = await actor('neither', 'student');
-        runLocalAuditSql(`insert into public.schools(id,name,timezone) values('${schoolA}','Classes A ${run}','America/Panama'),('${schoolB}','Classes B ${run}','America/Panama');`);
-        for (const [schoolId, owner] of [[schoolA,a],[schoolB,b]]) {
-            runLocalAuditSql(`insert into public.school_memberships(school_id,user_id) values('${schoolId}','${owner.id}');`);
-            runLocalAuditSql(`insert into public.school_member_roles(school_id,user_id,role) values('${schoolId}','${owner.id}','school_admin'),('${schoolId}','${owner.id}','teacher');`);
-            await owner.client.rpc('set_school_year_v1',{p_school_id:schoolId,p_year:2026,p_label:'2026',p_archived:false}).throwOnError();
-        }
-        for (const [schoolId, student] of [[schoolA,both],[schoolB,both]]) {
-            runLocalAuditSql(`insert into public.school_memberships(school_id,user_id,grade,section) values('${schoolId}','${student.id}','6','A');`);
-            runLocalAuditSql(`insert into public.school_member_roles(school_id,user_id,role) values('${schoolId}','${student.id}','student');`);
-        }
-        const sa = await a.repo.createSubject('Technology'); subjects.push(sa.id);
-        const sb = await b.repo.createSubject('Technology'); subjects.push(sb.id);
-        const robotics = await a.repo.createSubject('Robotics'); subjects.push(robotics.id);
-        const ca = await a.repo.createClass({ name: '6A', subjectId: sa.id, schoolYear: 2026 }); classes.push(ca.id);
-        const cb = await b.repo.createClass({ name: '6A', subjectId: sb.id, schoolYear: 2026 }); classes.push(cb.id);
-        const club = await a.repo.createClass({ name: 'Club', subjectId: robotics.id, schoolYear: 2026 }); classes.push(club.id);
+        await addSchool(schoolA, 'A', a);
+        await addSchool(schoolB, 'B', b);
+        addSchoolStudent(schoolA, both);
+        addSchoolStudent(schoolB, both);
+        const sa = await createSubject(a, 'Technology');
+        const sb = await createSubject(b, 'Technology');
+        const robotics = await createSubject(a, 'Robotics');
+        const ca = await createClass(a, '6A', sa);
+        const cb = await createClass(b, '6A', sb);
+        const club = await createClass(a, 'Club', robotics);
         await t.test('identical class/subject names stay private and teachers can own multiple subjects', async () => {
             assert.deepEqual((await a.repo.listSubjects()).map(s => s.id).sort(), [sa.id, robotics.id].sort());
             assert.deepEqual((await b.repo.listClasses()).map(c => c.id), [cb.id]);
@@ -117,9 +197,7 @@ test('private classes enforce ownership and verified enrollment through real aut
             await assert.rejects(b.repo.removeStudent(ca.id, both.id));
         });
         await t.test('publication is private, atomic, retry-safe and retains a version after library edits', async () => {
-            const materialId = `private-vocab-${run}`; materials.push(materialId);
-            await admin.from('vocabularies').insert({ id: materialId, owner_id: a.id, school_id: schoolA, teacher_subject_id:sa.id, name: 'Cell practice', activity_settings: {requiredActivities:['flashcards','matching']}, assigned_date: '2026-10-01', trimester: '3', month: 'October', week: 1,
-                words: [{ word: 'Cell', definition: 'A box in a spreadsheet.' }] }).throwOnError();
+            const materialId = await addVocabulary(a, sa, { word: 'Cell', definition: 'A box in a spreadsheet.' });
             const request = { classIds: [ca.id, club.id], kind: 'vocabulary', materialId, expectedRevision: 1,
                 releaseAt: new Date(Date.now() - 60000).toISOString(), publicationKey: crypto.randomUUID() };
             await assert.rejects(b.repo.publishMaterial({ ...request, classIds: [cb.id] }));
@@ -253,9 +331,7 @@ test('private classes enforce ownership and verified enrollment through real aut
             assert.ok((await both.client.rpc('report_student_activity_time_v1', { p_attempt_id: attempt.attemptId, p_active_seconds: 0 })).error);
         });
         await t.test('shared student responses stay private and obey enrollment and assignment state', async () => {
-            const materialId = `private-spark-${run}`; sparks.push(materialId);
-            await admin.from('weekly_sparks').insert({ id: materialId, owner_id: a.id, school_id:schoolA,teacher_subject_id:sa.id,
-                title: 'Private reflection', spark_text: 'Read and reflect.', question: 'What did you learn?' }).throwOnError();
+            const materialId = await addReflection(a, sa);
             const [assignment] = await a.repo.publishMaterial({ classIds: [ca.id], kind: 'spark', materialId,
                 releaseAt: new Date(Date.now()-60000).toISOString(), publicationKey: crypto.randomUUID() });
             const first = await both.repo.saveResponse(assignment.id, 'I learned about cells.', 0);
@@ -286,11 +362,7 @@ test('private classes enforce ownership and verified enrollment through real aut
             await assert.rejects(both.repo.saveResponse(assignment.id, 'I learned about cells.', 0));
         });
         await t.test('Spark checks use private immutable keys and keep shared-student results private', async () => {
-            sparkCheckMaterialId = `private-check-${run}`; sparks.push(sparkCheckMaterialId);
-            const questions = [{ id: 'choice', type: 'multiple_choice', prompt: 'Choose the spreadsheet cell.', options: ['A slide', 'A box'], correctOption: 1 },
-                { id: 'explain', type: 'short_text', prompt: 'Explain your answer.', options: [] }];
-            await admin.from('weekly_sparks').insert({ id: sparkCheckMaterialId, owner_id: a.id, school_id: schoolA, teacher_subject_id:sa.id, title: 'Private check',
-                spark_type: 'trivia', spark_text: 'Cells store information.', question: '', check_mode: 'optional', questions }).throwOnError();
+            const { id: sparkCheckMaterialId, questions } = await addSparkCheck(a, sa);
             const [assignment] = await a.repo.publishMaterial({ classIds: [ca.id], kind: 'spark', materialId: sparkCheckMaterialId,
                 releaseAt: new Date(Date.now()-60000).toISOString(), publicationKey: crypto.randomUUID() });
             const detail = await both.repo.readAssignment(assignment.id);
@@ -327,261 +399,261 @@ test('private classes enforce ownership and verified enrollment through real aut
             const { data } = await neither.client.from('class_memberships').select('*');
             assert.deepEqual(data, []);
         });
-        runLocalAuditSql(`insert into public.school_memberships(school_id,user_id,grade,section) values('${schoolA}','${neither.id}','6','A'); insert into public.school_member_roles(school_id,user_id,role) values('${schoolA}','${neither.id}','student');`);
-        await t.test('teacher and student class screens use the authenticated enrollment workflow', async () => {
-            const { chromium } = await import('playwright');
-            const { ensureViteServer } = await import('../scripts/lib/local-vite-server.mjs');
-            const { seedReturningStudentGuidePreferences } = await import('../scripts/lib/student-guide-fixture.mjs');
-            const port = Number(process.env.PRIVATE_CLASSROOM_UI_PORT || 8016);
-            const baseUrl = `http://127.0.0.1:${port}`;
-            const server = await ensureViteServer({ cwd: fileURLToPath(new URL('..', import.meta.url)), baseUrl, probePath: '/', host: '127.0.0.1', port,
-                ...(process.env.PRIVATE_CLASSROOM_UI_DIST === '1' ? {
-                    args: ['vite', 'preview', '--outDir', 'dist-desktop', '--host', '127.0.0.1', '--port', String(port), '--strictPort']
-                } : {}) });
-            const browser = await chromium.launch();
-            try {
-                async function localPage() {
-                    const page = await browser.newPage();
-                    // Returning-student enrollment flow; guide interactions have
-                    // separate real-modal acceptance checks.
-                    await seedReturningStudentGuidePreferences(page, neither.id);
-                    if (new URL(config.url).port !== '54321') {
-                        await page.context().grantPermissions(['local-network-access'], { origin: baseUrl });
-                        // The offline worker also fetches and caches the student HTML.
-                        // Give its requests the same loopback CSP as the first navigation.
-                        await page.context().route(url => url.origin === baseUrl && url.pathname.endsWith('.html'), async route => {
-                            const response = await route.fetch();
-                            const body = (await response.text()).replaceAll(':54321', ':' + new URL(config.url).port);
-                            await route.fulfill({ response, body });
-                        });
-                    }
-                    return page;
-                }
-                const teacherPage = await localPage();
-                teacherPage.on('requestfailed', request => console.error('Browser request failed', new URL(request.url()).origin + new URL(request.url()).pathname, request.failure()?.errorText));
-                teacherPage.on('response', async response => {
-                    if (response.status() >= 400 && response.url().includes('/rest/v1/')) console.error('Database request failed', new URL(response.url()).pathname, await response.text());
+    }));
+}
+
+test('teacher and student class screens use the authenticated enrollment workflow', () => withPrivateClassroomFixture(async fixture => {
+    const { admin, config, run, schoolA, schoolB, materials, actor, addSchool, addSchoolStudent,
+        createSubject, createClass, addVocabulary, addReflection, addSparkCheck } = fixture;
+    const a = await actor('teacher-a', 'teacher');
+    const b = await actor('teacher-b', 'teacher');
+    const neither = await actor('neither', 'student');
+    await addSchool(schoolA, 'A', a);
+    await addSchool(schoolB, 'B', b);
+    addSchoolStudent(schoolA, neither);
+    const sa = await createSubject(a, 'Technology');
+    const sb = await createSubject(b, 'Technology');
+    const ca = await createClass(a, '6A', sa);
+    await createClass(b, '6A', sb);
+    await addVocabulary(a, sa, { word: 'Cell', definition: 'A box in a spreadsheet.' });
+    await addReflection(a, sa);
+    const { id: sparkCheckMaterialId } = await addSparkCheck(a, sa);
+
+    const { chromium } = await import('playwright');
+    const { ensureViteServer } = await import('../scripts/lib/local-vite-server.mjs');
+    const { seedReturningStudentGuidePreferences } = await import('../scripts/lib/student-guide-fixture.mjs');
+    const port = Number(process.env.PRIVATE_CLASSROOM_UI_PORT || 8016);
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const server = await ensureViteServer({ cwd: fileURLToPath(new URL('..', import.meta.url)), baseUrl, probePath: '/', host: '127.0.0.1', port,
+        ...(builtBrowser ? {
+            args: ['vite', 'preview', '--outDir', 'dist-desktop', '--host', '127.0.0.1', '--port', String(port), '--strictPort']
+        } : {}) });
+    const browser = await chromium.launch();
+    try {
+        async function localPage() {
+            const page = await browser.newPage();
+            // Returning-student enrollment flow; guide interactions have
+            // separate real-modal acceptance checks.
+            await seedReturningStudentGuidePreferences(page, neither.id);
+            if (new URL(config.url).port !== '54321') {
+                await page.context().grantPermissions(['local-network-access'], { origin: baseUrl });
+                // The offline worker also fetches and caches the student HTML.
+                // Give its requests the same loopback CSP as the first navigation.
+                await page.context().route(url => url.origin === baseUrl && url.pathname.endsWith('.html'), async route => {
+                    const response = await route.fetch();
+                    const body = (await response.text()).replaceAll(':54321', ':' + new URL(config.url).port);
+                    await route.fulfill({ response, body });
                 });
-                await teacherPage.addInitScript(config => { window.SUPABASE_CONFIG = config; }, config);
-                await teacherPage.goto(`${baseUrl}/teacher.html`);
-                await teacherPage.locator('#teacher-email').fill(a.email);
-                await teacherPage.locator('#teacher-password').fill(a.password);
-                await teacherPage.locator('#teacher-login-form button[type=submit]').click();
-                await teacherPage.locator('#tab-classes').waitFor({ state: 'visible', timeout: 10000 }).catch(async error => {
-                    console.error(await teacherPage.locator('body').innerText()); throw error;
-                });
-                await teacherPage.locator('#tab-overview').click();
-                const homeView = teacherPage.locator('#teacher-overview-view');
-                await homeView.getByRole('heading', { name: 'My classes', exact: true }).waitFor();
-                const teacherView = teacherPage.locator('#teacher-classes-view');
-                const teacherStudents = teacherPage.locator('#teacher-class-students-view');
-                const classCard = homeView.getByRole('article').filter({ has: teacherPage.getByRole('heading', { name: '6A', exact: true }) });
-                await classCard.waitFor({ state: 'visible' });
-                assert.equal(await classCard.count(), 1, 'Only this teacher’s matching class is listed');
-                await classCard.getByText('Technology · 2026', { exact: true }).waitFor();
-                await classCard.getByRole('button', { name: 'Open class 6A', exact: true }).click();
-                await teacherPage.locator('#tab-students').click();
-                await teacherStudents.waitFor({ state: 'visible' });
-                await teacherStudents.getByRole('button', { name: 'Invite students', exact: true }).click();
-                const inviteDialog = teacherPage.getByRole('dialog', { name: 'Invite students', exact: true });
-                await inviteDialog.getByLabel('Student emails', { exact: true }).fill(neither.email);
-                await inviteDialog.getByRole('button', { name: 'Invite students', exact: true }).click();
-                await inviteDialog.waitFor({ state: 'detached' });
-                await teacherStudents.locator('.class-pending-invitations summary').click();
-                await teacherStudents.getByText(neither.email + ' · Invited', { exact: false }).waitFor();
-                await teacherPage.locator('#tab-classes').click();
-                await teacherView.waitFor({ state: 'visible' });
-                const baseline = await a.repo.listAssignments(ca.id);
-                async function publishSavedMaterial(label) {
-                    await teacherPage.locator('#tab-classes').click();
-                    await teacherView.waitFor({ state: 'visible' });
-                    await teacherView.getByRole('button', { name: 'Assign material', exact: true }).click();
-                    const dialog = teacherPage.getByRole('dialog', { name: 'Assign material', exact: true });
-                    await dialog.locator('select[name=material]').selectOption({ label });
-                    await dialog.locator(`input[name=classIds][value="${ca.id}"]`).check();
-                    assert.equal(await dialog.locator('input[name=classIds]:checked').count(), 1);
-                    await dialog.getByRole('button', { name: 'Assign material', exact: true }).click();
-                    await dialog.waitFor({ state: 'detached' });
-                    await teacherPage.locator('#teacher-classes-view:not(.hidden)').waitFor();
-                    const currentWork = teacherView.getByRole('button', { name: 'Current', exact: true });
-                    await currentWork.waitFor();
-                    assert.equal(await currentWork.getAttribute('aria-pressed'), 'true');
-                }
-                await publishSavedMaterial('Vocabulary · Cell practice');
-                await teacherView.getByText('Cell practice', { exact: true }).first().waitFor();
-                await publishSavedMaterial('Spark · Private reflection');
-                const afterPublication = await a.repo.listAssignments(ca.id);
-                assert.equal(afterPublication.filter(row => row.title === 'Cell practice').length,
-                    baseline.filter(row => row.title === 'Cell practice').length + 1);
-                assert.equal(afterPublication.filter(row => row.title === 'Private reflection').length,
-                    baseline.filter(row => row.title === 'Private reflection').length + 1);
-                const studentPage = await localPage();
-                await studentPage.addInitScript(config => { window.SUPABASE_CONFIG = config; }, config);
-                await studentPage.goto(`${baseUrl}/student.html`);
-                await studentPage.locator('#login-email').fill(neither.email);
-                await studentPage.locator('#login-password').fill(neither.password);
-                await studentPage.locator('#student-login-form button[type=submit]').click();
-                await studentPage.locator('#student-tab-vocabulary').click();
-                const studentView = studentPage.locator('#vocab-selection-view');
-                await studentView.getByRole('button', { name: 'Join class' }).click();
-                await studentPage.waitForFunction(() => studentApp.activities.vocabularyData.classSelection?.classes.length > 0 && document.querySelector('#vocab-selection-view')?.getAttribute('aria-busy') === 'false');
-                assert.equal((await neither.repo.listMyClasses())[0].id, ca.id);
-                const publishedVocabulary = afterPublication.find(row => row.kind === 'vocabulary' && !baseline.some(old => old.id === row.id));
-                const publishedSpark = afterPublication.find(row => row.kind === 'spark' && !baseline.some(old => old.id === row.id));
-                await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), publishedVocabulary.id);
-                await studentPage.locator('#activity-menu-view:not(.hidden)').waitFor();
-                await studentPage.waitForFunction(id => studentApp.currentVocab?.assignmentId === id && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false', publishedVocabulary.id).catch(async error => { console.error('Student route state', await studentPage.evaluate(() => ({hash:location.hash,current:studentApp.currentVocab?.assignmentId,routeReady:studentApp.routing.routeReady}))); console.error(await studentPage.locator('body').innerText()); throw error; });
-                assert.equal(await studentPage.evaluate(() => studentApp.currentVocab.words[0].word), 'Changed');
-                await studentPage.evaluate(id => studentApp.navigateTo({ view: 'sparks', sparkId: id }), publishedSpark.id);
-                const sparkView = studentPage.locator('#student-sparks-view');
-                await sparkView.getByLabel('Your answer', { exact: true }).fill('My class response is private.');
-                await sparkView.getByRole('button', { name: 'Save answer', exact: true }).click();
-                await sparkView.getByText('Answer saved. Your teacher will review it.', { exact: true }).waitFor();
-                await teacherPage.locator('#tab-assignments').click();
-                const reviewView = teacherPage.locator('#teacher-assignments-view');
-                await reviewView.getByRole('tab', { name: 'Needs review', selected: true }).waitFor();
-                await teacherPage.getByLabel('Current class', { exact: true }).selectOption(ca.id);
-                await reviewView.getByRole('button', { name: `Open Private reflection · ${ca.name}`, exact: true }).click();
-                await reviewView.getByText('My class response is private.', { exact: true }).waitFor();
-                const [checkedSpark] = await a.repo.publishMaterial({ classIds: [ca.id], kind: 'spark', materialId: sparkCheckMaterialId,
-                    releaseAt: new Date(Date.now() - 60000).toISOString(), publicationKey: crypto.randomUUID() });
-                await studentPage.evaluate(id => studentApp.navigateTo({ view: 'sparks', sparkId: id }), checkedSpark.id);
-                await sparkView.getByLabel('Choose the spreadsheet cell.').selectOption('0');
-                await sparkView.getByLabel('Explain your answer.').fill('This answer is reviewed by my teacher.');
-                await sparkView.getByRole('button', { name: 'Check answers', exact: true }).click();
-                await sparkView.getByText('1 of 1 multiple-choice answers correct.', { exact: false }).waitFor();
-                await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), publishedVocabulary.id);
-                await studentPage.locator('#activity-menu-view').waitFor({ state: 'visible' });
-                await studentPage.waitForFunction(() => studentApp.currentVocab?.assignmentId
-                    && window.location.hash.startsWith('#/unit/assignment.')
-                    && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false');
-                assert.match(studentPage.url(), /unit\/assignment\./);
-                const attemptResponse = studentPage.waitForResponse(r => new URL(r.url()).pathname.endsWith('/rpc/start_versioned_activity_progress_owned_v1'));
-                await studentPage.locator('#activity-menu-view [data-activity="flashcards"]').click();
-                assert.equal((await attemptResponse).status(), 200);
-                await studentPage.locator('#activity-view').waitFor({ state: 'visible' });
-                await studentPage.waitForFunction(() => studentApp.currentActivityType === 'flashcards' && studentApp.activityInstance?.container?.querySelector('.flashcard'));
-                await studentPage.waitForFunction(() => !studentApp.routing.isApplyingRoute && !studentApp.routing.pendingRoute
-                    && location.hash.endsWith('/activity/flashcards'));
-                const activityLink = studentPage.url();
-                await studentPage.reload();
-                await studentPage.waitForFunction(() => studentApp.authInitialized
-                    && !studentApp.routing.isApplyingRoute && !studentApp.routing.pendingRoute
-                    && studentApp.currentActivityType === 'flashcards' && studentApp.activityInstance?.container?.querySelector('.flashcard'));
-                assert.equal(studentPage.url(), activityLink, 'Reload retains the selected assignment/activity');
-                const unfinished = await admin.from('student_activity_progress').select('is_complete').eq('user_id', neither.id);
-                assert.ifError(unfinished.error);
-                assert.ok(!(unfinished.data || []).some(row => row.is_complete), 'Opening controllers does not complete student work');
-                const wordHuntMaterial = `word-hunt-reconnect-${run}`;
-                materials.push(wordHuntMaterial);
-                await admin.from('vocabularies').insert({
-                    id: wordHuntMaterial, owner_id: a.id, school_id: schoolA, teacher_subject_id: sa.id,
-                    name: 'Word Hunt reconnect', activity_settings: { requiredActivities: ['illustration'] },
-                    words: [{ word: 'Cell', definition: 'A box in a spreadsheet.' }]
-                }).throwOnError();
-                const [wordHunt] = await a.repo.publishMaterial({
-                    classIds: [ca.id], kind: 'vocabulary', materialId: wordHuntMaterial,
-                    expectedRevision: 1, releaseAt: new Date(Date.now() - 60000).toISOString(),
-                    publicationKey: crypto.randomUUID()
-                });
-                const wordHuntUnit = `assignment:${wordHunt.id}`;
-                const { data: prerequisite } = await neither.client.rpc('start_student_activity_attempt', {
-                    p_unit_key: wordHuntUnit, p_vocabulary_id: wordHuntMaterial, p_activity_type: 'flashcards'
-                }).throwOnError();
-                runLocalAuditSql(`update private.student_activity_attempts set started_at=now()-interval '1 minute' where id='${prerequisite.attemptId}';`);
-                await neither.client.rpc('submit_student_activity_progress_v3', {
-                    p_event_id: crypto.randomUUID(), p_unit_key: wordHuntUnit, p_unit_context: {}, p_activity_type: 'flashcards',
-                    p_score: 100, p_is_complete: true, p_is_finished: true, p_attempt_id: prerequisite.attemptId,
-                    p_details: { evidence: { masteredCount: 1, correctCount: 1, totalCount: 1, attemptedCount: 1, firstAttemptCorrectCount: 1 } }
-                }).throwOnError();
-                const objectPath = `${wordHunt.id}/${neither.id}/cell.webp`;
-                await seedReturningStudentGuidePreferences(studentPage, neither.id, [`${wordHuntUnit}:illustration`]);
-                const uploads = studentPage.locator('#activity-view input[type=file]');
-                try {
-                    await studentPage.reload();
-                    await studentPage.waitForFunction(() => studentApp.authInitialized && studentApp.routing.routeReady);
-                    await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), wordHunt.id);
-                    await studentPage.locator('#activity-menu-view [data-activity="illustration"]').click();
-                    await studentPage.locator('#word-hunt-definition').fill('A single box in a spreadsheet.');
-                    await studentPage.locator('#word-hunt-example-one').fill('I entered the value in one cell.');
-                    await studentPage.locator('#word-hunt-example-two').fill('Each cell can contain a formula.');
-                    const uploadAttempts = [];
-                    await studentPage.route(url => url.pathname.endsWith('/object/word-hunt-images/' + objectPath), async route => {
-                        if (route.request().method() !== 'POST') return route.continue();
-                        if (!uploadAttempts.length) {
-                            uploadAttempts.push('dropped before write');
-                            return route.abort('internetdisconnected');
-                        }
-                        const response = await route.fetch();
-                        uploadAttempts.push(response.status());
-                        if (uploadAttempts.length === 2) return route.abort('internetdisconnected');
-                        await route.fulfill({ response });
-                    });
-                    await uploads.setInputFiles({
-                        name: 'cell.webp', mimeType: 'image/webp',
-                        buffer: Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
-                    });
-                    const pending = studentPage.getByText('Image saved on this device. Upload pending.', { exact: true });
-                    const retry = studentPage.getByRole('button', { name: 'Retry upload', exact: true });
-                    await pending.waitFor();
-                    assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true,
-                        'Pending evidence must not count as finished');
-                    const bucket = a.client.storage.from('word-hunt-images');
-                    const folder = `${wordHunt.id}/${neither.id}`;
-                    const before = await bucket.list(folder);
-                    assert.ifError(before.error);
-                    assert.equal(before.data.length, 0);
-                    await retry.click();
-                    await pending.waitFor();
-                    assert.deepEqual(uploadAttempts, ['dropped before write', 200],
-                        'Storage saved the image before its reply was lost');
-                    const first = await bucket.download(objectPath);
-                    assert.ifError(first.error);
-                    assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true);
-                    await retry.click();
-                    await studentPage.getByText('Image uploaded.', { exact: true }).waitFor();
-                    await studentPage.locator('.word-hunt-next-btn').click();
-                    await studentPage.getByRole('heading', { name: 'Word Hunt Complete', exact: true }).waitFor();
-                    let confirmed;
-                    for (let check = 0; check < 30; check++) {
-                        const { data } = await a.client.rpc('list_word_hunt_reviews_school_v1', { p_school_id: schoolA }).throwOnError();
-                        confirmed = data.filter(row => row.userId === neither.id && row.units[wordHuntUnit]?.wordHunt?.Cell?.imagePath === objectPath
-                            && row.units[wordHuntUnit]?.scores?.illustration?.score === 100);
-                        if (confirmed.length) break;
-                        await new Promise(resolve => setTimeout(resolve, 250));
-                    }
-                    assert.equal(confirmed.length, 1, 'The teacher sees one Word Hunt entry with its confirmed image');
-                    const files = await bucket.list(folder);
-                    assert.ifError(files.error);
-                    assert.deepEqual(files.data.map(file => file.name), ['cell.webp']);
-                    const downloaded = await bucket.download(objectPath);
-                    assert.ifError(downloaded.error);
-                    assert.ok(downloaded.data.size > 0, 'The teacher can open the retried image');
-                    assert.deepEqual(Buffer.from(await downloaded.data.arrayBuffer()), Buffer.from(await first.data.arrayBuffer()));
-                    assert.deepEqual(uploadAttempts, ['dropped before write', 200, 200]);
-                } finally {
-                    await admin.storage.from('word-hunt-images').remove([objectPath]);
-                }
-                await teacherPage.evaluate(() => window.scrollTo(0, 0));
-                await teacherPage.screenshot({ path: '/tmp/sparks-private-teacher-classes.png' });
-                await studentPage.screenshot({ path: '/tmp/sparks-private-student-classes.png' });
-            } finally { await browser.close(); server?.kill(); }
+            }
+            return page;
+        }
+        const teacherPage = await localPage();
+        teacherPage.on('requestfailed', request => console.error('Browser request failed', new URL(request.url()).origin + new URL(request.url()).pathname, request.failure()?.errorText));
+        teacherPage.on('response', async response => {
+            if (response.status() >= 400 && response.url().includes('/rest/v1/')) console.error('Database request failed', new URL(response.url()).pathname, await response.text());
         });
-    } finally {
-        // Local test data only, in dependency order. Private invitation rows are
-        // cleaned using the local database, never a hosted URL or token.
-        if (classes.length) {
-            const ids = classes.map(id => `'${id}'`).join(',');
-            runLocalAuditSql(`delete from public.student_xp_events where user_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from public.student_unit_progress where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from private.student_activity_attempts where assignment_id in (select id from public.class_assignments where class_id in (${ids})); delete from public.class_assignments where class_id in (${ids}); delete from private.class_material_versions where owner_id in (${users.map(u => `'${u.id}'`).join(',')}); delete from private.class_invitations where class_id in (${ids}); delete from public.class_memberships where class_id in (${ids}); delete from public.class_teachers where class_id in (${ids}); delete from public.teaching_classes where id in (${ids});`);
+        await teacherPage.addInitScript(config => { window.SUPABASE_CONFIG = config; }, config);
+        await teacherPage.goto(`${baseUrl}/teacher.html`);
+        await teacherPage.locator('#teacher-email').fill(a.email);
+        await teacherPage.locator('#teacher-password').fill(a.password);
+        await teacherPage.locator('#teacher-login-form button[type=submit]').click();
+        await teacherPage.locator('#tab-classes').waitFor({ state: 'visible', timeout: 10000 }).catch(async error => {
+            console.error(await teacherPage.locator('body').innerText()); throw error;
+        });
+        await teacherPage.locator('#tab-overview').click();
+        const homeView = teacherPage.locator('#teacher-overview-view');
+        await homeView.getByRole('heading', { name: 'My classes', exact: true }).waitFor();
+        const teacherView = teacherPage.locator('#teacher-classes-view');
+        const teacherStudents = teacherPage.locator('#teacher-class-students-view');
+        const classCard = homeView.getByRole('article').filter({ has: teacherPage.getByRole('heading', { name: '6A', exact: true }) });
+        await classCard.waitFor({ state: 'visible' });
+        assert.equal(await classCard.count(), 1, 'Only this teacher’s matching class is listed');
+        await classCard.getByText('Technology · 2026', { exact: true }).waitFor();
+        await classCard.getByRole('button', { name: 'Open class 6A', exact: true }).click();
+        await teacherPage.locator('#tab-students').click();
+        await teacherStudents.waitFor({ state: 'visible' });
+        await teacherStudents.getByRole('button', { name: 'Invite students', exact: true }).click();
+        const inviteDialog = teacherPage.getByRole('dialog', { name: 'Invite students', exact: true });
+        await inviteDialog.getByLabel('Student emails', { exact: true }).fill(neither.email);
+        await inviteDialog.getByRole('button', { name: 'Invite students', exact: true }).click();
+        await inviteDialog.waitFor({ state: 'detached' });
+        await teacherStudents.locator('.class-pending-invitations summary').click();
+        await teacherStudents.getByText(neither.email + ' · Invited', { exact: false }).waitFor();
+        await teacherPage.locator('#tab-classes').click();
+        await teacherView.waitFor({ state: 'visible' });
+        const baseline = await a.repo.listAssignments(ca.id);
+        async function publishSavedMaterial(label) {
+            await teacherPage.locator('#tab-classes').click();
+            await teacherView.waitFor({ state: 'visible' });
+            await teacherView.getByRole('button', { name: 'Assign material', exact: true }).click();
+            const dialog = teacherPage.getByRole('dialog', { name: 'Assign material', exact: true });
+            await dialog.locator('select[name=material]').selectOption({ label });
+            await dialog.locator(`input[name=classIds][value="${ca.id}"]`).check();
+            assert.equal(await dialog.locator('input[name=classIds]:checked').count(), 1);
+            await dialog.getByRole('button', { name: 'Assign material', exact: true }).click();
+            await dialog.waitFor({ state: 'detached' });
+            await teacherPage.locator('#teacher-classes-view:not(.hidden)').waitFor();
+            const currentWork = teacherView.getByRole('button', { name: 'Current', exact: true });
+            await currentWork.waitFor();
+            assert.equal(await currentWork.getAttribute('aria-pressed'), 'true');
         }
-        if (sparks.length) await admin.from('weekly_sparks').delete().in('id', sparks).throwOnError();
-        if (materials.length) await admin.from('vocabularies').delete().in('id', materials).throwOnError();
-        if (subjects.length) await admin.from('teacher_subjects').delete().in('id', subjects).throwOnError();
-        runLocalAuditSql(`delete from private.vocabulary_change_receipts where school_id in ('${schoolA}','${schoolB}'); delete from private.school_admin_events where school_id in ('${schoolA}','${schoolB}'); delete from private.school_invitations where school_id in ('${schoolA}','${schoolB}'); delete from public.school_settings where school_id in ('${schoolA}','${schoolB}'); delete from public.school_member_roles where school_id in ('${schoolA}','${schoolB}'); delete from public.school_memberships where school_id in ('${schoolA}','${schoolB}'); delete from public.school_academic_years where school_id in ('${schoolA}','${schoolB}'); delete from public.schools where id in ('${schoolA}','${schoolB}');`);
-        for (const user of users) {
-            await admin.auth.admin.deleteUser(user.id);
-            if (user.role === 'teacher') await admin.from('teacher_allowlist').delete().eq('email', user.email);
+        await publishSavedMaterial('Vocabulary · Cell practice');
+        await teacherView.getByText('Cell practice', { exact: true }).first().waitFor();
+        await publishSavedMaterial('Spark · Private reflection');
+        const afterPublication = await a.repo.listAssignments(ca.id);
+        assert.equal(afterPublication.filter(row => row.title === 'Cell practice').length,
+            baseline.filter(row => row.title === 'Cell practice').length + 1);
+        assert.equal(afterPublication.filter(row => row.title === 'Private reflection').length,
+            baseline.filter(row => row.title === 'Private reflection').length + 1);
+        const studentPage = await localPage();
+        await studentPage.addInitScript(config => { window.SUPABASE_CONFIG = config; }, config);
+        await studentPage.goto(`${baseUrl}/student.html`);
+        await studentPage.locator('#login-email').fill(neither.email);
+        await studentPage.locator('#login-password').fill(neither.password);
+        await studentPage.locator('#student-login-form button[type=submit]').click();
+        await studentPage.locator('#student-tab-vocabulary').click();
+        const studentView = studentPage.locator('#vocab-selection-view');
+        await studentView.getByRole('button', { name: 'Join class' }).click();
+        await studentPage.waitForFunction(() => studentApp.activities.vocabularyData.classSelection?.classes.length > 0 && document.querySelector('#vocab-selection-view')?.getAttribute('aria-busy') === 'false');
+        assert.equal((await neither.repo.listMyClasses())[0].id, ca.id);
+        const publishedVocabulary = afterPublication.find(row => row.kind === 'vocabulary' && !baseline.some(old => old.id === row.id));
+        const publishedSpark = afterPublication.find(row => row.kind === 'spark' && !baseline.some(old => old.id === row.id));
+        await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), publishedVocabulary.id);
+        await studentPage.locator('#activity-menu-view:not(.hidden)').waitFor();
+        await studentPage.waitForFunction(id => studentApp.currentVocab?.assignmentId === id && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false', publishedVocabulary.id).catch(async error => { console.error('Student route state', await studentPage.evaluate(() => ({hash:location.hash,current:studentApp.currentVocab?.assignmentId,routeReady:studentApp.routing.routeReady}))); console.error(await studentPage.locator('body').innerText()); throw error; });
+        assert.equal(await studentPage.evaluate(() => studentApp.currentVocab.words[0].word), 'Cell');
+        await studentPage.evaluate(id => studentApp.navigateTo({ view: 'sparks', sparkId: id }), publishedSpark.id);
+        const sparkView = studentPage.locator('#student-sparks-view');
+        await sparkView.getByLabel('Your answer', { exact: true }).fill('My class response is private.');
+        await sparkView.getByRole('button', { name: 'Save answer', exact: true }).click();
+        await sparkView.getByText('Answer saved. Your teacher will review it.', { exact: true }).waitFor();
+        await teacherPage.locator('#tab-assignments').click();
+        const reviewView = teacherPage.locator('#teacher-assignments-view');
+        await reviewView.getByRole('tab', { name: 'Needs review', selected: true }).waitFor();
+        await teacherPage.getByLabel('Current class', { exact: true }).selectOption(ca.id);
+        await reviewView.getByRole('button', { name: `Open Private reflection · ${ca.name}`, exact: true }).click();
+        await reviewView.getByText('My class response is private.', { exact: true }).waitFor();
+        const [checkedSpark] = await a.repo.publishMaterial({ classIds: [ca.id], kind: 'spark', materialId: sparkCheckMaterialId,
+            releaseAt: new Date(Date.now() - 60000).toISOString(), publicationKey: crypto.randomUUID() });
+        await studentPage.evaluate(id => studentApp.navigateTo({ view: 'sparks', sparkId: id }), checkedSpark.id);
+        await sparkView.getByLabel('Choose the spreadsheet cell.').selectOption({ label: 'A box' });
+        await sparkView.getByLabel('Explain your answer.').fill('This answer is reviewed by my teacher.');
+        await sparkView.getByRole('button', { name: 'Check answers', exact: true }).click();
+        await sparkView.getByText('1 of 1 multiple-choice answers correct.', { exact: false }).waitFor();
+        await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), publishedVocabulary.id);
+        await studentPage.locator('#activity-menu-view').waitFor({ state: 'visible' });
+        await studentPage.waitForFunction(() => studentApp.currentVocab?.assignmentId
+            && window.location.hash.startsWith('#/unit/assignment.')
+            && document.querySelector('#activity-menu-view')?.getAttribute('aria-busy') === 'false');
+        assert.match(studentPage.url(), /unit\/assignment\./);
+        const attemptResponse = studentPage.waitForResponse(r => new URL(r.url()).pathname.endsWith('/rpc/start_versioned_activity_progress_owned_v1'));
+        await studentPage.locator('#activity-menu-view [data-activity="flashcards"]').click();
+        assert.equal((await attemptResponse).status(), 200);
+        await studentPage.locator('#activity-view').waitFor({ state: 'visible' });
+        await studentPage.waitForFunction(() => studentApp.currentActivityType === 'flashcards' && studentApp.activityInstance?.container?.querySelector('.flashcard'));
+        await studentPage.waitForFunction(() => !studentApp.routing.isApplyingRoute && !studentApp.routing.pendingRoute
+            && location.hash.endsWith('/activity/flashcards'));
+        const activityLink = studentPage.url();
+        await studentPage.reload();
+        await studentPage.waitForFunction(() => studentApp.authInitialized
+            && !studentApp.routing.isApplyingRoute && !studentApp.routing.pendingRoute
+            && studentApp.currentActivityType === 'flashcards' && studentApp.activityInstance?.container?.querySelector('.flashcard'));
+        assert.equal(studentPage.url(), activityLink, 'Reload retains the selected assignment/activity');
+        const unfinished = await admin.from('student_activity_progress').select('is_complete').eq('user_id', neither.id);
+        assert.ifError(unfinished.error);
+        assert.ok(!(unfinished.data || []).some(row => row.is_complete), 'Opening controllers does not complete student work');
+        const wordHuntMaterial = `word-hunt-reconnect-${run}`;
+        materials.push(wordHuntMaterial);
+        await admin.from('vocabularies').insert({
+            id: wordHuntMaterial, owner_id: a.id, school_id: schoolA, teacher_subject_id: sa.id,
+            name: 'Word Hunt reconnect', activity_settings: { requiredActivities: ['illustration'] },
+            words: [{ word: 'Cell', definition: 'A box in a spreadsheet.' }]
+        }).throwOnError();
+        const [wordHunt] = await a.repo.publishMaterial({
+            classIds: [ca.id], kind: 'vocabulary', materialId: wordHuntMaterial,
+            expectedRevision: 1, releaseAt: new Date(Date.now() - 60000).toISOString(),
+            publicationKey: crypto.randomUUID()
+        });
+        const wordHuntUnit = `assignment:${wordHunt.id}`;
+        const { data: prerequisite } = await neither.client.rpc('start_student_activity_attempt', {
+            p_unit_key: wordHuntUnit, p_vocabulary_id: wordHuntMaterial, p_activity_type: 'flashcards'
+        }).throwOnError();
+        runLocalAuditSql(`update private.student_activity_attempts set started_at=now()-interval '1 minute' where id='${prerequisite.attemptId}';`);
+        await neither.client.rpc('submit_student_activity_progress_v3', {
+            p_event_id: crypto.randomUUID(), p_unit_key: wordHuntUnit, p_unit_context: {}, p_activity_type: 'flashcards',
+            p_score: 100, p_is_complete: true, p_is_finished: true, p_attempt_id: prerequisite.attemptId,
+            p_details: { evidence: { masteredCount: 1, correctCount: 1, totalCount: 1, attemptedCount: 1, firstAttemptCorrectCount: 1 } }
+        }).throwOnError();
+        const objectPath = `${wordHunt.id}/${neither.id}/cell.webp`;
+        await seedReturningStudentGuidePreferences(studentPage, neither.id, [`${wordHuntUnit}:illustration`]);
+        const uploads = studentPage.locator('#activity-view input[type=file]');
+        try {
+            await studentPage.reload();
+            await studentPage.waitForFunction(() => studentApp.authInitialized && studentApp.routing.routeReady);
+            await studentPage.evaluate(id => studentApp.navigateTo({ view: 'unit', unitId: `assignment.${id}` }), wordHunt.id);
+            await studentPage.locator('#activity-menu-view [data-activity="illustration"]').click();
+            await studentPage.locator('#word-hunt-definition').fill('A single box in a spreadsheet.');
+            await studentPage.locator('#word-hunt-example-one').fill('I entered the value in one cell.');
+            await studentPage.locator('#word-hunt-example-two').fill('Each cell can contain a formula.');
+            const uploadAttempts = [];
+            await studentPage.route(url => url.pathname.endsWith('/object/word-hunt-images/' + objectPath), async route => {
+                if (route.request().method() !== 'POST') return route.continue();
+                if (!uploadAttempts.length) {
+                    uploadAttempts.push('dropped before write');
+                    return route.abort('internetdisconnected');
+                }
+                const response = await route.fetch();
+                uploadAttempts.push(response.status());
+                if (uploadAttempts.length === 2) return route.abort('internetdisconnected');
+                await route.fulfill({ response });
+            });
+            await uploads.setInputFiles({
+                name: 'cell.webp', mimeType: 'image/webp',
+                buffer: Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+            });
+            const pending = studentPage.getByText('Image saved on this device. Upload pending.', { exact: true });
+            const retry = studentPage.getByRole('button', { name: 'Retry upload', exact: true });
+            await pending.waitFor();
+            assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true,
+                'Pending evidence must not count as finished');
+            const bucket = a.client.storage.from('word-hunt-images');
+            const folder = `${wordHunt.id}/${neither.id}`;
+            const before = await bucket.list(folder);
+            assert.ifError(before.error);
+            assert.equal(before.data.length, 0);
+            await retry.click();
+            await pending.waitFor();
+            assert.deepEqual(uploadAttempts, ['dropped before write', 200],
+                'Storage saved the image before its reply was lost');
+            const first = await bucket.download(objectPath);
+            assert.ifError(first.error);
+            assert.equal(await studentPage.locator('.word-hunt-next-btn').isDisabled(), true);
+            await retry.click();
+            await studentPage.getByText('Image uploaded.', { exact: true }).waitFor();
+            await studentPage.locator('.word-hunt-next-btn').click();
+            await studentPage.getByRole('heading', { name: 'Word Hunt Complete', exact: true }).waitFor();
+            let confirmed;
+            for (let check = 0; check < 30; check++) {
+                const { data } = await a.client.rpc('list_word_hunt_reviews_school_v1', { p_school_id: schoolA }).throwOnError();
+                confirmed = data.filter(row => row.userId === neither.id && row.units[wordHuntUnit]?.wordHunt?.Cell?.imagePath === objectPath
+                    && row.units[wordHuntUnit]?.scores?.illustration?.score === 100);
+                if (confirmed.length) break;
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+            assert.equal(confirmed.length, 1, 'The teacher sees one Word Hunt entry with its confirmed image');
+            const files = await bucket.list(folder);
+            assert.ifError(files.error);
+            assert.deepEqual(files.data.map(file => file.name), ['cell.webp']);
+            const downloaded = await bucket.download(objectPath);
+            assert.ifError(downloaded.error);
+            assert.ok(downloaded.data.size > 0, 'The teacher can open the retried image');
+            assert.deepEqual(Buffer.from(await downloaded.data.arrayBuffer()), Buffer.from(await first.data.arrayBuffer()));
+            assert.deepEqual(uploadAttempts, ['dropped before write', 200, 200]);
+        } finally {
+            await admin.storage.from('word-hunt-images').remove([objectPath]);
         }
-        await Promise.all(clients.map(c => c.auth.signOut()));
-    }
-});
+        await teacherPage.evaluate(() => window.scrollTo(0, 0));
+        await teacherPage.screenshot({ path: '/tmp/sparks-private-teacher-classes.png' });
+        await studentPage.screenshot({ path: '/tmp/sparks-private-student-classes.png' });
+    } finally { await browser.close(); server?.kill(); }
+}));

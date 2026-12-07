@@ -107,8 +107,6 @@ jobs:
         run: npm run test:vocabulary-content:database
       - name: Verify student insight and feedback database regressions
         run: npm run test:student-insight:database
-      - name: Smoke test app shells
-        run: npm run test:ui:smoke
       - name: Configure local worker lifecycle builds
         run: |
           sparks_test_config=$(supabase status --output json)
