@@ -164,6 +164,17 @@ try {
     assert.equal(sql(`select count(*) from public.student_arcade_time_ledger where user_id='${student}' and event_key='arcade:${concurrentEvent}'`), '1');
     assert.equal(legacyACL(), oldACL);
     console.log('Concurrent original commit: lookup waited on the actual advisory lock, then recovered one paid receipt with no second debit.');
+
+    if (coins.compact) {
+        sql(`delete from private.student_progress_event_receipts where user_id='${student}' and event_id='${concurrentEvent}';`);
+        const beforePrunedRecovery = snapshot();
+        assert.deepEqual(JSON.parse(as(student, recoverSql(concurrentEvent), true)), concurrent);
+        assert.throws(() => as(student, recoverSql(concurrentEvent, 'pong'), true), /different request/);
+        assert.throws(() => as(student, recoverSql(concurrentEvent, 'snake', 'changed-client'), true), /different request/);
+        assert.deepEqual(JSON.parse(as(other, recoverSql(concurrentEvent, 'snake', 'original-client', other), true)), { receiptFound: false });
+        assert.equal(snapshot(), beforePrunedRecovery, 'Recovering from a compact purchase must leave wallets, receipts, and ledgers unchanged');
+        console.log('Paid lookup still returns the original purchase after its short-lived receipt is pruned.');
+    }
 } catch (error) {
     console.error(error.message); if (error.stderr) console.error(String(error.stderr).slice(-2000)); process.exitCode = 1;
 } finally {
