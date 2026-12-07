@@ -4,6 +4,18 @@ import { parseHashLocation, writeHashLocation } from './services/hashRouting.js'
 import { teacherPageRegistry } from './teacherPageRegistry.js';
 import { readProgressContext, writeProgressContext } from './teacherClassProgressModel.js';
 import { readGradebookContext, writeGradebookContext } from './teacherGradebookRoute.js';
+import { studentProfileRoute } from './teacherStudentNavigation.js';
+
+const boardFields = ['boardKind', 'boardSearch', 'boardFrom', 'boardTo', 'studentOffset', 'assignmentOffset'];
+function boardContext(params) {
+    const context = {};
+    for (const key of boardFields) {
+        if (!params.has(key)) continue;
+        const value = params.get(key);
+        context[key] = key.endsWith('Offset') ? Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0 : value;
+    }
+    return context;
+}
 
 const OVERVIEW_PAGE = teacherPageRegistry.get('overview');
 const VOCABULARY_PAGE = teacherPageRegistry.get('vocabulary');
@@ -28,13 +40,19 @@ export function installTeacherRoutingMethods(TeacherManager) {
                 assignmentId: params.get('assignment') || null,
                 tab: params.get('tab') || (parts[1] === 'review' ? params.has('assignment') ? 'student-work' : 'needs-review' : undefined),
                 ...(params.has('listTab') ? { listTab: params.get('listTab') } : {}),
+                ...(parts[1] === 'classes' && params.get('tab') === 'completion' ? boardContext(params) : {}),
                 ...(params.get('returnTo') === 'classwork' ? { returnTo: 'classwork' } : {})
             };
             if (parts[1] === STUDENTS_PAGE.id && parts[2]) {
                 const tab = ['overview', 'assigned', 'activity', 'account'].includes(params.get('tab'))
                     ? params.get('tab')
                     : 'overview';
-                return { view: 'student-profile', studentId: parts[2], tab, ...(params.has('class') ? { classId: params.get('class') } : {}), ...readProgressContext(params), ...readGradebookContext(params) };
+                return { view: 'student-profile', studentId: parts[2], tab,
+                    ...(params.has('class') ? { classId: params.get('class') } : {}),
+                    ...(params.has('assignment') ? { assignmentId: params.get('assignment') } : {}),
+                    ...(params.has('school') ? { schoolId: params.get('school') } : {}),
+                    ...(params.has('year') ? { schoolYear: Number(params.get('year')) } : {}),
+                    ...(params.has('return') ? { returnRoute: params.get('return') } : {}), ...readProgressContext(params), ...readGradebookContext(params) };
             }
             if (parts[1] === STUDENTS_PAGE.id) return { view: STUDENTS_PAGE.id, ...(params.has('class') ? { classId: params.get('class') } : {}), ...readProgressContext(params), ...readGradebookContext(params) };
             if (parts[1] === GROUPS_PAGE.id) return { view: GROUPS_PAGE.id, ...(params.has('class') ? { classId: params.get('class') } : {}) };
@@ -94,6 +112,9 @@ export function installTeacherRoutingMethods(TeacherManager) {
                 if (route.tab) params.set('tab', route.tab);
                 if (route.listTab) params.set('listTab', route.listTab);
                 if (route.returnTo === 'classwork') params.set('returnTo', 'classwork');
+                if (route.view === 'classes' && route.tab === 'completion') {
+                    for (const key of boardFields) if (route[key] !== undefined && route[key] !== null && route[key] !== '') params.set(key, route[key]);
+                }
                 if (route.view === 'review' && !route.tab) params.set('tab', route.assignmentId ? 'student-work' : 'needs-review');
                 return `#/teacher/${route.view === 'review' ? 'assignments' : route.view}${params.size ? `?${params}` : ''}`;
             }
@@ -110,6 +131,10 @@ export function installTeacherRoutingMethods(TeacherManager) {
                 if (route.classId) params.set('class', route.classId);
                 writeProgressContext(params, route.progressContext);
                 writeGradebookContext(params, route.gradebookContext);
+                if (route.assignmentId) params.set('assignment', route.assignmentId);
+                if (route.schoolId) params.set('school', route.schoolId);
+                if (route.schoolYear !== undefined) params.set('year', route.schoolYear);
+                if (route.returnRoute) params.set('return', route.returnRoute);
                 const query = params.toString();
                 return `#/teacher/${STUDENTS_PAGE.id}/${encodeURIComponent(route.studentId)}${query ? `?${query}` : ''}`;
             }
@@ -177,9 +202,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
             }
             if (viewId === 'teacher-student-profile-view' && this.activeStudentId) {
                 return {
-                    view: 'student-profile',
-                    studentId: this.activeStudentId,
-                    tab: this.activeStudentProfileTab || 'overview',
+                    ...studentProfileRoute(this),
                     ...(this.getSelectedTeacherClassId?.() ? { classId: this.getSelectedTeacherClassId() } : {})
                 };
             }
@@ -340,7 +363,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                             await this.showClassStudentsView(routeToApply);
                             break;
                         case 'student-profile':
-                            await this.showStudentProfileById(routeToApply.studentId, { tab: routeToApply.tab, progressContext: routeToApply.progressContext, gradebookContext: routeToApply.gradebookContext });
+                            await this.showStudentProfileById(routeToApply.studentId, routeToApply);
                             break;
                         case GROUPS_PAGE.id:
                             await this.showGroupsView({ classId: routeToApply.classId });

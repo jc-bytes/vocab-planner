@@ -46,7 +46,7 @@ export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey
             if (!classId) return { view: 'overview' };
             this.selectTeacherClass(classId);
             if (route.view === 'students' || (route.view === 'classes' && route.tab === 'students')) return { view: 'students', classId, ...(route.progressContext ? { progressContext: route.progressContext } : {}), ...(route.gradebookContext ? { gradebookContext: route.gradebookContext } : {}) };
-            return { ...route, classId, ...(route.view === 'classes' ? { tab: route.tab === 'students' ? 'students' : 'work' } : {}) };
+            return { ...route, classId, ...(route.view === 'classes' ? { tab: route.tab === 'completion' ? 'completion' : 'work' } : {}) };
         },
         updateTeacherClassOptions(classes) {
             const select = document.getElementById('teacher-class-select');

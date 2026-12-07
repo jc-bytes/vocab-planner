@@ -21,7 +21,7 @@ class StudentProgressContext {
         this.activeStudentId = null;
         this.activeStudentProfileTab = 'overview';
         for (const name of ['ensureAuthenticated', 'switchView', 'setRoute', 'applyRoute', 'captureTeacherNavigation',
-            'isTeacherNavigationCurrent', 'getSelectedTeacherClassId', 'refreshIcons', 'showTeacherSection']) {
+            'isTeacherNavigationCurrent', 'getSelectedTeacherClassId', 'refreshIcons', 'showTeacherSection', 'parseRoute']) {
             this[name] = (...args) => capabilities[name](...args);
         }
         Object.defineProperties(this, {
@@ -57,6 +57,7 @@ export function createTeacherStudentProgressFeature(capabilities) {
         getSelectedStudents: () => context.selectedStudents,
         getActiveStudentId: () => context.activeStudentId,
         getActiveStudentProfileTab: () => context.activeStudentProfileTab,
+        getStudentProfileNavigation: () => context.studentProfileNavigation ? Object.freeze({ ...context.studentProfileNavigation }) : null,
         deactivate(viewId) {
             if (viewId !== 'teacher-progress-view') {
                 context.studentProgressPageGeneration = (context.studentProgressPageGeneration || 0) + 1;

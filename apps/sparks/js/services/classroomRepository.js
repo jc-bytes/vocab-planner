@@ -37,6 +37,11 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         }, { signal: options.signal, timeoutMs: options.timeoutMs || 30000, label: 'Saving student work' });
     }
     return Object.freeze({
+        async classCompletionBoard(filters, options = {}) {
+            const schoolId = getSchoolId();
+            const { classCompletionBoard } = await import('./teacherClassCompletionBoardReads.js');
+            return classCompletionBoard(rpc, getSchoolId, schoolId, filters, options);
+        },
         assignmentFeedback: (assignmentId, options) => rpc('assignment_student_feedback_v1', {
             p_school_id: getSchoolId(), p_assignment_id: assignmentId
         }, options),

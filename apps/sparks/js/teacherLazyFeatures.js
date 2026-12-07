@@ -100,6 +100,7 @@ const featureDefinitions = {
                     captureTeacherNavigation: () => manager.captureTeacherNavigation(),
                     isTeacherNavigationCurrent: value => manager.isTeacherNavigationCurrent(value),
                     getSelectedTeacherClassId: () => manager.getSelectedTeacherClassId(),
+                    parseRoute: hash => manager.parseRoute(hash),
                     getClassroomRepository: () => manager.classroomRepository,
                     getClassOptions: () => manager.teacherClassOptions,
                     getQueryService: () => manager.serverStateQuery,

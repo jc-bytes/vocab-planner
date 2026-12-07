@@ -47,6 +47,12 @@ npm install
 
 Browser checks own fresh Vite processes on dedicated test ports, leaving the development servers on 8000/8001 available. Existing `UI_*_PORT` overrides and explicit `UI_*_BASE_URL` reuse remain supported. An occupied test port fails clearly; checks never stop or silently reuse another listener. Run authenticated checks serially because they share dedicated local audit fixtures.
 
+Authenticated fixture setup checks Docker, local Auth and a read-only database request before writing records. An unavailable runtime now fails with a local-service diagnostic instead of appearing as a later sign-in or section-render timeout. A VM reported as running can still be unresponsive. Check `docker info` and local Supabase health before retrying; recover the existing VM without deleting its disks or volumes.
+
+For development with the VM stopped, run `npm run test:vm-free`. It runs the portable tests, catalog validation and every source check that does not need local services, including the web test build and completion-board browser fixture. It explicitly lists the six authenticated integration checks it excludes. Run `npm test` and the database/release checks with services available before publishing; a VM-free pass does not validate Auth or database behavior.
+
+The teacher [completion board](docs/class-completion-board.md) is available from the selected class's Classwork screen. Its database acceptance check, `npm run test:completion-board:database`, copies local schema definitions into a disposable database, tests the report and removes that database. It does not apply the migration to shared or hosted data.
+
 Built checks verify that `dist-desktop` matches the current application inputs, public build configuration and emitted files. After changing application code or build inputs, run `npm run desktop:build:web` before requesting build reuse. The official build writes `.vite/artifact-identity.json`; a direct `vite build` does not complete the asset/worker/validation pipeline or create that identity. See [build-artifact-freshness.md](docs/build-artifact-freshness.md) for the precise scope.
 
 Run the complete source regression suite:

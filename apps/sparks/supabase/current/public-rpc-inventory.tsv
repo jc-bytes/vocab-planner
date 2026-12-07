@@ -110,6 +110,7 @@ submit_student_game_score_owned_v1(uuid,text,numeric,jsonb)	postgres	false	true	
 submit_student_learning_result_owned_v1(uuid,uuid,text)	postgres	false	true	js/services/learningResultsRepository.js
 sync_student_unit_work_owned_v1(uuid,text,text,jsonb,jsonb)	postgres	false	true	js/supabaseStudentWriteOperations.js
 sync_student_unit_work_v2(text,text,jsonb,jsonb)	postgres	false	true	-
+teacher_class_completion_board_v1(uuid,uuid,integer,text,text,timestamp with time zone,timestamp with time zone,integer,integer,integer,integer)	postgres	false	true	js/services/teacherClassCompletionBoardReads.js
 teacher_class_gradebook_v1(uuid,uuid,date,date)	postgres	false	true	js/services/classroomRepository.js
 teacher_class_progress_v1(uuid,uuid,date,date)	postgres	false	true	js/services/classroomRepository.js
 teacher_class_progress_v2(uuid,uuid,date,date,text)	postgres	false	true	js/services/classroomRepository.js

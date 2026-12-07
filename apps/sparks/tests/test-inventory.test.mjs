@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { GATED_TESTS, discoverTestFiles, selectPortableTests, reachableScripts } from '../scripts/lib/testInventory.mjs';
+import { GATED_TESTS, LOCAL_SERVICE_CHECKS, discoverTestFiles, selectPortableTests, selectVmFreeChecks, reachableScripts } from '../scripts/lib/testInventory.mjs';
 
 const files = await discoverTestFiles(fileURLToPath(new URL('./', import.meta.url)));
 const scripts = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).scripts;
@@ -53,11 +53,29 @@ test('default validation keeps established script checks, insight, and worker up
         'ui-smoke', 'ui-game-sandbox-smoke', 'ui-teacher-student-insight-smoke', 'ui-student-worker-lifecycle-smoke', 'ui-auth-layout-smoke', 'ui-loading-first-paint-smoke',
         'ui-activity-startup-recovery-smoke', 'ui-arcade-purchase-recovery-smoke', 'ui-password-session-isolation',
         'ui-student-active-runtime-smoke', 'ui-teacher-catalog-delivery-smoke', 'ui-teacher-progress-feature-smoke', 'ui-student-units-lazy-smoke', 'ui-student-navigation-recovery-smoke', 'ui-student-arcade-eligibility-smoke', 'ui-student-arcade-layout-smoke',
-        'ui-word-hunt-evidence-smoke', 'ui-student-word-hunt-evidence-smoke', 'ui-teacher-quiz-replacement-smoke', 'ui-student-unit-workspace-smoke', 'ui-student-home-spark-scope-smoke', 'ui-student-home-presentation-smoke', 'ui-student-library-styles-smoke', 'ui-teacher-vocabulary-browser-smoke', 'ui-teacher-vocabulary-saves-smoke', 'ui-teacher-local-copies-smoke', 'ui-teacher-material-actions-smoke', 'ui-teacher-preview-layout-smoke', 'ui-teacher-preview-content-security-smoke', 'ui-section-recovery-smoke', 'ui-vocabulary-availability-smoke', 'ui-vocabulary-content-lifecycle-smoke'
+        'ui-word-hunt-evidence-smoke', 'ui-student-word-hunt-evidence-smoke', 'ui-teacher-quiz-replacement-smoke', 'ui-student-unit-workspace-smoke', 'ui-student-home-spark-scope-smoke', 'ui-student-home-presentation-smoke', 'ui-student-library-styles-smoke', 'ui-teacher-vocabulary-browser-smoke', 'ui-teacher-vocabulary-saves-smoke', 'ui-teacher-local-copies-smoke', 'ui-teacher-material-actions-smoke', 'ui-teacher-preview-layout-smoke', 'ui-teacher-preview-content-security-smoke', 'ui-section-recovery-smoke', 'ui-vocabulary-availability-smoke', 'ui-vocabulary-content-lifecycle-smoke',
+        'ui-teacher-completion-board-smoke'
     ].map(name => `node scripts/${name}.mjs`);
     assert.deepEqual([...checks].sort(), expected.sort());
     const defaults = reachableScripts(scripts, 'test');
     assert.ok(defaults.has('test:unit'));
     assert.ok(defaults.has('catalog:validate'));
     assert.ok(defaults.has('test:checks'));
+});
+
+test('VM-free validation keeps every ordinary source check and explicitly excludes only service-backed checks', async () => {
+    const commands = scripts['test:checks'].split(' && ');
+    const selected = selectVmFreeChecks(commands);
+    assert.equal(selected.length, commands.length - LOCAL_SERVICE_CHECKS.length);
+    assert.ok(selected.includes('node scripts/ui-teacher-completion-board-smoke.mjs'));
+    const sourceBacked = [];
+    for (const command of commands) {
+        const path = command.replace('node ', '');
+        const source = await readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+        if (source.includes('local-supabase-audit')) sourceBacked.push(path.split('/').at(-1));
+    }
+    assert.deepEqual(sourceBacked.sort(), [...LOCAL_SERVICE_CHECKS].sort());
+    assert.ok(!reachableScripts(scripts, 'test:vm-free').has('test:completion-board:database'));
+    assert.throws(() => selectVmFreeChecks(commands.filter(command => !command.includes('ui-section-recovery'))), /Registered local-service check is missing/);
+    assert.throws(() => selectVmFreeChecks([...commands, 'unclassified custom command']), /Classify/);
 });

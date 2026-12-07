@@ -1,5 +1,6 @@
 import { $, $$, closeModal as closeDialog } from './main.js';
 import { teacherPageRegistry } from './teacherPageRegistry.js';
+import { returnStudentProgress } from './teacherStudentNavigation.js';
 
 const SETTINGS_PAGE = teacherPageRegistry.get('settings');
 const STUDENTS_PAGE = teacherPageRegistry.get('students');
@@ -23,6 +24,7 @@ export function initTeacherProgressListeners(manager, { controller = new AbortCo
     });
 
     on($('#student-profile-back-btn'), 'click', () => {
+        if (manager.studentProfileNavigation?.returnRoute) return returnStudentProgress(manager);
         manager.showTeacherSection(STUDENTS_PAGE.id, { classId: manager.getSelectedTeacherClassId?.(),
             ...(manager.studentGradebookReturn ? { gradebookContext: manager.studentGradebookReturn } : manager.studentProgressPeriod ? { progressContext: manager.studentProgressPeriod } : {}) });
     });

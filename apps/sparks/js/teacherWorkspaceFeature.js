@@ -3,6 +3,7 @@ import { schoolSessionKey } from './services/schoolScope.js';
 import { createTeacherClassWorkspace } from './teacherClassWorkspace.js';
 import { createTeacherAssignmentsWorkspace } from './teacherAssignmentsWorkspace.js';
 import { createTeacherAssignmentPublisher } from './teacherAssignmentPublisher.js';
+import { openStudentProgress } from './teacherStudentNavigation.js';
 
 // This adapter is the only workspace module that knows about the teacher shell.
 export function createTeacherWorkspaceFeature(manager) {
@@ -43,10 +44,7 @@ export function createTeacherWorkspaceFeature(manager) {
         onReview: context => navigate('assignments', { ...context, returnTo: 'classwork' }),
         onGroups: context => navigate('groups', context),
         onStudent: context => {
-            if (!manager.ensureAuthenticated()) return;
-            const route = { view: 'student-profile', ...context };
-            manager.setRoute(route);
-            return manager.applyRoute(route);
+            return openStudentProgress(manager, context.studentId, context);
         }
     };
     const classes = createTeacherClassWorkspace({ ...classOptions, root: document.getElementById('teacher-classes-view') });

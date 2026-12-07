@@ -10,8 +10,21 @@ export const GATED_TESTS = Object.freeze({
     'school-platform-database-acceptance.test.mjs': 'test:school-platform:rest',
     'teacher-student-insight-database.test.mjs': 'test:student-insight:database',
     'teacher-dashboard-database.test.mjs': 'test:student-insight:database',
-    'teacher-student-feedback-database.test.mjs': 'test:student-insight:database'
+    'teacher-student-feedback-database.test.mjs': 'test:student-insight:database',
+    'teacher-class-completion-board-database.test.mjs': 'test:completion-board:database'
 });
+
+export const LOCAL_SERVICE_CHECKS = Object.freeze([
+    'ui-student-class-selector-smoke.mjs', 'ui-student-loading-smoke.mjs', 'ui-activity-startup-recovery-smoke.mjs',
+    'ui-arcade-purchase-recovery-smoke.mjs', 'ui-password-session-isolation.mjs', 'ui-section-recovery-smoke.mjs'
+]);
+
+export function selectVmFreeChecks(commands) {
+    const serviceCommands = new Set(LOCAL_SERVICE_CHECKS.map(name => `node scripts/${name}`));
+    for (const command of serviceCommands) if (!commands.includes(command)) throw new Error(`Registered local-service check is missing: ${command}`);
+    for (const command of commands) if (!/^node scripts\/[\w-]+\.mjs$/.test(command)) throw new Error(`Classify the new check command before running VM-free: ${command}`);
+    return commands.filter(command => !serviceCommands.has(command));
+}
 
 export async function discoverTestFiles(directory, prefix = '') {
     const files = [];

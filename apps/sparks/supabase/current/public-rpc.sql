@@ -1045,6 +1045,17 @@ AS $function$
 $function$;
 
 -- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
+CREATE OR REPLACE FUNCTION public.teacher_class_completion_board_v1(p_school_id uuid, p_class_id uuid, p_school_year integer, p_kind text DEFAULT 'all'::text, p_search text DEFAULT ''::text, p_release_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_release_to timestamp with time zone DEFAULT NULL::timestamp with time zone, p_student_offset integer DEFAULT 0, p_student_limit integer DEFAULT 50, p_assignment_offset integer DEFAULT 0, p_assignment_limit integer DEFAULT 10)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select private.teacher_class_completion_board_v1(p_school_id,p_class_id,p_school_year,p_kind,p_search,p_release_from,p_release_to,
+  p_student_offset,p_student_limit,p_assignment_offset,p_assignment_limit);
+$function$;
+
+-- Owner: postgres | ACL: authenticated=X/postgres, postgres=X/postgres
 CREATE OR REPLACE FUNCTION public.teacher_class_gradebook_v1(p_school_id uuid, p_class_id uuid, p_from date, p_to date)
  RETURNS jsonb
  LANGUAGE sql

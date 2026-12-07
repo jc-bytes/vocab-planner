@@ -118,6 +118,8 @@ jobs:
         run: npm test
       - name: Verify school authorization and database regressions
         run: npm run test:school-platform:rest
+      - name: Rehearse class completion board with disposable data
+        run: npm run test:completion-board:database
       - name: Verify database authorization, receipts and progress contracts
         run: npm run test:arcade-purchase:database && npm run test:student-mutation-ownership:database && npm run test:school-setting-ownership:database && npm run test:school-progress-snapshot:database && npm run test:selected-profile-export:database && npm run test:student-queue-order:database && npm run test:school-progress-batch:database && npm run test:school-progress-permissions:database && npm run test:school-progress-groups:database && npm run test:policy-request-identity:database && npm run test:progress-lint-compatibility:database
       - name: Verify learning result transactions and capacity
