@@ -331,6 +331,7 @@ test('private classes enforce ownership and verified enrollment through real aut
         await t.test('teacher and student class screens use the authenticated enrollment workflow', async () => {
             const { chromium } = await import('playwright');
             const { ensureViteServer } = await import('../scripts/lib/local-vite-server.mjs');
+            const { seedReturningStudentGuidePreferences } = await import('../scripts/lib/student-guide-fixture.mjs');
             const port = Number(process.env.PRIVATE_CLASSROOM_UI_PORT || 8016);
             const baseUrl = `http://127.0.0.1:${port}`;
             const server = await ensureViteServer({ cwd: fileURLToPath(new URL('..', import.meta.url)), baseUrl, probePath: '/', host: '127.0.0.1', port,
@@ -343,7 +344,6 @@ test('private classes enforce ownership and verified enrollment through real aut
                     const page = await browser.newPage();
                     // Returning-student enrollment flow; guide interactions have
                     // separate real-modal acceptance checks.
-                    const { seedReturningStudentGuidePreferences } = await import('../scripts/lib/student-guide-fixture.mjs');
                     await seedReturningStudentGuidePreferences(page, neither.id);
                     if (new URL(config.url).port !== '54321') {
                         await page.context().grantPermissions(['local-network-access'], { origin: baseUrl });
@@ -495,6 +495,7 @@ test('private classes enforce ownership and verified enrollment through real aut
                     p_details: { evidence: { masteredCount: 1, correctCount: 1, totalCount: 1, attemptedCount: 1, firstAttemptCorrectCount: 1 } }
                 }).throwOnError();
                 const objectPath = `${wordHunt.id}/${neither.id}/cell.webp`;
+                await seedReturningStudentGuidePreferences(studentPage, neither.id, [`${wordHuntUnit}:illustration`]);
                 const uploads = studentPage.locator('#activity-view input[type=file]');
                 try {
                     await studentPage.reload();
