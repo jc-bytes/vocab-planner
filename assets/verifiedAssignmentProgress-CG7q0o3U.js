@@ -1,0 +1,1 @@
+function e(e){return!0===(null==e?void 0:e.verified)&&(!0===e.complete||!0===e.is_complete||!0===e.isComplete)}function i(e){var i;const t=null==(i=null==e?void 0:e.activitySettings)?void 0:i.requiredActivities;return Array.isArray(t)&&t.every(e=>"string"==typeof e&&e.trim())?[...new Set(t)]:null}export{e as a,i as v};
