@@ -294,7 +294,15 @@ try {
         throw new Error(`Quiz reorder did not cover every preview page: ${JSON.stringify(reorderSetup)}`);
     }
 
-    await reorderPage.locator('.doc-q-card').nth(1).locator('.quiz-question-move-up').click();
+    const moveUp = reorderPage.getByRole('button', { name: 'Move question 2 up', exact: true });
+    const reorderControls = reorderPage.locator('.quiz-question-reorder');
+    await moveUp.waitFor({ state: 'visible' });
+    await reorderPage.emulateMedia({ media: 'print' });
+    const visibleInPrint = await reorderControls.evaluateAll(controls =>
+        controls.some(control => control.getClientRects().length > 0));
+    if (visibleInPrint) throw new Error('Quiz reorder controls are visible in print.');
+    await reorderPage.emulateMedia({ media: 'screen' });
+    await moveUp.click();
     const buttonReorder = await reorderPage.evaluate(() => {
         const cards = Array.from(document.querySelectorAll('.doc-q-card'));
         return {

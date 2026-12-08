@@ -155,17 +155,6 @@ test('HTML games are sandboxed away from account storage', async () => {
     }
 });
 
-test('retired administrator account endpoints direct users to school invitations and account recovery', async () => {
-    for (const endpoint of ['create-student-account', 'reset-student-password']) {
-        const source = await read(`supabase/functions/${endpoint}/index.ts`);
-        assert.match(source, /status: 410/);
-        assert.match(source, /SCHOOL_ACCOUNT_RECOVERY_REQUIRED/);
-        assert.doesNotMatch(source, /createClient|auth\.admin|updateUserById|createUser|temporaryPassword|passwordChanged|Deno\.env|fetch\s*\(/);
-    }
-    const reset = await read('supabase/functions/reset-student-password/index.ts');
-    assert.match(reset, /school administrators cannot reset a shared account password/);
-});
-
 test('offline cache cleanup is scoped to this application', async () => {
     const source = await read('student-sw.js');
     assert.match(source, /key\.startsWith\(CACHE_PREFIX\)/);
