@@ -13,7 +13,7 @@ select
     s.name,
     coalesce(s.timezone, 'America/Panama'),
     coalesce((
-        select jsonb_object_agg(ss.key, ss.value)
+        select ss.settings
         from public.school_settings ss
         where ss.school_id = s.id
     ), '{}'::jsonb) || coalesce((
