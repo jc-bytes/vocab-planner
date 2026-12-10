@@ -177,7 +177,7 @@ async function withFakeClient(client, run) {
     client = mutationClient(client);
     supabaseService.init = async () => supabaseService;
     supabaseService.getClient = () => ({ ...client, rpc(name, args) {
-        if (name === 'my_school_access_v1') return { abortSignal() { return Promise.resolve({ data: { schools: [{ id: 'school-a', name: 'A', roles: ['teacher'] }, { id: 'school-b', name: 'B', roles: ['teacher'] }] }, error: null }); } };
+        if (name === 'v2_my_school_access') return { abortSignal() { return Promise.resolve({ data: { schools: [{ id: 'school-a', name: 'A', roles: ['teacher'] }, { id: 'school-b', name: 'B', roles: ['teacher'] }] }, error: null }); } };
         return client.rpc(name, args);
     } });
     await schoolContext.load('teacher-test');

@@ -29,5 +29,5 @@ test('away-and-back auth events invalidate a pending identity write even with th
 test('stable profile save writes only names to the captured account', async () => {
     const f = fixture(); const save = f.service.updateStudentProfile({ firstName: 'Alice', lastName: 'A', role: 'student', grade: '9', group: 'X' });
     f.release(); await save;
-    assert.deepEqual(f.calls, [{ table: 'profiles', id: 'a', payload: { first_name: 'Alice', last_name: 'A' } }]);
+    assert.deepEqual(f.calls, [{ table: 'v_profiles', id: 'a', payload: { first_name: 'Alice', last_name: 'A' } }]);
 });

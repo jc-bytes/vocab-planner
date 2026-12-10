@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { resolveSupabaseConfig } from './supabaseClient.js';
 import { readPasswordChangeIntent } from './passwordChangeIntent.js';
+import { sparksSchema } from './supabaseValues.js';
 
 // An isolated memory-only Auth client cannot read or replace the next account's
 // browser session. Do not sign it out: that could revoke the original session.
@@ -43,7 +44,7 @@ export async function updatePasswordForIntent(intent, password, {
         if (updated.error) throw updated.error;
         assertCurrent();
         if (clearFlag) {
-            const result = await client.from('profiles').update({ must_change_password: false })
+            const result = await sparksSchema(client).from('v_profiles').update({ must_change_password: false })
                 .eq('user_id', snapshot.userId).select('user_id').single().abortSignal(signal);
             if (result.error) throw result.error;
             assertCurrent();

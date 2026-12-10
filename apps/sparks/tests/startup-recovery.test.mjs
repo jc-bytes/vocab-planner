@@ -54,7 +54,7 @@ test('student retries failed school setup without signing out or overwriting loc
     supabaseService.init = async () => {};
     supabaseService.getProfile = async () => ({ role: 'student', firstName: 'Test', lastName: 'Student' });
     supabaseService.getClient = () => ({ rpc(name) {
-        assert.equal(name, 'my_school_access_v1'); reads++;
+        assert.equal(name, 'v2_my_school_access'); reads++;
         const result = unavailable ? { error: new TypeError('Failed to fetch') } : { data: { schools: [{ id: 'school-1', roles: ['student'], grade: '7', section: 'A' }] } };
         const query = { then: (...args) => Promise.resolve(result).then(...args), abortSignal: () => query }; return query;
     } });

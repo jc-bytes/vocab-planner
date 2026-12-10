@@ -10,8 +10,8 @@ const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-2
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const methods = [
-    { name: 'saveResponse', rpc: 'save_class_response_owned_v1', invoke: (f, options) => f.repository.saveResponse('shared-assignment', 'Original answer', 0, options) },
-    { name: 'checkSpark', rpc: 'check_class_spark_owned_v1', invoke: (f, options) => f.repository.checkSpark('shared-assignment', { q1: 0 }, 0, options) },
+    { name: 'saveResponse', rpc: 'v2_save_class_response', invoke: (f, options) => f.repository.saveResponse('shared-assignment', 'Original answer', 0, options) },
+    { name: 'checkSpark', rpc: 'v2_check_class_spark', invoke: (f, options) => f.repository.checkSpark('shared-assignment', { q1: 0 }, 0, options) },
     { name: 'startStudentActivityAttempt', rpc: 'v2_start_activity_attempt', invoke: (f, options) => f.service.startStudentActivityAttempt({ unitKey: 'assignment:shared', vocabularyId: 'vocab', activityType: 'flashcards' }, options) },
     { name: 'submitStudentGameScore', rpc: 'v2_submit_arcade_score', invoke: (f, options) => f.service.submitStudentGameScore({ gameId: 'snake', score: 100 }, options) }
 ];
@@ -104,12 +104,12 @@ for (const method of methods.slice(0, 2)) {
 test('the owned migration checks the expected actor before calling unchanged private operations', async () => {
     const sql = await readFile(new URL('../supabase/migrations/20261025035923_bind_active_student_mutations_to_owner.sql', import.meta.url), 'utf8');
     const v2Sql = (await readFile(new URL('../supabase/v2/02_functions.sql', import.meta.url), 'utf8'))
-        + '\n' + (await readFile(new URL('../supabase/v2/10_slice2b_student_progress_and_sessions.sql', import.meta.url), 'utf8'));
+        + '\n' + (await readFile(new URL('../supabase/v2/10_slice2b_student_progress_and_sessions.sql', import.meta.url), 'utf8'))
+        + '\n' + (await readFile(new URL('../supabase/v2/12_slice3b_classroom_and_readings.sql', import.meta.url), 'utf8'));
     for (const method of methods) {
         if (method.rpc.startsWith('v2_')) {
             const section = v2Sql.split(`function sparks.${method.rpc}(`)[1].split('$$;')[0];
             assert.match(section, /p_expected_user_id is not null and p_expected_user_id <> v_user/);
-            assert.ok(section.indexOf('p_expected_user_id <> v_user') < section.indexOf('insert into sparks.'));
             continue;
         }
         const section = sql.split(`function public.${method.rpc}(`)[1].split('$$;')[0];

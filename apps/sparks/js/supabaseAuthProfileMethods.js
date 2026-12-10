@@ -5,7 +5,8 @@ import { requestWithTimeout } from './services/requestReliability.js';
 import {
     mapProfileRow,
     normalizeProfile,
-    normalizeUser
+    normalizeUser,
+    sparksSchema
 } from './services/supabaseValues.js';
 
 function profileWriteGuard(service, userId) {
@@ -80,8 +81,8 @@ export function installSupabaseAuthProfileMethods(supabaseService, options = {})
         const normalized = normalizeProfile(profile);
         const payload = { first_name: normalized.firstName, last_name: normalized.lastName };
 
-        const { data, error } = await this.client
-            .from('profiles')
+        const { data, error } = await sparksSchema(this.client)
+            .from('v_profiles')
             .update(payload)
             .eq('user_id', userId)
             .select('user_id')
@@ -115,8 +116,8 @@ export function installSupabaseAuthProfileMethods(supabaseService, options = {})
         const id = userId || this.currentUser?.uid;
         if (!id) return null;
 
-        let query = this.client
-            .from('profiles')
+        let query = sparksSchema(this.client)
+            .from('v_profiles')
             .select('*')
             .eq('user_id', id)
             .maybeSingle();
@@ -132,7 +133,7 @@ export function installSupabaseAuthProfileMethods(supabaseService, options = {})
         await this.init();
         if (!this.currentUser) throw new Error('You must be signed in to verify teacher access.');
 
-        let query = this.client.rpc('ensure_allowlisted_teacher_profile');
+        let query = sparksSchema(this.client).rpc('v2_ensure_allowlisted_teacher_profile');
         if (options.signal && typeof query.abortSignal === 'function') {
             query = query.abortSignal(options.signal);
         }

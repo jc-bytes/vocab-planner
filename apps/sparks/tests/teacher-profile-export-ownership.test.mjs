@@ -34,7 +34,7 @@ test('one owned request preserves all selected IDs, server order and existing pr
     const result = await f.repository.getProfiles([...ids, ids[0]]);
     assert.equal(f.calls.length, 1);
     assert.deepEqual(f.calls[0].args, { p_expected_user_id: actor, p_school_id: 'a', p_user_ids: ids });
-    assert.equal(f.calls[0].name, 'list_student_identity_roster_by_ids_school_owned_v1');
+    assert.equal(f.calls[0].name, 'v2_list_student_identity_roster_by_ids');
     assert.ok(f.calls[0].signal instanceof AbortSignal);
     assert.deepEqual(result.map(row => row.userId), rows.map(row => row.userId));
     assert.equal(result[0].grade, '6'); assert.equal(result[1].grade, '');

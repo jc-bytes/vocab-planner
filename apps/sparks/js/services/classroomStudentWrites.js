@@ -1,3 +1,4 @@
+import { sparksSchema } from './supabaseValues.js';
 // Student answer writes and teacher grading writes bind the initiating account.
 // Reads retain their existing interface and authorization rules.
 export async function ownedClassroomWrite(getClient, name, args, ownerUserId, signal) {
@@ -10,7 +11,7 @@ export async function ownedClassroomWrite(getClient, name, args, ownerUserId, si
         ownerUserId = data?.user?.id;
         if (!ownerUserId) throw new DOMException('Sign in before saving your work.', 'AbortError');
     }
-    const { data, error } = await client.rpc(name, { ...args, p_expected_user_id: ownerUserId }).abortSignal(signal);
+    const { data, error } = await sparksSchema(client).rpc(name, { ...args, p_expected_user_id: ownerUserId }).abortSignal(signal);
     signal.throwIfAborted();
     if (error) throw error;
     return data;

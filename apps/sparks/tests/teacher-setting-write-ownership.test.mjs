@@ -53,7 +53,7 @@ test('actual SDK replacement-token dispatch retains the original UI actor in the
     service.currentUser = { uid: 'teacher-b' }; service.authIdentityGeneration++;
     token.resolve({ data: { session: { access_token: 'replacement-test-token', user: { id: 'teacher-b' } } }, error: null });
     await assert.rejects(pending);
-    assert.equal(dispatched.rpc, 'set_school_setting_owned_v1');
+    assert.equal(dispatched.rpc, 'v2_set_school_setting');
     assert.equal(dispatched.params.p_expected_user_id, 'teacher-a');
     assert.equal(dispatched.replacementToken, true);
 });
@@ -67,7 +67,7 @@ test('both normal school-admin settings and year writes retain the captured acto
     const options = { ownerUserId: 'teacher-a', isCurrent: () => true };
     await repository.setYear('school', 2026, ' 2026 ', false, options);
     await repository.setSetting('school', 'schoolCalendar', { year: 2026 }, options);
-    assert.deepEqual(sent.map(entry => entry.name), ['set_school_year_owned_v1', 'set_school_setting_owned_v1']);
+    assert.deepEqual(sent.map(entry => entry.name), ['v2_set_school_year', 'v2_set_school_setting']);
     assert.ok(sent.every(entry => entry.args.p_expected_user_id === 'teacher-a' && entry.signal instanceof AbortSignal));
 });
 

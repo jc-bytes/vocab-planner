@@ -45,6 +45,8 @@ try {
     psql(null, { file: path.join(v2Dir, '08_slice1_curriculum_and_leaderboard.sql') });
     psql(null, { file: path.join(v2Dir, '09_slice2_wallet_and_arcade.sql') });
     psql(null, { file: path.join(v2Dir, '10_slice2b_student_progress_and_sessions.sql') });
+    psql(null, { file: path.join(v2Dir, '11_slice3a_profiles_school_and_roster.sql') });
+    psql(null, { file: path.join(v2Dir, '12_slice3b_classroom_and_readings.sql') });
 
     const [meta] = jsonQuery(`
         select
@@ -330,6 +332,30 @@ try {
 
         v_res := sparks.v2_list_own_spark_responses(ARRAY[(select slug from sparks.materials where id = v_spark_id)]);
         assert jsonb_array_length(v_res) = 1;
+
+        -- Test 8c: Slice 3A profiles, school access/settings, roster summaries & filters
+        perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+        v_res := sparks.v2_my_school_access();
+        assert jsonb_array_length(v_res->'schools') >= 1 and (v_res->'schools'->0->>'id') is not null;
+        v_res := sparks.v2_list_school_years((v_res->'schools'->0->>'id')::uuid);
+        assert jsonb_array_length(v_res) >= 1;
+        v_res := sparks.v2_list_student_progress_summaries((select id from sparks.schools limit 1), 50, 0, null, null, null);
+        assert (v_res->>'total')::int >= 200;
+        v_res := sparks.v2_list_student_roster_filters((select id from sparks.schools limit 1));
+        assert jsonb_array_length(v_res->'grades') >= 1;
+
+        -- Test 8d: Slice 3B classroom completion board, results, gradebook & timed readings (zero raw click logs)
+        v_res := sparks.v2_teacher_class_completion_board((select id from sparks.schools limit 1), v_classes[1], 2026);
+        assert (v_res->>'totalStudents')::int >= 1 and (v_res->>'totalAssignments')::int >= 2;
+        v_res := sparks.v2_assignment_results(v_asgn_spark);
+        assert jsonb_array_length(v_res->'students') >= 1;
+        perform set_config('request.jwt.claim.sub', v_student::text, true);
+        v_res := sparks.v2_read_class_assignment(v_asgn_vocab);
+        assert v_res->>'kind' = 'vocabulary';
+        v_res := sparks.v2_learning_submit(v_student, gen_random_uuid(), jsonb_build_object('assignmentId', v_asgn_vocab, 'activity', 'timed-reading', 'score', 95, 'accuracy', 95, 'points', 500, 'stars', 3, 'activeSeconds', 40)::text);
+        assert v_res->>'status' = 'completed';
+        v_res := sparks.v2_learning_get_leaderboard(v_student, jsonb_build_object('taskId', v_asgn_vocab)::text);
+        assert jsonb_array_length(v_res->'entries') >= 1;
 
         -- Test 9: Nightly ephemeral prune works cleanly
         update sparks.wallet_dedup_keys set created_at = now() - interval '15 days';

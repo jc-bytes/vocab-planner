@@ -1,5 +1,5 @@
 import { requestWithTimeout } from './requestReliability.js';
-import { readAuthSessionId } from './supabaseValues.js';
+import { readAuthSessionId, sparksSchema } from './supabaseValues.js';
 
 // These two admin mutations share one captured-actor transport, kept off reads.
 export async function ownedSchoolSettingWrite(getClient, name, args, options = {}) {
@@ -39,7 +39,7 @@ export async function ownedSchoolSettingWrite(getClient, name, args, options = {
                 if (!sessionId) sessionId = nextId;
             });
             unsubscribe = () => listener?.data?.subscription?.unsubscribe();
-            let query = client.rpc(name, { ...args, p_expected_user_id: ownerUserId });
+            let query = sparksSchema(client).rpc(name, { ...args, p_expected_user_id: ownerUserId });
             if (typeof query.abortSignal === 'function') query = query.abortSignal(signal);
             const { data, error, status } = await query;
             assertCurrent(signal);

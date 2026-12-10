@@ -15,7 +15,7 @@ export async function saveTeacherSetting(service, key, values, schoolId = requir
     await ownedSchoolSettingWrite(async () => {
         await service.init();
         return service.getClient();
-    }, 'set_school_setting_owned_v1', {
+    }, 'v2_set_school_setting', {
         p_school_id: schoolId, p_key: key, p_value: value
     }, { ...options, ownerUserId, isCurrent, session });
     return { key, ...value };

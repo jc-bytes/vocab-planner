@@ -1,6 +1,6 @@
 import { schoolContext } from './schoolContext.js';
 import { supabaseService } from '../supabaseService.js';
-import { mapProfileRow, timestampToIso } from './supabaseValues.js';
+import { mapProfileRow, sparksSchema, timestampToIso } from './supabaseValues.js';
 import { requestWithTimeout } from './requestReliability.js';
 import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
 
@@ -63,7 +63,7 @@ export function createTeacherExportRepository({ service = supabaseService, conte
                 await service.init();
                 requestSignal.throwIfAborted();
                 assertActor();
-                let query = service.getClient().rpc('list_student_identity_roster_by_ids_school_owned_v1', {
+                let query = sparksSchema(service.getClient()).rpc('v2_list_student_identity_roster_by_ids', {
                     p_expected_user_id: accountId, p_school_id: schoolId, p_user_ids: [...ids]
                 });
                 if (typeof query.abortSignal === 'function') query = query.abortSignal(requestSignal);
@@ -101,7 +101,7 @@ export function createTeacherExportRepository({ service = supabaseService, conte
             timestamp: timestampToIso(record.timestamp)
         };
         return runOwnedMutation(async () => { await service.init(); return service.getClient(); },
-            client => client.from('export_logs').insert(payload).select('*').single(),
+            client => sparksSchema(client).from('v_export_logs').insert(payload).select('*').single(),
             { ...options, context, ownerUserId: identity.userId, getIdentity: () => serviceMutationIdentity(service),
                 isCurrent: () => { assertCurrent(); return !options?.isCurrent || options.isCurrent(); } });
         });

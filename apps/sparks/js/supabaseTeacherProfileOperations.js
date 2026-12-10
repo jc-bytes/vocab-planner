@@ -1,5 +1,5 @@
 import { runOwnedMutation, serviceMutationIdentity } from './services/ownedMutation.js';
-import { normalizeProfile, toClientTimestamp } from './services/supabaseValues.js';
+import { normalizeProfile, sparksSchema, toClientTimestamp } from './services/supabaseValues.js';
 import { DEFAULT_COIN_DATA } from './studentProgressDefaults.js';
 
 function normalizeTeacherProgressRecord(record, { detailed = false } = {}) {
@@ -26,7 +26,7 @@ function normalizeTeacherProgressRecord(record, { detailed = false } = {}) {
 
     async function runTeacherRpc(service, operation, name, params) {
     operation.assertCurrent();
-    let query = service.client.rpc(name, params);
+    let query = sparksSchema(service.client).rpc(name, params);
     if (operation.signal && typeof query.abortSignal === 'function') query = query.abortSignal(operation.signal);
     const result = await query;
     operation.assertCurrent();
@@ -45,7 +45,7 @@ export const teacherProfileOperations = Object.freeze({
         operation.assertCurrent();
         const pageLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 100, 1), 200);
         const pageOffset = Math.max(Number.parseInt(offset, 10) || 0, 0);
-        const { data, error } = await runTeacherRpc(this, operation, 'list_student_progress_summaries_school_v1', { p_school_id: schoolId,
+        const { data, error } = await runTeacherRpc(this, operation, 'v2_list_student_progress_summaries', { p_school_id: schoolId,
             p_limit: pageLimit,
             p_offset: pageOffset,
             p_grade: grade === null || grade === '' ? null : Number.parseInt(grade, 10),
@@ -64,7 +64,7 @@ export const teacherProfileOperations = Object.freeze({
     async getWordHuntReviewData(operation) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        const { data, error } = await runTeacherRpc(this, operation, 'list_word_hunt_reviews_school_v1', { p_school_id: schoolId });
+        const { data, error } = await runTeacherRpc(this, operation, 'v2_list_word_hunt_reviews', { p_school_id: schoolId });
         if (error) throw error;
         const rows = Array.isArray(data) ? data : [];
         return rows.map(row => normalizeTeacherProgressRecord(row, { detailed: true }));
@@ -72,7 +72,7 @@ export const teacherProfileOperations = Object.freeze({
     async listStudentIdentityRoster(operation) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        const { data, error } = await runTeacherRpc(this, operation, 'list_student_identity_roster_school_v1', { p_school_id: schoolId });
+        const { data, error } = await runTeacherRpc(this, operation, 'v2_list_student_identity_roster', { p_school_id: schoolId });
         if (error) throw error;
         const rows = Array.isArray(data) ? data : [];
         return rows.map(row => normalizeTeacherProgressRecord(row));
@@ -80,7 +80,7 @@ export const teacherProfileOperations = Object.freeze({
     async getStudentRosterFilters(operation) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        const { data, error } = await runTeacherRpc(this, operation, 'list_student_roster_filters_school_v1', { p_school_id: schoolId });
+        const { data, error } = await runTeacherRpc(this, operation, 'v2_list_student_roster_filters', { p_school_id: schoolId });
         if (error) throw error;
         const filters = Array.isArray(data) ? data[0] : data;
         return {
@@ -94,7 +94,7 @@ export const teacherProfileOperations = Object.freeze({
     async getTeacherDashboardAnalytics(operation, { grade = null } = {}) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        const { data, error } = await runTeacherRpc(this, operation, 'get_teacher_dashboard_analytics_school_v1', { p_school_id: schoolId,
+        const { data, error } = await runTeacherRpc(this, operation, 'v2_get_teacher_dashboard_analytics', { p_school_id: schoolId,
             p_grade: grade === null || grade === '' ? null : Number.parseInt(grade, 10)
         });
         if (error) throw error;
@@ -113,7 +113,7 @@ export const teacherProfileOperations = Object.freeze({
     async getStudentProgressForTeacher(operation, userId, options = {}) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        let query = this.client.rpc('get_student_progress_school_v3', { p_school_id: schoolId, p_user_id: userId });
+        let query = sparksSchema(this.client).rpc('v2_get_student_progress', { p_school_id: schoolId, p_user_id: userId });
         if (options.signal && typeof query.abortSignal === 'function') {
             query = query.abortSignal(options.signal);
         }
@@ -125,7 +125,7 @@ export const teacherProfileOperations = Object.freeze({
         const schoolId = operation.schoolId;
         operation.assertCurrent();
         const params = { p_attempt_id: attemptId, p_excused: Boolean(excused), p_reason: String(reason || '').trim() };
-        const data = await runOwnedMutation(() => this.client, client => client.rpc('set_student_activity_late_override_v1', params), {
+        const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_set_late_override', params), {
             getIdentity: () => serviceMutationIdentity(this), signal: operation.signal, isCurrent: operation.assertCurrent
         });
         return Array.isArray(data) ? data[0] : data;
@@ -137,7 +137,7 @@ export const teacherProfileOperations = Object.freeze({
         const ids = Array.from(new Set(userIds.filter(Boolean)));
         if (ids.length === 0) return [];
         if (ids.length > 200) throw new Error('A maximum of 200 students can be loaded at once.');
-        let request = this.client.rpc('get_students_progress_by_ids_school_v1', { p_school_id: schoolId,
+        let request = sparksSchema(this.client).rpc('v2_get_students_progress_batch', { p_school_id: schoolId,
             p_user_ids: ids
         });
         if (signal && typeof request.abortSignal === 'function') request = request.abortSignal(signal);

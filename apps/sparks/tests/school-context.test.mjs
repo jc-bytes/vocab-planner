@@ -49,7 +49,7 @@ test('school selection notifies subscribers and suspended school has no teaching
 test('repository binds target school and caller-selected roles explicitly; propagates server denial', async () => {
     const calls = []; const repository = createSchoolRepository(async () => mutationClient({ rpc(name, args) { calls.push({ name, args }); return Promise.resolve({ data: null, error: new Error('denied') }); } }));
     await assert.rejects(repository.setMember('school-a', 'user-b', ['teacher'], false), /denied/);
-    assert.deepEqual(calls[0], { name: 'set_school_member_v1', args: { p_school_id: 'school-a', p_user_id: 'user-b', p_roles: ['teacher'], p_active: false } });
+    assert.deepEqual(calls[0], { name: 'v2_set_school_member', args: { p_school_id: 'school-a', p_user_id: 'user-b', p_roles: ['teacher'], p_active: false } });
 });
 test('repository forwards cancellation and never dispatches an already cancelled operation', async () => {
     const controller = new AbortController(), entered = deferred(); let signal, calls = 0;
@@ -67,8 +67,8 @@ test('academic years retain explicit school scope and numeric year across create
     await repository.listYears('school-a');
     await repository.setYear('school-a', '2027', ' Next school year ', true, { ownerUserId: 'admin-a' });
     assert.deepEqual(calls, [
-        { name: 'list_school_years_v1', args: { p_school_id: 'school-a' } },
-        { name: 'set_school_year_owned_v1', args: { p_school_id: 'school-a', p_year: 2027, p_label: 'Next school year', p_archived: true, p_expected_user_id: 'admin-a' } }
+        { name: 'v2_list_school_years', args: { p_school_id: 'school-a' } },
+        { name: 'v2_set_school_year', args: { p_school_id: 'school-a', p_year: 2027, p_label: 'Next school year', p_archived: true, p_expected_user_id: 'admin-a' } }
     ]);
 });
 
@@ -77,14 +77,14 @@ test('new school creation requests first administrator by email with a stable re
     const calls = [];
     const repository = createSchoolRepository(async () => mutationClient({ rpc(name, args) { calls.push({ name, args }); return Promise.resolve({ data: { id: 'pending', active: false }, error: null }); } }));
     await repository.createSchool({ name: ' New school ', timezone: 'America/Panama', adminEmail: ' Admin@Example.org ', requestId: 'retry-key' });
-    assert.deepEqual(calls, [{ name: 'create_school_with_admin_invitation_v1', args: { p_name: 'New school', p_timezone: 'America/Panama', p_admin_email: 'admin@example.org', p_request_id: 'retry-key' } }]);
+    assert.deepEqual(calls, [{ name: 'v2_create_school_with_admin_invitation', args: { p_name: 'New school', p_timezone: 'America/Panama', p_admin_email: 'admin@example.org', p_request_id: 'retry-key' } }]);
 });
 
 test('member search and pagination are dispatched to the scoped server RPC', async () => {
  const calls=[]; const page={members:[],total:56,limit:25,offset:25};
  const repository=createSchoolRepository(async()=>({rpc(name,args){calls.push({name,args});return Promise.resolve({data:page,error:null});}}));
  assert.equal(await repository.listMembersPage('school-a',{search:'Jane',limit:25,offset:25}),page);
- assert.deepEqual(calls,[{name:'list_school_members_page_v1',args:{p_school_id:'school-a',p_search:'Jane',p_limit:25,p_offset:25}}]);
+ assert.deepEqual(calls,[{name:'v2_list_school_members_page',args:{p_school_id:'school-a',p_search:'Jane',p_limit:25,p_offset:25}}]);
 });
 
 

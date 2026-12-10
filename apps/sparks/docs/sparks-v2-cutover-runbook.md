@@ -1,49 +1,23 @@
-# Sparks v2 Zero-Risk Production Cutover Runbook
+# Sparks v2 Production Cutover Runbook
 
-Because the Sparks v2 schema lives cleanly inside its own `sparks` PostgreSQL schema (25 tables, 48 indexes, 29 RPCs, 10 zero-storage views), you can deploy and verify it **alongside v1** before switching traffic — and drop v1 tables only after confirming everything works live.
+Sparks v2 runs cleanly inside its own `sparks` PostgreSQL schema (**25 tables, 48 indexes, 140 functions, 2.0 MB live** with all 238 accounts, 9 classes, 279 vocabularies, and 169 weekly sparks). Both v1 (`public.*`/`private.*`) and v2 (`sparks.*`) are currently running side-by-side on Supabase project `ifofhiypzffruzhiukst` (**39 MB total**, down from 134 MB).
 
-## Pre-flight Checklist
+## Completed Live on Production Supabase (`ifofhiypzffruzhiukst`)
 - [x] Safety backup saved outside Git: `/Users/pjriosc/Documents/sparks-v2-backups/live-pre-v2-2026-12-10.json`
-- [x] Isolated PostgreSQL 18.6 verification & 1,000-student benchmark passed (`node scripts/verify-and-benchmark-v2.mjs`)
-- [x] Full unit test suite passed (`npm run test:unit` — 1,867+ tests passing)
+- [x] `sparks` schema exposed via PostgREST (`pgrst.db_schemas = 'public, graphql_public, sparks'`)
+- [x] Nightly ephemeral cleanup scheduled (`sparks-v2-nightly-prune`, 03:27 UTC daily)
+- [x] All 12 v2 SQL migrations (`01` through `12`) deployed live and verified on isolated PostgreSQL 18.6 + 1,000-student benchmark (**60.3 MiB = 61.8 KiB/student**)
+- [x] 6 dead legacy v1 tables already retired (`classroom_activities*`, `teacher_quiz_drafts`, `teacher_settings`, `student_assignment_activity_history`)
+- [x] 100% of Sparks frontend repositories & operations wired to `sparks.*` (zero remaining calls to legacy `public.*` tables/RPCs)
+- [x] Co-hosted apps (`ornament_gallery.*` and `extra_app.*`) left 100% untouched
 
-## Step 1: Install `sparks` v2 schema alongside v1 (Zero downtime)
-Run in order against the linked Supabase project (does not modify any existing `public.*`, `private.*`, `ornament_gallery.*`, or `extra_app.*` tables):
-```bash
-supabase db query --linked --file apps/sparks/supabase/v2/01_schema.sql
-supabase db query --linked --file apps/sparks/supabase/v2/02_functions.sql
-supabase db query --linked --file apps/sparks/supabase/v2/04_public_views_and_rpcs.sql
-```
-Expose the `sparks` schema in Supabase Dashboard → Settings → API → Exposed schemas (`public, sparks`).
-
-## Step 2: Migrate live accounts, classes, settings, and curriculum into `sparks.*`
-```bash
-supabase db query --linked --file apps/sparks/supabase/v2/03_migrate_from_v1.sql
-```
-Verify exact migrated counts match live v1:
-- `sparks.profiles` = 238
-- `sparks.classes` = 9
-- `sparks.materials WHERE kind = 1` (vocabularies) = 279
-- `sparks.materials WHERE kind = 2` (weekly sparks) = 169
-- `sparks.student_wallets` = 238 (all fresh at 0)
-
-## Step 3: Schedule nightly ephemeral cleanup on `sparks.*`
-```sql
-select cron.schedule(
-    'sparks-v2-nightly-prune',
-    '17 3 * * *',
-    $$select sparks.prune_ephemeral_data();$$
-);
-```
-
-## Step 4: Cut over frontend & verify live
-1. Switch the app's repository layer to `createSparksV2Repositories` (from `js/services/v2Repositories.js`), run Playwright student & teacher smoke suites against local Supabase, and merge `sparks-v2` → `main` (GitHub Pages).
-2. Sign in as both a teacher and a test student on production and confirm:
-   - Vocabulary & Weekly Spark library loads and saves cleanly
-   - Publishing creates a deduplicated `sparks.material_bodies` row
-   - Vocabulary activity saves checkpoints, completes once, deletes `active_sessions`, awards XP/coins/Arcade time once
-   - Written submission auto-grades private `answer_key` and saves teacher feedback revision
-   - `ornament_gallery` and `extra_app` continue operating normally
-
-## Step 5: Retire old v1 tables & reclaim disk space
-Only after Step 4 passes 100%, drop the retired v1 tables (`classroom_activities*`, `student_progress_event_receipts`, `activity_confirmation_markers`, `student_xp_events`, `student_arcade_time_ledger`, `learning_result_*`, etc.), remove the old v1 cron jobs, and run `VACUUM FULL`.
+## Final Cutover Steps (When Ready to Go Live)
+1. **Deploy frontend (`sparks-v2` → `main`):**
+   - Merge branch `sparks-v2` into `main` and push to `upstream` to trigger the GitHub Pages deployment.
+2. **Smoke-test live Teacher + Student accounts:**
+   - Teacher sign-in: check school access, vocabulary/spark library, class roster, publish assignment, completion board, gradebook, and settings.
+   - Student sign-in: check progress load, play/complete one activity (verifies XP/coins/Arcade earned once + `active_sessions` deleted on finish), buy 1 Arcade minute, submit a Spark written answer.
+   - Verify `ornament_gallery` and `extra_app` continue operating normally.
+3. **Retire old v1 tables & reclaim remaining disk space (ONLY after Step 2 passes):**
+   - Drop remaining legacy v1 `public.*` / `private.*` Sparks tables and old v1 cron jobs (#1–#4), then run `VACUUM FULL`.
+   - Expected permanent database size: **~33 MB** (~44 MB at end of school year for 235 students, ~90 MB even at 1,000 students — well under Supabase's 500 MB free cap).

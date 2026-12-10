@@ -1,6 +1,6 @@
 import { requireSchoolId } from './schoolScope.js';
 import { supabaseService } from '../supabaseService.js';
-import { toClientTimestamp, readAuthSessionId } from './supabaseValues.js';
+import { toClientTimestamp, readAuthSessionId, sparksSchema } from './supabaseValues.js';
 import { requestWithTimeout } from './requestReliability.js';
 
 export function mapSettingsRow(row) {
@@ -12,8 +12,8 @@ export const settingsRepository = {
     async get(key, options = {}) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = supabaseService.getClient()
-            .rpc('get_school_settings_v1', { p_school_id: schoolId });
+        let query = sparksSchema(supabaseService.getClient())
+            .rpc('v2_get_school_settings', { p_school_id: schoolId });
         if (options.signal && typeof query.abortSignal === 'function') {
             query = query.abortSignal(options.signal);
         }

@@ -74,7 +74,7 @@ test('teacher roster uses a bounded paginated summary without full activity snap
     assert.match(progressPageMethods, /section: query\.section/);
     assert.match(progressPageMethods, /search: query\.search/);
     assert.doesNotMatch(teacherProfileOperations, /getStudentsWithProgress|while \(offset < total\)/);
-    assert.match(teacherProfileOperations, /list_student_progress_summaries_school_v1/);
+    assert.match(teacherProfileOperations, /v2_list_student_progress_summaries/);
     assert.match(teacherProfileOperations, /p_school_id: schoolId/);
 });
 

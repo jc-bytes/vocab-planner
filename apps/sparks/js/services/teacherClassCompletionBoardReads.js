@@ -4,7 +4,7 @@ export async function classCompletionBoard(rpc, getSchoolId, schoolId, filters, 
         if (!schoolId || getSchoolId() !== schoolId) throw new Error('The selected school changed. Open the board again.');
     };
     current();
-    const report = await rpc('teacher_class_completion_board_v1', {
+    const report = await rpc('v2_teacher_class_completion_board', {
         p_school_id: schoolId, p_class_id: filters.classId, p_school_year: Number(filters.schoolYear),
         p_kind: filters.kind || 'all', p_search: filters.search || '',
         p_release_from: filters.releaseFrom || null, p_release_to: filters.releaseTo || null,

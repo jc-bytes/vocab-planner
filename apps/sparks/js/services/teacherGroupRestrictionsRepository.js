@@ -2,6 +2,7 @@ import { requireSchoolId } from './schoolScope.js';
 import { supabaseService } from '../supabaseService.js';
 import { schoolContext } from './schoolContext.js';
 import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
+import { sparksSchema } from './supabaseValues.js';
 
 export function canonicalStudentPair(studentAId, studentBId) {
     const pair = [String(studentAId || ''), String(studentBId || '')].sort();
@@ -26,8 +27,8 @@ export function createTeacherGroupRestrictionsRepository(getClient, getSchoolId 
     async list() {
         const schoolId = getSchoolId();
         const client = await getClient();
-        const { data, error } = await client
-            .from('teacher_group_pair_restrictions')
+        const { data, error } = await sparksSchema(client)
+            .from('v_teacher_group_pair_restrictions')
             .select('id, school_id, teacher_id, student_a_id, student_b_id, created_at')
             .eq('school_id', schoolId)
             .order('created_at', { ascending: true });
@@ -38,8 +39,8 @@ export function createTeacherGroupRestrictionsRepository(getClient, getSchoolId 
     async create(studentAId, studentBId, options) {
         const schoolId = getSchoolId();
         const pair = canonicalStudentPair(studentAId, studentBId);
-        const data = await write(client => client
-            .from('teacher_group_pair_restrictions')
+        const data = await write(client => sparksSchema(client)
+            .from('v_teacher_group_pair_restrictions')
             .insert({
                 school_id: schoolId,
                 student_a_id: pair.studentAId,
@@ -52,8 +53,8 @@ export function createTeacherGroupRestrictionsRepository(getClient, getSchoolId 
 
     async remove(id, options) {
         const schoolId = getSchoolId();
-        await write(client => client
-            .from('teacher_group_pair_restrictions')
+        await write(client => sparksSchema(client)
+            .from('v_teacher_group_pair_restrictions')
             .delete()
             .eq('id', id)
             .eq('school_id', schoolId), options);

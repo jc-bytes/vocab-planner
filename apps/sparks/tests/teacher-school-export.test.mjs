@@ -66,7 +66,7 @@ test('progress service preserves explicit school scope and forwards cancellation
     service.init = async () => {};
     service.client = { rpc(name, args) { calls.push({ name, args }); return { abortSignal(signal) { assert.equal(signal, controller.signal); return Promise.resolve({ data: [], error: null }); } }; } };
     await service.getStudentsProgressForTeacher(['student'], { schoolId: 'origin-school', signal: controller.signal });
-    assert.deepEqual(calls[0], { name: 'get_students_progress_by_ids_school_v1', args: { p_school_id: 'origin-school', p_user_ids: ['student'] } });
+    assert.deepEqual(calls[0], { name: 'v2_get_students_progress_batch', args: { p_school_id: 'origin-school', p_user_ids: ['student'] } });
     controller.abort();
     await assert.rejects(service.getStudentsProgressForTeacher(['student'], { schoolId: 'origin-school', signal: controller.signal }), { name: 'AbortError' });
     assert.equal(calls.length, 1);
