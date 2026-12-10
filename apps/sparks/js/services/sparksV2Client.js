@@ -252,6 +252,43 @@ export function createSparksV2Client(getClient) {
             }, options);
         },
 
+        // School, class roster, vocabulary metadata & teacher analytics
+        getMySchoolAccess(options) {
+            return callRpc('v2_my_school_access', {}, options);
+        },
+
+        listTeachingClasses({ schoolId }, options) {
+            return callRpc('v2_list_teaching_classes', { p_school_id: schoolId }, options);
+        },
+
+        createTeachingClass({ schoolId, subjectId = null, name, schoolYear }, options) {
+            return callRpc('v2_create_teaching_class', {
+                p_school_id: schoolId,
+                p_subject_id: subjectId,
+                p_name: name,
+                p_school_year: Number(schoolYear),
+            }, options);
+        },
+
+        getClassRoster({ classId }, options) {
+            return callRpc('v2_class_roster', { p_class_id: classId }, options);
+        },
+
+        listVocabularyMetadata({ schoolId }, options) {
+            return callRpc('v2_list_vocabulary_metadata', { p_school_id: schoolId }, options);
+        },
+
+        withdrawAssignment({ assignmentId }, options) {
+            return callRpc('v2_withdraw_assignment', { p_assignment_id: assignmentId }, options);
+        },
+
+        getTeacherDashboardAnalytics({ schoolId, grade = null }, options) {
+            return callRpc('v2_get_teacher_dashboard_analytics', {
+                p_school_id: schoolId,
+                p_grade: grade === null || grade === '' ? null : Number(grade),
+            }, options);
+        },
+
         // Zero-storage v2 view queries (backing repositories without duplicating tables)
         async queryView(viewName, buildQuery, { signal } = {}) {
             const client = await getClient();

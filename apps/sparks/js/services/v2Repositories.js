@@ -192,9 +192,34 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         },
     });
 
+    const school = Object.freeze({
+        getAccess(options = {}) {
+            return v2.getMySchoolAccess(options);
+        },
+        listClasses(options = {}) {
+            return v2.listTeachingClasses({ schoolId: getSchoolId() }, options);
+        },
+        createClass({ subjectId = null, name, schoolYear }, options = {}) {
+            return v2.createTeachingClass({ schoolId: getSchoolId(), subjectId, name, schoolYear }, options);
+        },
+        classRoster(classId, options = {}) {
+            return v2.getClassRoster({ classId }, options);
+        },
+        listVocabularyMetadata(options = {}) {
+            return v2.listVocabularyMetadata({ schoolId: getSchoolId() }, options);
+        },
+        withdrawAssignment(assignmentId, options = {}) {
+            return v2.withdrawAssignment({ assignmentId }, options);
+        },
+        dashboardAnalytics({ grade = null } = {}, options = {}) {
+            return v2.getTeacherDashboardAnalytics({ schoolId: getSchoolId(), grade }, options);
+        },
+    });
+
     return Object.freeze({
         activityTypes: V2_ACTIVITY_TYPES,
         client: v2,
+        school,
         vocabulary,
         sparks,
         subjects,
