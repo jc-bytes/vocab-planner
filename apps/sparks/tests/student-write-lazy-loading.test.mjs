@@ -84,7 +84,7 @@ test('core progress startup does not load feature write operations', async () =>
     const { service, calls } = await fixture(() => { imports++; throw new Error('Feature unavailable'); });
     assert.deepEqual(await service.ensureOwnStudentProgress(), { saved: true });
     assert.equal(imports, 0);
-    assert.equal(calls[0].name, 'get_own_student_progress_v2');
+    assert.equal(calls[0].name, 'v2_get_own_student_progress');
 });
 
 test('failed imports preserve event receipts and a later call can load successfully', async () => {

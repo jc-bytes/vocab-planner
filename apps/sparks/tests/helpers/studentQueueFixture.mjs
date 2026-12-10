@@ -23,8 +23,8 @@ async function fixture(label){
  const service={currentUser:{uid:'owner-a'},authIdentityGeneration:1,async init(){},client:{auth:{async getUser(){return {data:{user:{id:service.currentUser.uid}}};}},rpc(name,args){
   const request={name,eventId:args.p_event_id,sparkId:args.p_spark_id,owner:args.p_expected_user_id,at:performance.now()};requests.push(request);
   active++;maxActive=Math.max(active,maxActive);
-  const stalled=name==='submit_student_activity_progress_owned_v1';
-  if(!stalled){active--;return {abortSignal(){return Promise.resolve({data:name==='sync_student_unit_work_owned_v1'?{unit:{unitKey:args.p_unit_key}}:{spark_id:args.p_spark_id}});}};}
+  const stalled=name==='v2_submit_activity_progress';
+  if(!stalled){active--;return {abortSignal(){return Promise.resolve({data:name==='v2_sync_unit_work'?{unit:{unitKey:args.p_unit_key}}:{spark_id:args.p_spark_id}});}};}
   const pending=deferred();let reject;
   const result=new Promise((_,r)=>reject=r);
   if(requests.length===1)first.resolve();

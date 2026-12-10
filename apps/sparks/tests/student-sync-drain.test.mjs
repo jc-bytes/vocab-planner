@@ -63,7 +63,7 @@ test('a valid response slower than the cycle window keeps its full operation dea
  const f=await fixture('slow-valid');try{
   f.queue.maxDrainDurationMs=30;const calls=[];
   f.service.client.rpc=(name,args)=>({abortSignal(signal){calls.push(name);return new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>resolve({data:name==='submit_student_activity_progress_owned_v1'?{activity:{score:20}}:{spark_id:args.p_spark_id}}),name==='submit_student_activity_progress_owned_v1'?60:0);
+   const timer=setTimeout(()=>resolve({data:name==='v2_submit_activity_progress'?{activity:{score:20}}:{spark_id:args.p_spark_id}}),name==='v2_submit_activity_progress'?60:0);
    signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});
   });}});
   const {supabaseService}=await import('../js/supabaseService.js');

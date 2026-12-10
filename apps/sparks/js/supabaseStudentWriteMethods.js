@@ -2,6 +2,7 @@ import { createUniqueId } from './randomUtils.js';
 import { requestWithTimeout } from './services/requestReliability.js';
 import { schoolContext } from './services/schoolContext.js';
 import { captureSupabaseOperation } from './services/supabaseOperationSession.js';
+import { sparksSchema } from './services/supabaseValues.js';
 
 const EVENT_PREFIXES = Object.freeze({
     submitStudentActivityProgress: 'activity-progress:',
@@ -28,7 +29,7 @@ export function installSupabaseStudentWriteMethods(service, {
     // Account startup needs progress immediately; feature writes load on demand.
     service.ensureOwnStudentProgress = async function ensureOwnStudentProgress(studentProfile = {}, options = {}) {
         await this.init();
-        let query = this.client.rpc('get_own_student_progress_v2');
+        let query = sparksSchema(this.client).rpc('v2_get_own_student_progress');
         if (options.signal && typeof query.abortSignal === 'function') query = query.abortSignal(options.signal);
         const { data, error } = await query;
         if (error) throw error;

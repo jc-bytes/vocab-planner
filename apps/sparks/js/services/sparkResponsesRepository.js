@@ -1,5 +1,6 @@
 import { studentApi } from './studentApi.js';
 import { supabaseService } from '../supabaseService.js';
+import { sparksSchema } from './supabaseValues.js';
 
 const objectValue = value => (
     value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : {}
@@ -29,11 +30,8 @@ export const sparkResponsesRepository = {
         const ids = Array.from(new Set((sparkIds || []).map(id => String(id || '').trim()).filter(Boolean)));
         if (ids.length === 0) return [];
         await supabaseService.init();
-        const { data, error } = await supabaseService.getClient()
-            .from('student_spark_responses')
-            .select('*')
-            .in('spark_id', ids)
-            .order('updated_at', { ascending: false });
+        const { data, error } = await sparksSchema(supabaseService.getClient())
+            .rpc('v2_list_own_spark_responses', { p_spark_ids: ids });
         if (error) throw error;
         return (data || []).map(mapSparkResponseRow);
     },

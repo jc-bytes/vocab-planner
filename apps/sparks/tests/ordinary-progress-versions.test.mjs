@@ -6,7 +6,11 @@ import { studentWriteOperations } from '../js/supabaseStudentWriteOperations.js'
 
 // Bind the real browser's request builder to SQL in the migrated test database.
 function versionedActivityWriter(request, owner) {
-    const service = {client:{rpc: async (name,args) => ({data:await request(name,args)})}};
+    const legacyAlias = {
+        v2_start_activity_attempt: 'start_versioned_activity_progress_owned_v1',
+        v2_save_versioned_activity_progress: 'save_versioned_activity_progress_owned_v1'
+    };
+    const service = {client:{rpc: async (name,args) => ({data:await request(legacyAlias[name] || name,args)})}};
     const make = (attemptId, base, payload) => {
         const p = {...payload, attemptId, observedProgressRevision:base,progressWriterId:'device'};
         prepareProgressVersion(p);

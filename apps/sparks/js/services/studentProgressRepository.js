@@ -4,7 +4,7 @@ import { mapStudentProgressRow, sparksSchema } from './supabaseValues.js';
 export const studentProgressRepository = {
     async get(userId, options = {}) {
         await supabaseService.init();
-        let query = supabaseService.getClient().rpc('get_student_progress_v3', {
+        let query = sparksSchema(supabaseService.getClient()).rpc('v2_get_student_progress', {
             p_user_id: userId
         });
         if (options.signal && typeof query.abortSignal === 'function') {

@@ -44,6 +44,7 @@ try {
     psql(null, { file: path.join(v2Dir, '07_school_and_roster_rpcs.sql') });
     psql(null, { file: path.join(v2Dir, '08_slice1_curriculum_and_leaderboard.sql') });
     psql(null, { file: path.join(v2Dir, '09_slice2_wallet_and_arcade.sql') });
+    psql(null, { file: path.join(v2Dir, '10_slice2b_student_progress_and_sessions.sql') });
 
     const [meta] = jsonQuery(`
         select
@@ -301,6 +302,34 @@ try {
         assert (select count(*) from sparks.v_profiles) = 238;
         assert (select count(*) from sparks.v_scores) = 1;
         assert (select count(*) from sparks.v_class_assignment_responses) = 1;
+
+        -- Test 8b: Slice 2B student progress snapshot, versioned session, unit drafts & spark responses
+        perform set_config('request.jwt.claim.sub', v_student::text, true);
+        v_res := sparks.v2_get_own_student_progress();
+        assert (v_res->>'totalXp')::int = 25 and (v_res->'units'->('assignment:' || v_asgn_vocab::text)->'scores'->'matching'->>'score')::int = 100;
+
+        v_res := sparks.v2_start_activity_attempt(v_student, 'assignment:' || v_asgn_vocab::text, 'vocab-1', 'flashcards');
+        assert (v_res->>'progressProtocol')::int = 1 and (v_res->>'progressRevision')::int = 0;
+
+        v_res := sparks.v2_save_versioned_activity_progress(
+            v_student, 0,
+            jsonb_build_object(
+                'eventId', 'av:fc:0', 'unitKey', 'assignment:' || v_asgn_vocab::text,
+                'activityType', 'flashcards', 'score', 50, 'isComplete', false, 'isFinished', false,
+                'details', jsonb_build_object('accuracy', 50, 'evidence', jsonb_build_object('clicks', jsonb_build_array(1,2,3))),
+                'stateSnapshot', jsonb_build_object('index', 2), 'attemptId', v_res->>'attemptId'
+            )
+        );
+        assert v_res->>'status' = 'saved' and (v_res->>'revision')::int = 1;
+
+        v_res := sparks.v2_read_unit_draft(v_student, 'assignment:' || v_asgn_vocab::text);
+        assert v_res->>'status' = 'ready' and (v_res->'work'->'states'->'flashcards'->>'index')::int = 2;
+
+        v_res := sparks.v2_save_unit_draft(v_student, 'assignment:' || v_asgn_vocab::text, 'draft-edit-1', (v_res->>'revision')::int, jsonb_build_object('states', jsonb_build_object(), 'wordHunt', jsonb_build_object('ram', jsonb_build_object('definition', 'Memory'))));
+        assert v_res->>'status' = 'saved';
+
+        v_res := sparks.v2_list_own_spark_responses(ARRAY[(select slug from sparks.materials where id = v_spark_id)]);
+        assert jsonb_array_length(v_res) = 1;
 
         -- Test 9: Nightly ephemeral prune works cleanly
         update sparks.wallet_dedup_keys set created_at = now() - interval '15 days';

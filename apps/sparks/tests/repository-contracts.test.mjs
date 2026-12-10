@@ -248,19 +248,19 @@ test('teacher read cancellation reaches held transport and pre-cancelled reads d
 
 test('student Spark response reads are scoped to the requested Spark ids', async () => {
     const calls = [];
-    const builder = createReadBuilder({
-        data: [{ spark_id: 'spark-1', answers: { q1: 'Saved response text.' } }],
-        error: null
-    }, calls);
-    await withFakeClient({ from(table) { calls.push(['from', table]); return builder; } }, async () => {
+    await withFakeClient({
+        rpc(name, args) {
+            calls.push({ name, args });
+            return Promise.resolve({ data: [{ sparkId: 'spark-1', answers: { q1: 'Saved response text.' } }], error: null });
+        }
+    }, async () => {
         const responses = await sparkResponsesRepository.listOwn(['spark-1', 'spark-1', 'spark-2']);
         assert.deepEqual(responses.map(response => response.sparkId), ['spark-1']);
     });
-    assert.deepEqual(calls, [
-        ['from', 'student_spark_responses'], ['select', '*'],
-        ['in', 'spark_id', ['spark-1', 'spark-2']],
-        ['order', 'updated_at', { ascending: false }]
-    ]);
+    assert.deepEqual(calls, [{
+        name: 'v2_list_own_spark_responses',
+        args: { p_spark_ids: ['spark-1', 'spark-2'] }
+    }]);
 });
 
 test('scheduled Spark query preserves domain filters, ordering, and limit', async () => {

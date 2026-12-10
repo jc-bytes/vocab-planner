@@ -30,11 +30,11 @@ function createService(responses = {}) {
 test('existing students load the normalized snapshot without reading the legacy row', async () => {
     const snapshot = { userId: 'student-1', units: {}, totalXp: 18, coinData: { balance: 4 } };
     const { service, calls } = createService({
-        get_own_student_progress_v2: [{ data: snapshot, error: null }]
+        v2_get_own_student_progress: [{ data: snapshot, error: null }]
     });
 
     assert.deepEqual(await service.ensureOwnStudentProgress({ firstName: 'Ada' }), snapshot);
-    assert.deepEqual(calls.map(call => call.name), ['get_own_student_progress_v2']);
+    assert.deepEqual(calls.map(call => call.name), ['v2_get_own_student_progress']);
 });
 
 test('activity writes use one stable idempotency key and return a compact attempt-aware delta', async () => {
@@ -44,7 +44,7 @@ test('activity writes use one stable idempotency key and return a compact attemp
         activity: { unitKey: 'unit-1', activityType: 'matching', score: 100 }
     };
     const { service, calls } = createService({
-        submit_student_activity_progress_owned_v1: [{ data: delta, error: null }]
+        v2_submit_activity_progress: [{ data: delta, error: null }]
     });
     const payload = { unitKey: 'unit-1', activityType: 'matching', score: 100 };
 
@@ -66,7 +66,7 @@ test('Spark responses submit the complete mixed-question answer map to the autho
         isComplete: true
     };
     const { service, calls } = createService({
-        submit_student_spark_response_owned_v1: [{ data: saved, error: null }]
+        v2_submit_spark_response: [{ data: saved, error: null }]
     });
 
     assert.deepEqual(await service.submitStudentSparkResponse({
@@ -74,7 +74,7 @@ test('Spark responses submit the complete mixed-question answer map to the autho
         answers: saved.answers
     }), saved);
     assert.deepEqual(calls, [{
-        name: 'submit_student_spark_response_owned_v1',
+        name: 'v2_submit_spark_response',
         args: { p_expected_user_id: 'student-1', p_spark_id: 'spark-1', p_answers: saved.answers }
     }]);
 });
@@ -83,7 +83,7 @@ test('unit work and wallet mutations use only normalized idempotent RPCs', async
     const unitDelta = { version: 2, unit: { unitKey: 'unit-1', states: {} } };
     const wallet = { version: 3, coins: 8, coinData: { balance: 8 } };
     const { service, calls } = createService({
-        sync_student_unit_work_owned_v1: [{ data: unitDelta, error: null }],
+        v2_sync_unit_work: [{ data: unitDelta, error: null }],
         v2_spend_coins: [{ data: wallet, error: null }]
     });
     const unitPayload = { unitKey: 'unit-1', workPatch: { note: 'saved' } };
@@ -94,7 +94,7 @@ test('unit work and wallet mutations use only normalized idempotent RPCs', async
     assert.match(unitPayload.eventId, /^unit-work:/);
     assert.match(spendPayload.eventId, /^spend-coins:/);
     assert.deepEqual(calls.map(call => call.name), [
-        'sync_student_unit_work_owned_v1',
+        'v2_sync_unit_work',
         'v2_spend_coins'
     ]);
 });

@@ -58,13 +58,14 @@ export const studentWriteOperations = Object.freeze({
         if (payload.progressSave) {
             const { base, predecessor } = payload.progressSave;
             return runStudentWrite(this, owner => ({
-                name: 'save_versioned_activity_progress_owned_v1',
+                name: 'v2_save_versioned_activity_progress',
                 params: { p_expected_user_id: owner, p_base_revision: base, p_payload: activityVersionPayload(payload),
-                    ...(predecessor ? { p_predecessor: predecessor } : {}) }
+                    ...(predecessor ? { p_predecessor: predecessor } : {}) },
+                useSparks: true
             }), options);
         }
         return runStudentWrite(this, expectedOwnerUserId => ({
-            name: 'submit_student_activity_progress_owned_v1',
+            name: 'v2_submit_activity_progress',
             params: {
                 p_expected_user_id: expectedOwnerUserId,
                 p_event_id: payload.eventId,
@@ -81,17 +82,19 @@ export const studentWriteOperations = Object.freeze({
                 p_client_id: payload.clientId || '',
                 p_is_required: Boolean(payload.isRequired),
                 p_attempt_id: payload.attemptId || ''
-            }
+            },
+            useSparks: true
         }), options);
     },
     submitStudentSparkResponse: async function submitStudentSparkResponse(payload = {}, options = {}) {
         return runStudentWrite(this, expectedOwnerUserId => ({
-            name: 'submit_student_spark_response_owned_v1',
+            name: 'v2_submit_spark_response',
             params: {
                 p_expected_user_id: expectedOwnerUserId,
                 p_spark_id: payload.sparkId,
                 p_answers: payload.answers || {}
-            }
+            },
+            useSparks: true
         }), options);
     },
     startStudentActivityAttempt: async function startStudentActivityAttempt(payload = {}, options = {}) {
@@ -99,7 +102,7 @@ export const studentWriteOperations = Object.freeze({
         const ownerUserId = await resolveExpectedStudentOwner(this, options);
         options.isCurrent?.();
         options.signal?.throwIfAborted();
-        let query = this.client.rpc(payload.versionedProgress ? 'start_versioned_activity_progress_owned_v1' : 'start_student_activity_attempt_owned_v1', {
+        let query = sparksSchema(this.client).rpc('v2_start_activity_attempt', {
             p_expected_user_id: ownerUserId,
             p_unit_key: payload.unitKey,
             p_vocabulary_id: payload.vocabularyId,
@@ -114,40 +117,45 @@ export const studentWriteOperations = Object.freeze({
     },
     reportStudentActivityTime: async function reportStudentActivityTime(payload = {}, options = {}) {
         return runStudentWrite(this, () => ({
-            name: 'report_student_activity_time_v1',
+            name: 'v2_report_activity_time',
             params: {
                 p_attempt_id: payload.attemptId,
                 p_active_seconds: Math.max(0, Math.floor(Number(payload.activeSeconds) || 0))
-            }
+            },
+            useSparks: true
         }), options, false);
     },
     readStudentUnitDraft(payload, options) {
         return runStudentWrite(this, owner => ({
-            name: 'read_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey }
+            name: 'v2_read_unit_draft', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey },
+            useSparks: true
         }), options);
     },
     saveStudentUnitDraft(payload, options) {
         return runStudentWrite(this, owner => ({
-            name: 'save_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
-                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision ?? null, p_work: payload.workPatch }
+            name: 'v2_save_unit_draft', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
+                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision ?? null, p_work: payload.workPatch },
+            useSparks: true
         }), options);
     },
     resolveStudentUnitDraft(payload, options) {
         return runStudentWrite(this, owner => ({
-            name: 'resolve_student_unit_draft_owned_v1', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
-                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision, p_choice: payload.choice }
+            name: 'v2_resolve_unit_draft', params: { p_expected_user_id: owner, p_unit_key: payload.unitKey,
+                p_edit_id: payload.editId, p_expected_revision: payload.expectedRevision, p_choice: payload.choice },
+            useSparks: true
         }), options);
     },
     syncStudentUnitWork: async function syncStudentUnitWork(payload = {}, options = {}) {
         return runStudentWrite(this, expectedOwnerUserId => ({
-            name: 'sync_student_unit_work_owned_v1',
+            name: 'v2_sync_unit_work',
             params: {
                 p_expected_user_id: expectedOwnerUserId,
                 p_event_id: payload.eventId,
                 p_unit_key: payload.unitKey,
                 p_unit_context: payload.unitContext || {},
                 p_work_patch: payload.workPatch || {}
-            }
+            },
+            useSparks: true
         }), options);
     },
     getOwnArcadeTime: async function getOwnArcadeTime(options = {}) {
