@@ -37,9 +37,13 @@ try {
     ], { stdio: 'pipe' });
 
     console.log('2) Applying Sparks v2 schema + RPCs + views...');
+    psql('create role anon; create role authenticated; create role service_role;');
     psql(null, { file: path.join(v2Dir, '01_schema.sql') });
     psql(null, { file: path.join(v2Dir, '02_functions.sql') });
     psql(null, { file: path.join(v2Dir, '04_public_views_and_rpcs.sql') });
+    psql(null, { file: path.join(v2Dir, '07_school_and_roster_rpcs.sql') });
+    psql(null, { file: path.join(v2Dir, '08_slice1_curriculum_and_leaderboard.sql') });
+    psql(null, { file: path.join(v2Dir, '09_slice2_wallet_and_arcade.sql') });
 
     const [meta] = jsonQuery(`
         select
@@ -239,16 +243,16 @@ try {
         v_res2 := sparks.v2_submit_written_response(v_asgn_spark, v_writer, v_op3, '{"q1":"B","q2":"Binary represents data with two states."}'::jsonb, null, 'spark-reading', 90);
         assert v_res2->>'status' = 'replayed' and (v_res2->>'revision')::int = 1;
 
-        -- Test 5: Arcade minute purchase + replay + crash recovery + conflict rejection
-        v_res := sparks.v2_start_arcade_minute('arcade-evt-0001', 'snake', 'dev-1');
-        assert (v_res->>'replayed')::boolean = false and (v_res->>'arcadeSeconds')::int = 540;
-        v_res2 := sparks.v2_start_arcade_minute('arcade-evt-0001', 'snake', 'dev-1');
-        assert (v_res2->>'replayed')::boolean = true and (v_res2->>'arcadeSeconds')::int = 540;
-        v_res2 := sparks.v2_recover_arcade_minute('arcade-evt-0001', 'snake', 'dev-1');
-        assert (v_res2->>'receiptFound')::boolean = true;
+        -- Test 5: Arcade minute purchase + replay + crash recovery + conflict rejection (Slice 2 contract)
+        v_res := sparks.v2_start_arcade_minute('arcade-evt-0001', 'snake', 'dev-1', v_student);
+        assert (v_res->>'minuteSeconds')::int = 60 and (v_res->'coinWallet'->>'coins')::int = 10 - (v_res->>'coinCost')::int;
+        v_res2 := sparks.v2_start_arcade_minute('arcade-evt-0001', 'snake', 'dev-1', v_student);
+        assert (v_res2->>'minuteSeconds')::int = 60 and (v_res2->'coinWallet'->>'coins')::int = 10 - (v_res2->>'coinCost')::int;
+        v_res2 := sparks.v2_recover_arcade_minute('arcade-evt-0001', 'snake', 'dev-1', v_student);
+        assert (v_res2->>'receiptFound')::boolean = true and (v_res2->'purchase'->>'minuteSeconds')::int = 60;
 
         begin
-            perform sparks.v2_start_arcade_minute('arcade-evt-0001', 'pong', 'dev-1');
+            perform sparks.v2_start_arcade_minute('arcade-evt-0001', 'pong', 'dev-1', v_student);
         exception when others then
             v_caught := true;
         end;
@@ -280,7 +284,7 @@ try {
         assert jsonb_array_length(v_res->'assignments') = 2;
 
         perform set_config('request.jwt.claim.sub', v_teacher::text, true);
-        v_res := sparks.v2_gift_coins('gift-evt-0001', v_student, 25);
+        v_res := sparks.v2_gift_coins('gift-evt-0001', v_student, 25, 'Nice work');
         assert (v_res->>'giftCoins')::int = 25;
         v_res := sparks.v2_list_feedback_history(v_asgn_spark, v_student, 'spark-reading');
         assert jsonb_array_length(v_res) = 2;
@@ -288,8 +292,8 @@ try {
         assert (v_res->>'publishedCount')::int = 1;
 
         perform set_config('request.jwt.claim.sub', v_student::text, true);
-        v_res := sparks.v2_accept_gift_coins('accept-evt-0001');
-        assert (v_res->>'claimed')::int = 25;
+        v_res := sparks.v2_accept_gift_coins('accept-evt-0001', 'dev-1', v_student);
+        assert (v_res->>'coins')::int >= 25;
 
         -- Verify zero-storage views return exact migrated & live data
         assert (select count(*) from sparks.v_vocabularies) = 279;

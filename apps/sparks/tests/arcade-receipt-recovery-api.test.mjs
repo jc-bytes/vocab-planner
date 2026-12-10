@@ -20,7 +20,7 @@ for (const response of [{ receiptFound: false }, paid()]) {
         const { service, requests } = fixture(response);
         const original = payload();
         assert.deepEqual(await service.recoverStudentArcadeMinute(original, { ownerUserId: owner }), response);
-        assert.deepEqual(requests, [{ name: 'recover_student_arcade_minute_owned_v1', params: {
+        assert.deepEqual(requests, [{ name: 'v2_recover_arcade_minute', params: {
             p_expected_user_id: owner, p_event_id: original.eventId, p_game_id: original.gameId, p_client_id: original.clientId
         } }]);
         assert.deepEqual(original, payload());
@@ -36,7 +36,7 @@ for (const response of [null, undefined, {}, [], [paid()], { receiptFound: false
         await assert.rejects(service.recoverStudentArcadeMinute(payload(), { ownerUserId: owner }),
             { code: 'INVALID_ARCADE_RECOVERY_RESPONSE' });
         assert.equal(requests.length, 1);
-        assert.equal(requests[0].name, 'recover_student_arcade_minute_owned_v1');
+        assert.equal(requests[0].name, 'v2_recover_arcade_minute');
     });
 }
 
@@ -62,5 +62,5 @@ test('lookup never allocates a new purchase receipt or falls back on a server re
     await assert.rejects(service.recoverStudentArcadeMinute(missing, { ownerUserId: owner }), { code: 'P0001' });
     assert.equal(missing.eventId, undefined);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].name, 'recover_student_arcade_minute_owned_v1');
+    assert.equal(requests[0].name, 'v2_recover_arcade_minute');
 });

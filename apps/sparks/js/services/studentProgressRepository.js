@@ -1,5 +1,5 @@
 import { supabaseService } from '../supabaseService.js';
-import { mapStudentProgressRow } from './supabaseValues.js';
+import { mapStudentProgressRow, sparksSchema } from './supabaseValues.js';
 
 export const studentProgressRepository = {
     async get(userId, options = {}) {
@@ -16,7 +16,7 @@ export const studentProgressRepository = {
     },
     async getSummary(userId, options = {}) {
         await supabaseService.init();
-        let summaryQuery = supabaseService.getClient().rpc('get_own_student_progress_summary_v2');
+        let summaryQuery = sparksSchema(supabaseService.getClient()).rpc('v2_get_own_summary');
         if (options.signal && typeof summaryQuery.abortSignal === 'function') {
             summaryQuery = summaryQuery.abortSignal(options.signal);
         }

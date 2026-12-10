@@ -39,8 +39,8 @@ async function runStudentWrite(service, buildRequest, options, verifyOwner = tru
     options.isCurrent?.();
     const ownerUserId = verifyOwner ? await resolveExpectedStudentOwner(service, options) : null;
     options.isCurrent?.();
-    const { name, params } = buildRequest(ownerUserId);
-    let query = service.client.rpc(name, params);
+    const { name, params, useSparks } = buildRequest(ownerUserId);
+    let query = (useSparks ? sparksSchema(service.client) : service.client).rpc(name, params);
     if (typeof query.abortSignal === 'function') query = query.abortSignal(options.signal);
     const { data, error } = await query;
     options.isCurrent?.();
@@ -152,13 +152,14 @@ export const studentWriteOperations = Object.freeze({
     },
     getOwnArcadeTime: async function getOwnArcadeTime(options = {}) {
         return runStudentWrite(this, () => ({
-            name: 'get_own_arcade_time_v1',
-            params: {}
+            name: 'v2_get_own_arcade_time',
+            params: {},
+            useSparks: true
         }), options, false);
     },
     startStudentArcadeMinute: async function startStudentArcadeMinute(payload = {}, options = {}) {
         assertCoinOperationCurrent(options);
-        let query = this.client.rpc('start_student_arcade_minute_owned_v1', {
+        let query = sparksSchema(this.client).rpc('v2_start_arcade_minute', {
             p_expected_user_id: options.ownerUserId || this.currentUser?.uid || this.currentUser?.id || null,
             p_event_id: payload.eventId,
             p_game_id: payload.gameId || '',
@@ -173,7 +174,7 @@ export const studentWriteOperations = Object.freeze({
     recoverStudentArcadeMinute: async function recoverStudentArcadeMinute(payload = {}, options = {}) {
         assertCoinOperationCurrent(options);
         const ownerUserId = options.ownerUserId || this.currentUser?.uid || this.currentUser?.id || null;
-        let query = this.client.rpc('recover_student_arcade_minute_owned_v1', {
+        let query = sparksSchema(this.client).rpc('v2_recover_arcade_minute', {
             p_expected_user_id: ownerUserId, p_event_id: payload.eventId,
             p_game_id: payload.gameId || '', p_client_id: payload.clientId || ''
         });
@@ -199,9 +200,10 @@ export const studentWriteOperations = Object.freeze({
             p_amount: Number(payload.amount) || 0,
             p_source: payload.source || 'game',
             p_description: payload.description || 'Spent on game',
-            p_client_id: payload.clientId || ''
+            p_client_id: payload.clientId || '',
+            p_expected_user_id: options.ownerUserId || this.currentUser?.uid || this.currentUser?.id || null
         };
-        const data = await runOwnedMutation(() => this.client, client => client.rpc('spend_student_coins_v2', params), {
+        const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_spend_coins', params), {
             getIdentity: () => serviceMutationIdentity(this), ownerUserId: options.ownerUserId,
             signal: options.signal, isCurrent: options.isCurrent
         });
@@ -212,9 +214,10 @@ export const studentWriteOperations = Object.freeze({
         assertCoinOperationCurrent(options);
         const params = {
             p_event_id: payload.eventId,
-            p_client_id: payload.clientId || ''
+            p_client_id: payload.clientId || '',
+            p_expected_user_id: options.ownerUserId || this.currentUser?.uid || this.currentUser?.id || null
         };
-        const data = await runOwnedMutation(() => this.client, client => client.rpc('accept_student_gift_coins_v2', params), {
+        const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_accept_gift_coins', params), {
             getIdentity: () => serviceMutationIdentity(this), ownerUserId: options.ownerUserId,
             signal: options.signal, isCurrent: options.isCurrent
         });
@@ -225,9 +228,10 @@ export const studentWriteOperations = Object.freeze({
         options.isCurrent?.();
         const params = {
             p_event_id: payload.eventId,
-            p_client_id: payload.clientId || ''
+            p_client_id: payload.clientId || '',
+            p_expected_user_id: options.ownerUserId || this.currentUser?.uid || this.currentUser?.id || null
         };
-        const data = await runOwnedMutation(() => this.client, client => client.rpc('claim_student_welcome_bonus_v2', params), {
+        const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_claim_welcome_bonus', params), {
             getIdentity: () => serviceMutationIdentity(this), ownerUserId: options.ownerUserId,
             signal: options.signal, isCurrent: options.isCurrent
         });
@@ -237,7 +241,7 @@ export const studentWriteOperations = Object.freeze({
         options.isCurrent?.();
         const params = { p_event_id: payload.eventId, p_student_id: payload.studentId,
             p_amount: Number(payload.amount) || 0, p_message: payload.message || 'Gift from teacher' };
-        const data = await runOwnedMutation(() => this.client, client => client.rpc('gift_student_coins_v2', params), {
+        const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_gift_coins', params), {
             getIdentity: () => serviceMutationIdentity(this), signal: options.signal, isCurrent: options.isCurrent
         });
         return firstRow(data);

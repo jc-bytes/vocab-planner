@@ -40,7 +40,7 @@ function gamesFor(owner = 'owner-a', clientId = 'original-client') {
 function installBackend(t, rpc, { recover, timeoutMs = 1000 } = {}) {
     const confirmed = new Map();
     const backend = { async init() {}, client: { async rpc(name, params) {
-        if (name === 'recover_student_arcade_minute_owned_v1') {
+        if (name === 'v2_recover_arcade_minute') {
             return { data: recover ? await recover(params) : confirmed.has(params.p_event_id)
                 ? { receiptFound: true, purchase: confirmed.get(params.p_event_id) } : { receiptFound: false } };
         }

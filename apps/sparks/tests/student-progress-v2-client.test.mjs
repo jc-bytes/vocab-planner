@@ -84,7 +84,7 @@ test('unit work and wallet mutations use only normalized idempotent RPCs', async
     const wallet = { version: 3, coins: 8, coinData: { balance: 8 } };
     const { service, calls } = createService({
         sync_student_unit_work_owned_v1: [{ data: unitDelta, error: null }],
-        spend_student_coins_v2: [{ data: wallet, error: null }]
+        v2_spend_coins: [{ data: wallet, error: null }]
     });
     const unitPayload = { unitKey: 'unit-1', workPatch: { note: 'saved' } };
     const spendPayload = { amount: 2, clientId: 'client-1' };
@@ -95,7 +95,7 @@ test('unit work and wallet mutations use only normalized idempotent RPCs', async
     assert.match(spendPayload.eventId, /^spend-coins:/);
     assert.deepEqual(calls.map(call => call.name), [
         'sync_student_unit_work_owned_v1',
-        'spend_student_coins_v2'
+        'v2_spend_coins'
     ]);
 });
 
