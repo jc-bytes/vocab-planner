@@ -13,7 +13,7 @@ const methods = [
     { name: 'saveResponse', rpc: 'save_class_response_owned_v1', invoke: (f, options) => f.repository.saveResponse('shared-assignment', 'Original answer', 0, options) },
     { name: 'checkSpark', rpc: 'check_class_spark_owned_v1', invoke: (f, options) => f.repository.checkSpark('shared-assignment', { q1: 0 }, 0, options) },
     { name: 'startStudentActivityAttempt', rpc: 'start_student_activity_attempt_owned_v1', invoke: (f, options) => f.service.startStudentActivityAttempt({ unitKey: 'assignment:shared', vocabularyId: 'vocab', activityType: 'flashcards' }, options) },
-    { name: 'submitStudentGameScore', rpc: 'submit_student_game_score_owned_v1', invoke: (f, options) => f.service.submitStudentGameScore({ gameId: 'snake', score: 100 }, options) }
+    { name: 'submitStudentGameScore', rpc: 'v2_submit_arcade_score', invoke: (f, options) => f.service.submitStudentGameScore({ gameId: 'snake', score: 100 }, options) }
 ];
 async function fixture(t, { holdToken = false, getClient } = {}) {
     const tokenWait = deferred(), entered = deferred(), calls = [];
@@ -103,7 +103,14 @@ for (const method of methods.slice(0, 2)) {
 
 test('the owned migration checks the expected actor before calling unchanged private operations', async () => {
     const sql = await readFile(new URL('../supabase/migrations/20261025035923_bind_active_student_mutations_to_owner.sql', import.meta.url), 'utf8');
+    const v2Sql = await readFile(new URL('../supabase/v2/02_functions.sql', import.meta.url), 'utf8');
     for (const method of methods) {
+        if (method.rpc.startsWith('v2_')) {
+            const section = v2Sql.split(`function sparks.${method.rpc}(`)[1].split('$$;')[0];
+            assert.match(section, /p_expected_user_id is not null and p_expected_user_id <> v_user/);
+            assert.ok(section.indexOf('p_expected_user_id <> v_user') < section.indexOf('insert into sparks.arcade_scores'));
+            continue;
+        }
         const section = sql.split(`function public.${method.rpc}(`)[1].split('$$;')[0];
         assert.match(section, /security invoker set search_path = ''/);
         assert.match(section, /auth\.uid\(\) is distinct from p_expected_user_id/);

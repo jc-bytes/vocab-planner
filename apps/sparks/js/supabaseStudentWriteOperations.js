@@ -1,6 +1,6 @@
 import { runOwnedMutation, serviceMutationIdentity } from './services/ownedMutation.js';
 import { activityVersionPayload } from './student/activityProgressVersions.js';
-import { mapScoreRow } from './services/supabaseValues.js';
+import { mapScoreRow, sparksSchema } from './services/supabaseValues.js';
 
 const firstRow = (data) => Array.isArray(data) ? data[0] : data;
 
@@ -246,10 +246,10 @@ export const studentWriteOperations = Object.freeze({
         options.isCurrent?.();
         const ownerUserId = await resolveExpectedStudentOwner(this, options);
         options.isCurrent?.();
-        let request = this.client.rpc('submit_student_game_score_owned_v1', {
+        let request = sparksSchema(this.client).rpc('v2_submit_arcade_score', {
             p_expected_user_id: ownerUserId,
             p_game_id: payload.gameId,
-            p_score: Number(payload.score) || 0,
+            p_score: Math.max(0, Math.floor(Number(payload.score) || 0)),
             p_metadata: payload.metadata || {}
         });
         if (options.signal && typeof request.abortSignal === 'function') {

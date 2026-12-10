@@ -1100,11 +1100,12 @@ begin
 end;
 $$;
 
--- Personal-best arcade score (1 row per student × game).
+-- Personal-best arcade score (1 row per student × game) with shared-device owner guard.
 create or replace function sparks.v2_submit_arcade_score(
     p_game_id text,
     p_score integer,
-    p_metadata jsonb default '{}'::jsonb
+    p_metadata jsonb default '{}'::jsonb,
+    p_expected_user_id uuid default null
 )
 returns jsonb
 language plpgsql
@@ -1116,6 +1117,9 @@ declare
     v_row sparks.arcade_scores;
 begin
     if v_user is null then raise exception 'Authentication required.' using errcode = '42501'; end if;
+    if p_expected_user_id is not null and p_expected_user_id <> v_user then
+        raise exception 'The authenticated student does not own this score submission.' using errcode = '42501';
+    end if;
     if trim(coalesce(p_game_id, '')) = '' then raise exception 'Game ID is required.'; end if;
 
     insert into sparks.arcade_scores (user_id, game_id, best_score, metadata)
@@ -1129,7 +1133,17 @@ begin
         updated_at = now()
     returning * into v_row;
 
-    return jsonb_build_object('gameId', v_row.game_id, 'bestScore', v_row.best_score, 'updatedAt', v_row.updated_at);
+    return jsonb_build_object(
+        'user_id', v_row.user_id,
+        'game_id', v_row.game_id,
+        'gameId', v_row.game_id,
+        'score', v_row.best_score,
+        'bestScore', v_row.best_score,
+        'metadata', v_row.metadata,
+        'timestamp', v_row.updated_at,
+        'updated_at', v_row.updated_at,
+        'updatedAt', v_row.updated_at
+    );
 end;
 $$;
 

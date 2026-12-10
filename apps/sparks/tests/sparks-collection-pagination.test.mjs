@@ -53,7 +53,7 @@ test('teacher Sparks returns over 1000 rows despite a lower server cap and keeps
         assert.equal(f.initCalls, 1);
         assert.equal(f.calls.filter(call => call.count === 'exact').length, 1);
         for (const call of f.calls) {
-            assert.equal(call.table, 'weekly_sparks');
+            assert.equal(call.table, 'v_weekly_sparks');
             assert.deepEqual(call.filters, [['school_id', 'school-a']]);
             assert.deepEqual(call.orders, [['id', true]]);
             assert.ok(call.signal instanceof AbortSignal);

@@ -2,7 +2,7 @@ import { schoolContext } from './schoolContext.js';
 import { requireSchoolId } from './schoolScope.js';
 import { supabaseService } from '../supabaseService.js';
 import { serviceMutationIdentity } from './ownedMutation.js';
-import { cleanUndefined, timestampToIso, toClientTimestamp } from './supabaseValues.js';
+import { cleanUndefined, sparksSchema, timestampToIso, toClientTimestamp } from './supabaseValues.js';
 
 export function mapSubjectRow(row) {
     if (!row) return null;
@@ -28,7 +28,7 @@ export const subjectsRepository = {
     async list(options = {}) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = supabaseService.getClient().from('teacher_subjects').select('*').eq('school_id', schoolId);
+        let query = sparksSchema(supabaseService.getClient()).from('v_teacher_subjects').select('*').eq('school_id', schoolId);
         if (options.signal && typeof query.abortSignal === 'function') {
             query = query.abortSignal(options.signal);
         }

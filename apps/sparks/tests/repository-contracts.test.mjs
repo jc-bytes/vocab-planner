@@ -54,7 +54,7 @@ test('subject repository maps camelCase fields in both directions', () => {
 test('subject creation uses private subjects without accepting an owner from the caller', async () => {
     const calls = [];
     const client = { from(table) {
-        assert.equal(table, 'teacher_subjects');
+        assert.equal(table, 'v_teacher_subjects');
         return { insert(payload) {
             assert.ok(!('owner_id' in payload)); calls.push(payload);
             return { select() { return { single: async () => ({ data: { id: 'owned-subject', ...payload }, error: null }) }; } };
@@ -94,7 +94,7 @@ test('vocabulary placement updates use one bounded RPC payload', async () => {
     ]));
 
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].name, 'update_vocabulary_placements_school_v1');
+    assert.equal(calls[0].name, 'v2_update_vocabulary_placements');
     assert.equal(calls[0].args.p_school_id, 'school-a');
     assert.equal(calls[0].args.p_updates.length, 2);
     assert.deepEqual(result, { requested: 2, updated: 2 });
@@ -277,7 +277,7 @@ test('scheduled Spark query preserves domain filters, ordering, and limit', asyn
         assert.equal(sparks[0].id, 's1');
     });
     assert.deepEqual(calls, [
-        ['from', 'weekly_sparks'], ['select', '*'], ['eq', 'school_id', 'school-a'],
+        ['from', 'v_weekly_sparks'], ['select', '*'], ['eq', 'school_id', 'school-a'],
         ['eq', 'subject_slug', 'technology'], ['eq', 'status', 'scheduled'],
         ['lte', 'scheduled_date', '2026-07-13'],
         ['gte', 'scheduled_date', '2026-06-08'],
@@ -289,14 +289,15 @@ test('scheduled Spark query preserves domain filters, ordering, and limit', asyn
 
 test('leaderboard query preserves numeric grade filtering and lower-is-better ordering', async () => {
     const calls = [];
-    const builder = createReadBuilder({ data: [], error: null }, calls);
-    await withFakeClient({ from(table) { calls.push(['from', table]); return builder; } }, () => (
+    await withFakeClient({
+        rpc(name, args) { calls.push({ name, args }); return Promise.resolve({ data: [], error: null }); }
+    }, () => (
         leaderboardRepository.listTop({ grade: '6', gameId: 'spacepi', lowerIsBetter: true, limit: 5 })
     ));
-    assert.deepEqual(calls, [
-        ['from', 'scores'], ['select', '*'], ['eq', 'grade_level', 6],
-        ['eq', 'game_id', 'spacepi'], ['order', 'score', { ascending: true }], ['limit', 5]
-    ]);
+    assert.deepEqual(calls, [{
+        name: 'v2_list_arcade_scores_top',
+        args: { p_grade: 6, p_game_id: 'spacepi', p_lower_is_better: true, p_limit: 5 }
+    }]);
 });
 
 test('student progress repository preserves missing-record and realtime teardown contracts', async () => {

@@ -8,16 +8,30 @@ const write = (build, options) => runOwnedMutation(async () => {
     await supabaseService.init();
     return supabaseService.getClient();
 }, build, { getIdentity: () => serviceMutationIdentity(supabaseService), context: schoolContext, ...options });
-import { cleanUndefined, timestampToIso, toClientTimestamp } from './supabaseValues.js';
+import { cleanUndefined, sparksSchema, timestampToIso, toClientTimestamp } from './supabaseValues.js';
 
 export function mapVocabularyRow(row) {
     if (!row) return null;
+    const isMaterialRow = 'slug' in row && 'content' in row && !('words' in row);
+    const content = isMaterialRow ? (row.content || {}) : null;
     return {
-        importProvenance: row.import_provenance, contentRevision: row.content_revision, archivedAt: row.archived_at, id: row.id, name: row.name || '', description: row.description || '', grades: row.grades || [],
-        subjectSlug: row.teacher_subject_id || row.subject_slug || 'technology', assignedDate: row.assigned_date || '',
-        trimester: row.trimester || '', month: row.month || '', week: row.week || '',
-        activitySettings: row.activity_settings || {}, words: row.words || [], ownerId: row.owner_id || null,
-        createdAt: toClientTimestamp(row.created_at), updatedAt: toClientTimestamp(row.updated_at)
+        importProvenance: row.import_provenance,
+        contentRevision: row.content_revision,
+        archivedAt: row.archived_at,
+        id: isMaterialRow ? row.slug : row.id,
+        name: (isMaterialRow ? row.title : row.name) || '',
+        description: row.description || '',
+        grades: Array.isArray(row.grades) ? row.grades.map(String) : [],
+        subjectSlug: row.teacher_subject_id || row.subject_id || row.subject_slug || 'technology',
+        assignedDate: (isMaterialRow ? row.schedule_date : row.assigned_date) || '',
+        trimester: row.trimester || '',
+        month: row.month || '',
+        week: row.week || '',
+        activitySettings: (isMaterialRow ? content.activitySettings : row.activity_settings) || {},
+        words: (isMaterialRow ? content.words : row.words) || [],
+        ownerId: row.owner_id || null,
+        createdAt: toClientTimestamp(row.created_at),
+        updatedAt: toClientTimestamp(row.updated_at)
     };
 }
 
@@ -66,7 +80,7 @@ export const vocabularyRepository = {
     async listMetadata(options = {}) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = supabaseService.getClient().rpc('list_vocabulary_metadata_school_v1', { p_school_id: schoolId });
+        let query = sparksSchema(supabaseService.getClient()).rpc('v2_list_vocabulary_metadata', { p_school_id: schoolId });
         const { data, error } = await readSectionQuery(query, options);
         if (error) throw error;
         return (Array.isArray(data) ? data : []).map(mapVocabularyMetadata);
@@ -74,14 +88,14 @@ export const vocabularyRepository = {
     async list() {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        const { data, error } = await supabaseService.getClient().from('vocabularies').select('*').eq('school_id', schoolId).is('archived_at', null);
+        const { data, error } = await sparksSchema(supabaseService.getClient()).from('v_vocabularies').select('*').eq('school_id', schoolId).is('archived_at', null);
         if (error) throw error;
         return (data || []).map(mapVocabularyRow);
     },
     async get(id, options = {}) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = supabaseService.getClient().from('vocabularies').select('*').eq('school_id', schoolId).eq('id', id).maybeSingle();
+        let query = sparksSchema(supabaseService.getClient()).from('v_vocabularies').select('*').eq('school_id', schoolId).eq('id', id).maybeSingle();
         const { data, error } = await readSectionQuery(query, options);
         if (error) throw error;
         return mapVocabularyRow(data);
@@ -89,10 +103,26 @@ export const vocabularyRepository = {
     async save(id, vocabulary = {}, options) {
         const schoolId = requireSchoolId();
         const payload = JSON.parse(JSON.stringify(vocabularyPayload({ ...vocabulary, updatedAt: vocabulary.updatedAt || new Date().toISOString() }, id)));
-        const data = await write(client => client.rpc('save_vocabulary_revision_v1', {
-            p_school_id: schoolId, p_id: id, p_payload: payload,
+        const grades = (Array.isArray(payload.grades) ? payload.grades : []).map(g => Number.parseInt(String(g), 10)).filter(Number.isInteger);
+        const data = await write(client => sparksSchema(client).rpc('v2_save_material', {
+            p_school_id: schoolId,
+            p_slug: id,
+            p_kind: 1,
+            p_title: payload.name || '',
+            p_content: {
+                words: Array.isArray(payload.words) ? payload.words : [],
+                activitySettings: payload.activity_settings || {}
+            },
             p_expected_revision: vocabulary.contentRevision ?? 0,
-            p_request_key: options?.requestKey || crypto.randomUUID()
+            p_description: payload.description || '',
+            p_grades: grades,
+            p_topics: Array.isArray(vocabulary.topics) ? vocabulary.topics : [],
+            p_subject_id: payload.teacher_subject_id || null,
+            p_schedule_date: payload.assigned_date || null,
+            p_trimester: payload.trimester || '',
+            p_month: payload.month || '',
+            p_week: payload.week ?? null,
+            p_status: vocabulary.archivedAt ? 2 : 1
         }), options);
         return mapVocabularyRow(data);
     },
@@ -113,7 +143,7 @@ export const vocabularyRepository = {
             updated_at: timestampToIso(update.updatedAt)
         }));
         if (payload.length === 0) return { requested: 0, updated: 0 };
-        const data = await write(client => client.rpc('update_vocabulary_placements_school_v1', {
+        const data = await write(client => sparksSchema(client).rpc('v2_update_vocabulary_placements', {
             p_school_id: schoolId,
             p_updates: payload
         }), options);

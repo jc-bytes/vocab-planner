@@ -27,7 +27,7 @@ grant execute on function
     sparks.v2_claim_welcome_bonus(),
     sparks.v2_start_arcade_minute(text, text, text),
     sparks.v2_recover_arcade_minute(text, text, text),
-    sparks.v2_submit_arcade_score(text, integer, jsonb),
+    sparks.v2_submit_arcade_score(text, integer, jsonb, uuid),
     sparks.v2_save_unit_work(uuid, uuid, integer, jsonb),
     sparks.v2_get_own_summary(),
     sparks.v2_get_student_dashboard(uuid),

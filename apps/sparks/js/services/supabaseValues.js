@@ -2,6 +2,8 @@ import { DEFAULT_COIN_DATA } from '../studentProgressDefaults.js';
 
 export const WORD_HUNT_IMAGE_BUCKET = 'word-hunt-images';
 
+export const sparksSchema = client => (typeof client?.schema === 'function' ? client.schema('sparks') : client);
+
 // For local cancellation only. Server auth.uid()/RLS still authorize every write.
 export function readAuthSessionId(session) {
     try {
