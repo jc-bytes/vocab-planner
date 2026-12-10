@@ -54,4 +54,15 @@ grant select on
     sparks.v_export_logs
 to service_role;
 
+-- Expose sparks schema to PostgREST (preserving public and graphql_public).
+do $$
+begin
+    if exists (select 1 from pg_roles where rolname = 'authenticator') then
+        execute 'alter role authenticator set pgrst.db_schemas = ''public, graphql_public, sparks''';
+    end if;
+end $$;
+
 commit;
+
+notify pgrst, 'reload config';
+notify pgrst, 'reload schema';
