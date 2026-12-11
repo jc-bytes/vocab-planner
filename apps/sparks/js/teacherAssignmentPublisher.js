@@ -1,6 +1,6 @@
 import { classroomRepository } from './services/classroomRepository.js';
 import { createUniqueId } from './randomUtils.js';
-import { node, action, inputField, selectField, createAssignmentDialog } from './teacherAssignmentUi.js';
+import { node, inputField, selectField, createAssignmentDialog } from './teacherAssignmentUi.js';
 import '../css/teacher-assignments.css';
 
 export function publicationDates(release, due, close) {

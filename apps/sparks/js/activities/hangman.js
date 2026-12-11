@@ -1,4 +1,4 @@
-import { createElement, $, notifications, refreshIcons } from '../main.js';
+import { createElement, notifications, refreshIcons } from '../main.js';
 import { ActivityTimeoutController } from './activityTimeoutController.js';
 import { readStudentActivityJson, removeStudentActivityValue, writeStudentActivityValue } from '../student/persistence/studentStorage.js';
 import { hangmanStateSchema, validateActivityState } from './activityStateValidation.js';

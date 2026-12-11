@@ -11,7 +11,6 @@ export const IMPORTANT_CEILINGS = Object.freeze({
     'student-arcade.css': 1,
     'student-class-spark.css': 15,
     'student-features.css': 27,
-    'student-home.css': 150,
     'student-library.css': 4,
     'student-runtime-views.css': 1,
     'student-unit-menu.css': 13,

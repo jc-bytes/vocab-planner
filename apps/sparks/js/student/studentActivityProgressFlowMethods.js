@@ -1,10 +1,8 @@
 import { StudentActivityFlowConfig } from './studentActivityFlowConfig.js';
 import { loadStudentFeatureStyles } from './studentFeatureStyleLoader.js';
-import { weeklySettings, weeklyWordPlayable, isVocabularyProjectBreak } from './weeklyVocabularyPolicy.js';
+import { weeklySettings, isVocabularyProjectBreak } from './weeklyVocabularyPolicy.js';
 import { StudentActivityGateDisplay } from './studentActivityGateDisplay.js';
 import { getCurrentSchoolYear, getVocabSubjectSlug } from '../services/vocabularyApi.js';
-import { VOCAB_ACTIVITY_IDS } from './studentActivityConstants.js';
-import { getStudentActivity } from './studentActivityRegistry.js';
 
 export class StudentActivityProgressFlow extends StudentActivityFlowConfig {
     constructor(activities) {

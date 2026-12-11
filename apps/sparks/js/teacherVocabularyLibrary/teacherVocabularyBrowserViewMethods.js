@@ -5,7 +5,6 @@ import { renderLibraryTopicCovers, renderLibraryTopicNavigation, showLibraryTopi
 import {
     createVocabularyBreadcrumbButton,
     createVocabularyChoiceCard,
-    renderTeacherVocabularyHierarchy,
     renderVocabularyBreadcrumb,
     renderVocabularyGradePicker,
     renderVocabularyMonthPicker,

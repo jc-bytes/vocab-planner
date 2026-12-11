@@ -1,4 +1,3 @@
-import { FINAL_REPORT_ACTIVITIES } from "./reportConstants.js";
 import { getActivityLabel } from "../activityMetadata.js";
 
 export const reportMetadataMethods = {

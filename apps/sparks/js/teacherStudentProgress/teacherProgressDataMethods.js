@@ -2,9 +2,7 @@ import { requestWithTimeout } from '../services/requestReliability.js';
 import { $, closeModal, createElement } from '../main.js';
 import { serverStateQuery } from '../services/serverStateQuery.js';
 import { supabaseService } from '../supabaseService.js';
-import { teacherPageRegistry } from '../teacherPageRegistry.js';
 
-const STUDENTS_PAGE = teacherPageRegistry.get('students');
 const TEACHER_PROGRESS_QUERY_ROOT = ['teacher', 'student-progress'];
 
 export function getTeacherProgressAccountId(owner) {

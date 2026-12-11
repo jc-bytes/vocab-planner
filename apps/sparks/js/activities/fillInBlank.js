@@ -1,5 +1,5 @@
 
-import { createElement, $, notifications, openModal, closeModal, refreshIcons } from '../main.js';
+import { createElement, notifications, openModal, closeModal, refreshIcons } from '../main.js';
 import { ActivityTimeoutController } from './activityTimeoutController.js';
 import { readStudentActivityJson, removeStudentActivityValue, writeStudentActivityValue } from '../student/persistence/studentStorage.js';
 import { fillInBlankStateSchema, validateActivityState } from './activityStateValidation.js';

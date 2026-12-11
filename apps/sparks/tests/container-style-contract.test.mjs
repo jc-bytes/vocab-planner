@@ -90,7 +90,7 @@ test('page shells and content-browser producers keep the shared class contract',
     assert.match(studentBrowser, /teacher-library-browser/);
     assert.match(studentBrowser, /teacher-library-choice-grid/);
     assert.match(teacherBrowser, /teacher-library-browser/);
-    assert.match(teacherBrowser, /renderTeacherVocabularyHierarchy/);
+    assert.match(teacherBrowser, /teacherVocabularyHierarchy\.js/);
     assert.match(quizBrowser, /teacher-library-browser/);
     assert.match(quizBrowser, /vocabularyBrowser\.renderHierarchy/);
     assert.match(vocabularyHierarchy, /teacher-library-choice-grid/);

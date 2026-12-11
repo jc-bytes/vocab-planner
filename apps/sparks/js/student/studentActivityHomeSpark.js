@@ -1,12 +1,4 @@
-import { imageDB } from '../db.js';
-import {
-    getActiveStudentStorageOwner,
-    isActiveStudentStorageOwner
-} from './persistence/studentStorage.js';
-import { classifySyncError } from '../services/syncQueuePolicy.js';
 import { getPanamaDateValue } from '../services/dateUtils.js';
-import { sparkResponsesRepository } from '../services/sparkResponsesRepository.js';
-import { sparksRepository } from '../services/sparksRepository.js';
 import { serverStateQuery } from '../services/serverStateQuery.js';
 import { schoolContext } from '../services/schoolContext.js';
 import { normalizeSchoolCalendar } from '../services/vocabularyApi.js';
@@ -15,10 +7,7 @@ import {
     getSparkQuestionsForGrade,
     SPARK_CHECK_MODES
 } from '../sparkCheckModel.js';
-import {
-    isAllGradeSpark,
-    normalizeSparkRecord
-} from '../sparkModel.js';
+import { normalizeSparkRecord } from '../sparkModel.js';
 
 export class StudentActivityHomeSpark {
     constructor(home) {

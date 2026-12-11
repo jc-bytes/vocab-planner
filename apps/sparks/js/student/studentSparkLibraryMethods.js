@@ -1,4 +1,4 @@
-import { $, createElement, escapeHtml, refreshIcons } from '../main.js';
+import { $ } from '../main.js';
 import { imageDB } from '../db.js';
 import {
     getActiveStudentStorageOwner,
@@ -8,17 +8,7 @@ import { classifySyncError } from '../services/syncQueuePolicy.js';
 import { getPanamaDateValue } from '../services/dateUtils.js';
 import { sparkResponsesRepository } from '../services/sparkResponsesRepository.js';
 import { sparksRepository } from '../services/sparksRepository.js';
-import { serverStateQuery } from '../services/serverStateQuery.js';
-import { normalizeSchoolCalendar } from '../services/vocabularyApi.js';
-import {
-    evaluateSparkAnswers,
-    getSparkQuestionsForGrade,
-    SPARK_CHECK_MODES
-} from '../sparkCheckModel.js';
-import {
-    isAllGradeSpark,
-    normalizeSparkRecord
-} from '../sparkModel.js';
+import { isAllGradeSpark } from '../sparkModel.js';
 import { getStudentPageSkeleton, setStudentPageLoading } from './studentLoadingSkeletons.js';
 import { loadStudentSparkStyles } from './studentLibraryStyleLoader.js';
 import { requestWithTimeout } from '../services/requestReliability.js';

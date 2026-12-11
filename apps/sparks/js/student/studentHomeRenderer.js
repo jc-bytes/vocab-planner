@@ -1,4 +1,4 @@
-import { getUnitProgressSummary, getHomeRecommendation, getContinueLearningPercent, isVocabScheduleInCurrentWeek, getHomeCurrentWeekBounds, isHomeScheduleBeforeCurrentWeek, createStudentSparkCard, removeSparkHomePanel, createSparkHomePanel } from './studentHomePresentation.js';
+import { getUnitProgressSummary, getHomeRecommendation, getContinueLearningPercent, isVocabScheduleInCurrentWeek, createStudentSparkCard, removeSparkHomePanel, createSparkHomePanel } from './studentHomePresentation.js';
 import { $, createElement, escapeHtml, refreshIcons } from '../main.js';
 import { getSubjectBySlug, getVocabSubjectSlug, preloadVocabularyFile } from '../services/vocabularyApi.js';
 import { getKeyboardNavigatedTab } from '../ui/tabNavigation.js';
