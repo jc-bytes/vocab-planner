@@ -1321,18 +1321,18 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > mai
     margin-top: var(--spacing-md);
 }
 
-.teacher-settings-grid--subject-add {
+#data-subjects-section .teacher-settings-grid--actions {
     grid-template-columns: minmax(180px, 1fr) 44px auto;
     gap: 0.65rem;
 }
-.teacher-settings-grid--subject-add input[type="text"],
-.teacher-settings-grid--subject-add .subject-color-swatch,
-.teacher-settings-grid--subject-add .btn {
+#data-subjects-section .teacher-settings-grid--actions input[type="text"],
+#data-subjects-section .teacher-settings-grid--actions .subject-color-swatch,
+#data-subjects-section .teacher-settings-grid--actions .btn {
     height: 40px;
     min-height: 40px;
     box-sizing: border-box;
 }
-.teacher-settings-grid--subject-add .subject-color-swatch {
+#data-subjects-section .teacher-settings-grid--actions .subject-color-swatch {
     width: 44px;
     min-width: 44px;
     padding: 4px;
