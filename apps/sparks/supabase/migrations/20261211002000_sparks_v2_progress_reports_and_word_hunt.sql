@@ -125,23 +125,61 @@ begin
 end;
 $$;
 
-do $$
+create or replace function sparks.can_access_assignment_file(p_name text, p_write boolean default false)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    v_parts text[] := string_to_array(coalesce(p_name, ''), '/');
+    v_asgn_id uuid;
+    v_student_id uuid;
+    v_user uuid := sparks.actor_id();
+    v_asgn sparks.assignments;
 begin
-    if exists (
-        select 1 from pg_policies
-        where schemaname = 'storage' and tablename = 'objects' and policyname = 'assignment_images_read'
-    ) then
-        execute $pol$
-            alter policy assignment_images_read on storage.objects
-            using (
-                bucket_id = 'word-hunt-images'
-                and (
-                    sparks.can_access_assignment_file(name, false)
-                    or sparks.can_read_legacy_word_hunt_image(name)
-                )
-            )
-        $pol$;
+    if v_user is null then return false; end if;
+    if cardinality(v_parts) <> 3
+       or v_parts[1] !~ '^[0-9a-f-]{36}$'
+       or v_parts[2] !~ '^[0-9a-f-]{36}$'
+       or v_parts[3] !~ '^[a-z0-9_-]+\.webp$' then
+        if not coalesce(p_write, false) then
+            return sparks.can_read_legacy_word_hunt_image(p_name);
+        end if;
+        return false;
     end if;
+
+    begin
+        v_asgn_id := v_parts[1]::uuid;
+        v_student_id := v_parts[2]::uuid;
+    exception when invalid_text_representation then
+        return false;
+    end;
+
+    select * into v_asgn
+    from sparks.assignments
+    where id = v_asgn_id and kind = 1;
+
+    if not found then return false; end if;
+
+    if not coalesce(p_write, false) and sparks.is_class_teacher(v_asgn.class_id, v_user) then
+        return true;
+    end if;
+
+    if v_student_id is distinct from v_user then
+        return false;
+    end if;
+    if v_asgn.withdrawn or v_asgn.release_at > now() then
+        return false;
+    end if;
+    if coalesce(p_write, false) and v_asgn.close_at is not null and v_asgn.close_at < now() then
+        return false;
+    end if;
+
+    return exists (
+        select 1 from sparks.class_members cm
+        where cm.class_id = v_asgn.class_id and cm.user_id = v_user
+    );
 end;
 $$;
 
@@ -363,7 +401,7 @@ begin
         'content', case when a.kind = 'vocabulary' then jsonb_build_object(
             'activitySettings', jsonb_build_object('requiredActivities', a.student_content#>'{activitySettings,requiredActivities}'))
             else jsonb_build_object('checkMode', coalesce(a.student_content->'checkMode', a.student_content->'check_mode')) end,
-        'response', case when ws.id is not null then jsonb_build_object(
+        'response', case when ws.student_assignment_id is not null then jsonb_build_object(
             'revision', ws.revision,
             'submitted_at', ws.submitted_at,
             'evaluation', jsonb_build_object(
@@ -599,7 +637,7 @@ begin
                 )
             else
                 case
-                    when ws.id is null then 'Not started'
+                    when ws.student_assignment_id is null then 'Not started'
                     when fb.review_status is not null and fb.review_status <> 0 then
                         case
                             when not coalesce(fb.submission_revision > 0 and fb.submission_revision = ws.revision, false) then 'Needs review'
