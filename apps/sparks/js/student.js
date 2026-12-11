@@ -1,4 +1,5 @@
 import { installStudentAppUpdates } from './student/studentAppUpdates.js';
+import { installGlobalErrorBoundary } from './ui/errorBoundary.js';
 // Import modular components
 import { StudentAuth } from './student/studentAuth.js';
 import { StudentProgress } from './student/studentProgress.js';
@@ -347,6 +348,7 @@ export class StudentManager {
 // Initialize immediately if DOM is already ready, otherwise wait
 const startStudentApp = () => {
     if (!window.studentApp) {
+        installGlobalErrorBoundary({ surface: 'student' });
         window.studentApp = new StudentManager();
     }
 };

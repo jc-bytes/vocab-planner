@@ -1,4 +1,5 @@
 import { mutationClient } from './helpers/mutationClient.mjs';
+import { WEEKLY_SPARK_VIEW_COLUMNS } from '../js/services/viewColumns.js';
 import { schoolContext } from '../js/services/schoolContext.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -277,7 +278,7 @@ test('scheduled Spark query preserves domain filters, ordering, and limit', asyn
         assert.equal(sparks[0].id, 's1');
     });
     assert.deepEqual(calls, [
-        ['from', 'v_weekly_sparks'], ['select', '*'], ['eq', 'school_id', 'school-a'],
+        ['from', 'v_weekly_sparks'], ['select', WEEKLY_SPARK_VIEW_COLUMNS], ['eq', 'school_id', 'school-a'],
         ['eq', 'subject_slug', 'technology'], ['eq', 'status', 'scheduled'],
         ['lte', 'scheduled_date', '2026-07-13'],
         ['gte', 'scheduled_date', '2026-06-08'],

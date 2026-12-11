@@ -6,6 +6,12 @@ import { requestWithTimeout } from './requestReliability.js';
 import { schoolContext } from './schoolContext.js';
 import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
 import { sparksSchema } from './supabaseValues.js';
+import {
+    CLASS_ASSIGNMENT_RESPONSE_VIEW_COLUMNS,
+    CLASS_ASSIGNMENT_VIEW_COLUMNS,
+    TEACHER_SUBJECT_VIEW_COLUMNS,
+    TEACHING_CLASS_VIEW_COLUMNS
+} from './viewColumns.js';
 
 // RLS/RPCs derive the owner from auth.uid(). Callers never supply a teacher ID.
 export function createClassroomRepository(getClient, getSchoolId = requireSchoolId, ownership = {}) {
@@ -107,13 +113,13 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         }, options),
         async listSubjects(options = {}) {
             const schoolId = getSchoolId();
-            return collection((client, count) => sparksSchema(client).from('v_teacher_subjects').select('*', count)
+            return collection((client, count) => sparksSchema(client).from('v_teacher_subjects').select(TEACHER_SUBJECT_VIEW_COLUMNS, count)
                 .eq('school_id', schoolId), [['name'], ['id']], options.signal);
         },
         async createSubject(name, options) {
             const schoolId = getSchoolId();
             const payload = { name: String(name).trim(), school_id: schoolId };
-            return write(client => sparksSchema(client).from('v_teacher_subjects').insert(payload).select('*').single(), options);
+            return write(client => sparksSchema(client).from('v_teacher_subjects').insert(payload).select(TEACHER_SUBJECT_VIEW_COLUMNS).single(), options);
         },
         async listClasses(options = {}) {
             const schoolId = getSchoolId();
@@ -145,7 +151,7 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         async setClassArchived(classId, archived, options) {
             const value = Boolean(archived);
             return write(client => sparksSchema(client).from('v_teaching_classes').update({ archived: value })
-                .eq('id', classId).select('*').single(), options);
+                .eq('id', classId).select(TEACHING_CLASS_VIEW_COLUMNS).single(), options);
         },
         listClassTeachers: (classId, options) => rpc('v2_get_class_teachers', { p_class_id: classId }, options),
         setClassTeacher: (classId, teacherId, active, options) => writeRpc('v2_set_class_teacher', { p_class_id: classId, p_teacher_id: teacherId, p_active: active }, options),
@@ -161,11 +167,11 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         acceptInvitation: (invitationId, options) => writeRpc('v2_accept_class_invitation', { p_invitation_id: invitationId }, options),
         async listAssignments(classId, options = {}) {
             const schoolId = classId ? null : getSchoolId();
-            return collection((client, count) => sparksSchema(client).from('v_class_assignments').select('*', count)
+            return collection((client, count) => sparksSchema(client).from('v_class_assignments').select(CLASS_ASSIGNMENT_VIEW_COLUMNS, count)
                 .eq(classId ? 'class_id' : 'school_id', classId || schoolId), [['release_at', false], ['id', false]], options.signal);
         },
         async listResponses(assignmentId, options = {}) {
-            return collection((client, count) => sparksSchema(client).from('v_class_assignment_responses').select('*', count)
+            return collection((client, count) => sparksSchema(client).from('v_class_assignment_responses').select(CLASS_ASSIGNMENT_RESPONSE_VIEW_COLUMNS, count)
                 .eq('assignment_id', assignmentId), [['submitted_at'], ['student_id']], options.signal);
         },
         async listReviewResponses(assignmentIds, options = {}) {

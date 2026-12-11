@@ -3,6 +3,7 @@ import { schoolContext } from './schoolContext.js';
 import { readAuthSessionId, sparksSchema } from './supabaseValues.js';
 import { requireSchoolId } from './schoolScope.js';
 import { mapSubjectRow } from './subjectRowMapper.js';
+import { TEACHER_SUBJECT_VIEW_COLUMNS } from './viewColumns.js';
 export async function saveTeacherSubjects(service, subjects, schoolId = requireSchoolId(), options = {}) {
         const identity = serviceMutationIdentity(service);
         const schoolGeneration = schoolContext.getGeneration();
@@ -34,7 +35,7 @@ export async function saveTeacherSubjects(service, subjects, schoolId = requireS
             const query = /^[0-9a-f-]{36}$/.test(id || '')
                 ? db.from('v_teacher_subjects').update(payload).eq('school_id', schoolId).eq('id', id)
                 : db.from('v_teacher_subjects').insert({ ...payload, school_id: schoolId });
-            return query.select('*').single();
+            return query.select(TEACHER_SUBJECT_VIEW_COLUMNS).single();
             }, { ...options, ownerUserId: identity.userId, context: schoolContext,
                 getIdentity: () => serviceMutationIdentity(service) });
             assertCurrent();

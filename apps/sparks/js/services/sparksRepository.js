@@ -10,6 +10,7 @@ const write = (build, options) => runOwnedMutation(async () => {
 import { cleanUndefined, normalizeTextArray, sparksSchema, timestampToIso, toClientTimestamp } from './supabaseValues.js';
 import { normalizeSparkCheckMode, normalizeSparkQuestions, hasSparkGradeQuestionSets } from '../sparkCheckModel.js';
 import { readCollection } from './readCollection.js';
+import { WEEKLY_SPARK_VIEW_COLUMNS } from './viewColumns.js';
 
 export function mapSparkRow(row) {
     if (!row) return null;
@@ -55,14 +56,14 @@ export const sparksRepository = {
         const rows = await readCollection(async () => {
             await supabaseService.init();
             return supabaseService.getClient();
-        }, (client, count) => sparksSchema(client).from('v_weekly_sparks').select('*', count)
+        }, (client, count) => sparksSchema(client).from('v_weekly_sparks').select(WEEKLY_SPARK_VIEW_COLUMNS, count)
             .eq('school_id', schoolId), { order: [['id']], signal: options.signal });
         return rows.map(mapSparkRow);
     },
     async listScheduledForStudent({ subjectSlug, onOrAfter = '', onOrBefore, targetGrade = '', limit = 20 }) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = sparksSchema(supabaseService.getClient()).from('v_weekly_sparks').select('*').eq('school_id', schoolId)
+        let query = sparksSchema(supabaseService.getClient()).from('v_weekly_sparks').select(WEEKLY_SPARK_VIEW_COLUMNS).eq('school_id', schoolId)
             .eq('subject_slug', subjectSlug).eq('status', 'scheduled').lte('scheduled_date', onOrBefore);
         if (onOrAfter) query = query.gte('scheduled_date', onOrAfter);
         if (targetGrade) query = query.contains('target_grades', [String(targetGrade)]);
@@ -89,7 +90,7 @@ export const sparksRepository = {
     async update(id, patch = {}, options) {
         const schoolId = requireSchoolId();
         const { id: _id, ...payload } = JSON.parse(JSON.stringify(sparkPayload({ ...patch, updatedAt: patch.updatedAt || new Date().toISOString() }, id)));
-        const data = await write(client => sparksSchema(client).from('v_weekly_sparks').update(payload).eq('school_id', schoolId).eq('id', id).select('*').maybeSingle(), options);
+        const data = await write(client => sparksSchema(client).from('v_weekly_sparks').update(payload).eq('school_id', schoolId).eq('id', id).select(WEEKLY_SPARK_VIEW_COLUMNS).maybeSingle(), options);
         if (data) return mapSparkRow(data);
         throw new Error('This material is unavailable in the selected school.');
     }

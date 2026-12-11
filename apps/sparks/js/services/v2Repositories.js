@@ -6,6 +6,14 @@ import { mapScoreRow, parseGrade } from './supabaseValues.js';
 import { mapVocabularyRow } from './vocabularyRepository.js';
 import { mapSparkRow } from './sparksRepository.js';
 import { mapSubjectRow } from './subjectsRepository.js';
+import {
+    CLASS_ASSIGNMENT_RESPONSE_VIEW_COLUMNS,
+    CLASS_ASSIGNMENT_VIEW_COLUMNS,
+    SCORE_VIEW_COLUMNS,
+    TEACHER_SUBJECT_VIEW_COLUMNS,
+    VOCABULARY_VIEW_COLUMNS,
+    WEEKLY_SPARK_VIEW_COLUMNS
+} from './viewColumns.js';
 
 export function createSparksV2Repositories({ getClient, getSchoolId }) {
     const v2 = createSparksV2Client(getClient);
@@ -14,13 +22,13 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         async list(options = {}) {
             const schoolId = getSchoolId();
             const rows = await v2.queryView('v_vocabularies', q =>
-                q.select('*').eq('school_id', schoolId).is('archived_at', null), options);
+                q.select(VOCABULARY_VIEW_COLUMNS).eq('school_id', schoolId).is('archived_at', null), options);
             return (rows || []).map(mapVocabularyRow);
         },
         async get(slug, options = {}) {
             const schoolId = getSchoolId();
             const row = await v2.queryView('v_vocabularies', q =>
-                q.select('*').eq('school_id', schoolId).eq('id', slug).maybeSingle(), options);
+                q.select(VOCABULARY_VIEW_COLUMNS).eq('school_id', schoolId).eq('id', slug).maybeSingle(), options);
             return mapVocabularyRow(row);
         },
         async save(slug, vocab = {}, options = {}) {
@@ -55,7 +63,7 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         async list(options = {}) {
             const schoolId = getSchoolId();
             const rows = await v2.queryView('v_weekly_sparks', q =>
-                q.select('*').eq('school_id', schoolId).order('id', { ascending: true }), options);
+                q.select(WEEKLY_SPARK_VIEW_COLUMNS).eq('school_id', schoolId).order('id', { ascending: true }), options);
             return (rows || []).map(mapSparkRow);
         },
         async save(id, spark = {}, options = {}) {
@@ -94,7 +102,7 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         async list(options = {}) {
             const schoolId = getSchoolId();
             const rows = await v2.queryView('v_teacher_subjects', q =>
-                q.select('*').eq('school_id', schoolId).order('sort_order', { ascending: true }), options);
+                q.select(TEACHER_SUBJECT_VIEW_COLUMNS).eq('school_id', schoolId).order('sort_order', { ascending: true }), options);
             return (rows || []).map(mapSubjectRow);
         },
     });
@@ -102,7 +110,7 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
     const leaderboard = Object.freeze({
         async listTop({ grade, gameId, lowerIsBetter = false, limit = 5 }, options = {}) {
             const rows = await v2.queryView('v_scores', q =>
-                q.select('*')
+                q.select(SCORE_VIEW_COLUMNS)
                     .eq('grade_level', parseGrade(grade))
                     .eq('game_id', gameId)
                     .order('score', { ascending: lowerIsBetter })
@@ -111,7 +119,7 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         },
         async listForUser(userId, options = {}) {
             const rows = await v2.queryView('v_scores', q =>
-                q.select('*').eq('user_id', userId), options);
+                q.select(SCORE_VIEW_COLUMNS).eq('user_id', userId), options);
             return (rows || []).map(mapScoreRow);
         },
         submitScore(payload, options = {}) {
@@ -164,12 +172,12 @@ export function createSparksV2Repositories({ getClient, getSchoolId }) {
         },
         async listAssignments(classId, options = {}) {
             const rows = await v2.queryView('v_class_assignments', q =>
-                q.select('*').eq('class_id', classId).eq('withdrawn', false).order('release_at', { ascending: false }), options);
+                q.select(CLASS_ASSIGNMENT_VIEW_COLUMNS).eq('class_id', classId).eq('withdrawn', false).order('release_at', { ascending: false }), options);
             return rows || [];
         },
         async listResponses(assignmentId, options = {}) {
             const rows = await v2.queryView('v_class_assignment_responses', q =>
-                q.select('*').eq('assignment_id', assignmentId), options);
+                q.select(CLASS_ASSIGNMENT_RESPONSE_VIEW_COLUMNS).eq('assignment_id', assignmentId), options);
             return rows || [];
         },
     });

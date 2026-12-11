@@ -22,16 +22,39 @@ function afterCursor(order, row) {
     return alternatives.join(',');
 }
 
-export async function readCollection(getClient, build, { order, signal, client } = {}) {
+export const DEFAULT_MAX_COLLECTION_PAGES = 100;
+export const DEFAULT_MAX_COLLECTION_ROWS = 50_000;
+
+export async function readCollection(
+    getClient,
+    build,
+    {
+        order,
+        signal,
+        client,
+        maxPages = DEFAULT_MAX_COLLECTION_PAGES,
+        maxRows = DEFAULT_MAX_COLLECTION_ROWS,
+        onPage = null
+    } = {}
+) {
     if (!order?.length || order.some(([column]) => !/^[a-z_][a-z0-9_]*$/.test(column))) {
         throw new TypeError('Collections require explicit cursor columns ending in a unique key.');
+    }
+    if (!Number.isInteger(maxPages) || maxPages < 1) {
+        throw new RangeError('Collection maxPages must be a positive integer.');
+    }
+    if (!Number.isInteger(maxRows) || maxRows < 1) {
+        throw new RangeError('Collection maxRows must be a positive integer.');
     }
     signal?.throwIfAborted();
     client ||= await getClient();
     signal?.throwIfAborted();
     const rows = [];
     let cursor;
-    for (;;) {
+    for (let page = 1; ; page += 1) {
+        if (page > maxPages) {
+            throw new Error(`Collection exceeded maximum page limit (${maxPages}).`);
+        }
         signal?.throwIfAborted();
         let query = build(client, cursor ? undefined : { count: 'exact' });
         for (const [column, ascending = true] of order) query = query.order(column, { ascending, nullsFirst: !ascending });
@@ -45,7 +68,14 @@ export async function readCollection(getClient, build, { order, signal, client }
         if (cursor && order.every(([column]) => cursor[column] === next[column])) {
             throw new Error('Collection cursor did not advance.');
         }
+        if (rows.length + data.length > maxRows) {
+            throw new Error(`Collection exceeded maximum row limit (${maxRows}).`);
+        }
         rows.push(...data);
+        if (typeof onPage === 'function') {
+            await onPage(data, { page, totalRows: rows.length });
+            signal?.throwIfAborted();
+        }
         // A complete first response is one database statement and needs no cursor.
         // Once paging starts, its original count cannot describe a changing list.
         if (!cursor && count != null && data.length === count) break;

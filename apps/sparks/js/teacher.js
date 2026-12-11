@@ -11,6 +11,7 @@ import { installTeacherStudentProgressMethods } from './teacherStudentProgress.j
 import { installTeacherVocabularyMethods } from './teacherVocabulary.js';
 import { createEmptyTeacherVocabulary } from './teacherVocabularySession.js';
 import { initTeacherListeners } from './teacherListeners.js';
+import { installGlobalErrorBoundary } from './ui/errorBoundary.js';
 
 class TeacherManager {
     constructor() {
@@ -78,6 +79,7 @@ installTeacherVocabularyMethods(TeacherManager);
 // Initialize
 const startTeacherApp = () => {
     if (!window.teacherApp) {
+        installGlobalErrorBoundary({ surface: 'teacher' });
         window.teacherApp = new TeacherManager();
     }
 };

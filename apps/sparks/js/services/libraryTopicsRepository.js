@@ -5,6 +5,7 @@ import { readCollection } from './readCollection.js';
 import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
 import { requestWithTimeout } from './requestReliability.js';
 import { sparksSchema } from './supabaseValues.js';
+import { LIBRARY_TOPIC_VIEW_COLUMNS } from './viewColumns.js';
 
 export async function loadLibraryTopics() {
     if (!schoolContext.getSchoolId()) return { records: [], available: false };
@@ -13,7 +14,7 @@ export async function loadLibraryTopics() {
         const records = await requestWithTimeout(signal => readCollection(async () => {
             await supabaseService.init();
             return supabaseService.getClient();
-        }, (client, count) => sparksSchema(client).from('v_library_material_topics').select('*', count).eq('school_id', schoolId), { order: [['id']], signal }),
+        }, (client, count) => sparksSchema(client).from('v_library_material_topics').select(LIBRARY_TOPIC_VIEW_COLUMNS, count).eq('school_id', schoolId), { order: [['id']], signal }),
         { timeoutMs: 5000, label: 'Loading Library topics' });
         return { records, available: true };
     } catch (error) {

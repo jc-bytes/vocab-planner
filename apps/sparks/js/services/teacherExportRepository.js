@@ -3,6 +3,7 @@ import { supabaseService } from '../supabaseService.js';
 import { mapProfileRow, sparksSchema, timestampToIso } from './supabaseValues.js';
 import { requestWithTimeout } from './requestReliability.js';
 import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
+import { EXPORT_LOG_VIEW_COLUMNS } from './viewColumns.js';
 
 // Account-wide Arcade scores and wallet totals have no school provenance.
 // Export only school-attributable educational records.
@@ -101,7 +102,7 @@ export function createTeacherExportRepository({ service = supabaseService, conte
             timestamp: timestampToIso(record.timestamp)
         };
         return runOwnedMutation(async () => { await service.init(); return service.getClient(); },
-            client => sparksSchema(client).from('v_export_logs').insert(payload).select('*').single(),
+            client => sparksSchema(client).from('v_export_logs').insert(payload).select(EXPORT_LOG_VIEW_COLUMNS).single(),
             { ...options, context, ownerUserId: identity.userId, getIdentity: () => serviceMutationIdentity(service),
                 isCurrent: () => { assertCurrent(); return !options?.isCurrent || options.isCurrent(); } });
         });

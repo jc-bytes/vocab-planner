@@ -9,6 +9,7 @@ const write = (build, options) => runOwnedMutation(async () => {
     return supabaseService.getClient();
 }, build, { getIdentity: () => serviceMutationIdentity(supabaseService), context: schoolContext, ...options });
 import { cleanUndefined, sparksSchema, timestampToIso, toClientTimestamp } from './supabaseValues.js';
+import { VOCABULARY_VIEW_COLUMNS } from './viewColumns.js';
 
 export function mapVocabularyRow(row) {
     if (!row) return null;
@@ -88,14 +89,14 @@ export const vocabularyRepository = {
     async list() {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        const { data, error } = await sparksSchema(supabaseService.getClient()).from('v_vocabularies').select('*').eq('school_id', schoolId).is('archived_at', null);
+        const { data, error } = await sparksSchema(supabaseService.getClient()).from('v_vocabularies').select(VOCABULARY_VIEW_COLUMNS).eq('school_id', schoolId).is('archived_at', null);
         if (error) throw error;
         return (data || []).map(mapVocabularyRow);
     },
     async get(id, options = {}) {
         const schoolId = requireSchoolId();
         await supabaseService.init();
-        let query = sparksSchema(supabaseService.getClient()).from('v_vocabularies').select('*').eq('school_id', schoolId).eq('id', id).maybeSingle();
+        let query = sparksSchema(supabaseService.getClient()).from('v_vocabularies').select(VOCABULARY_VIEW_COLUMNS).eq('school_id', schoolId).eq('id', id).maybeSingle();
         const { data, error } = await readSectionQuery(query, options);
         if (error) throw error;
         return mapVocabularyRow(data);
