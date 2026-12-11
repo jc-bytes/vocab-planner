@@ -1,5 +1,11 @@
 import { escapeHtml } from '../main.js';
 import { getSubjectBySlug } from '../services/vocabularyApi.js';
+import { hasWordHuntImagePath } from '../services/wordHuntQuality.js';
+
+function wordHuntImageStatus(entry) {
+    if (hasWordHuntImagePath(entry)) return 'Loading image...';
+    return entry.hasImage || entry.pendingImageUpload ? 'Image not uploaded' : 'No image saved';
+}
 
 export const teacherWordHuntReviewViewMethods = {
 renderWordHuntReviewBrowser(options = {}) {
@@ -309,7 +315,7 @@ renderWordHuntReviewDetail(row) {
 
             <div class="word-hunt-teacher-note">
                 <label for="word-hunt-review-note">Teacher Notes</label>
-                <textarea id="word-hunt-review-note" rows="3" placeholder="Private local note for this review">${escapeHtml(noteText)}</textarea>
+                <textarea id="word-hunt-review-note" rows="3" maxlength="4000" placeholder="Private note for this review">${escapeHtml(noteText)}</textarea>
                 <div class="word-hunt-note-actions">
                     <button id="save-word-hunt-review-note-btn" class="btn secondary-btn" type="button">
                         <i data-lucide="save"></i>
@@ -320,7 +326,7 @@ renderWordHuntReviewDetail(row) {
                         ${row.note.reviewed ? 'Mark Unreviewed' : 'Mark Reviewed'}
                     </button>
                 </div>
-                <p>Notes and reviewed status are saved on this teacher device until a backend review RPC is added.</p>
+                <p>${row.deviceOnlyNote ? 'This note is on this device only. Save it again to back it up.' : 'Notes are private to your teacher account.'}</p>
             </div>
         `;
     },
@@ -344,7 +350,7 @@ renderWordHuntTableRow(wordRow) {
                 </td>
                 <td>
                     <div class="word-hunt-image-review is-table" data-word-hunt-image="${escapeHtml(word)}">
-                        <span>${entry.imagePath ? 'Loading image...' : 'No image saved'}</span>
+                        <span>${wordHuntImageStatus(entry)}</span>
                     </div>
                 </td>
             </tr>
@@ -361,8 +367,7 @@ renderWordHuntWordCard(wordRow) {
             String(entry.definition || '').trim() ||
             String(entry.exampleOne || '').trim() ||
             String(entry.exampleTwo || '').trim() ||
-            entry.hasImage ||
-            entry.imagePath
+            hasWordHuntImagePath(entry)
         );
 
             return `
@@ -381,7 +386,7 @@ renderWordHuntWordCard(wordRow) {
                         <p>${escapeHtml(examples || 'No examples saved')}</p>
                     </div>
                     <div class="word-hunt-image-review" data-word-hunt-image="${escapeHtml(word)}">
-                        <span>${entry.imagePath ? 'Loading image...' : 'No image saved'}</span>
+                        <span>${wordHuntImageStatus(entry)}</span>
                     </div>
                 </div>
             </article>

@@ -62,10 +62,10 @@ export class StudentActivityLauncher {
                     word: index + 1
                 });
             },
-            uploadImage: (word, blob, imageInfo) => {
+            uploadImage: !mode && user ? (word, blob, imageInfo) => {
                 if (!isCurrentLaunch()) throw new DOMException('Activity changed.', 'AbortError');
                 return this.activities.uploadWordHuntImage(word, blob, imageInfo);
-            },
+            } : undefined,
             loadImage: path => {
                 if (!isCurrentLaunch()) throw new DOMException('Activity changed.', 'AbortError');
                 return this.activities.loadWordHuntImage(path);

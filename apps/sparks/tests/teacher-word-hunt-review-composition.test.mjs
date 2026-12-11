@@ -152,7 +152,13 @@ test('Word Hunt rows normalize student, subject, quality, dates, and local revie
                         imagePath: 'student-1/algorithm.webp',
                         updatedAt: '2026-08-11T12:00:00Z'
                     },
-                    Data: { definition: 'Stored facts.' }
+                    Data: {
+                        definition: 'These are facts saved for later.',
+                        exampleOne: 'The teacher wrote data in the worksheet.',
+                        exampleTwo: 'Students used data to answer the question.',
+                        hasImage: true,
+                        imagePath: ''
+                    }
                 }
             }
         }
@@ -165,6 +171,7 @@ test('Word Hunt rows normalize student, subject, quality, dates, and local revie
     assert.equal(rows[0].completeWords, 1);
     assert.equal(rows[0].missingWords, 1);
     assert.equal(rows[0].complete, false);
+    assert.equal(rows[0].words.find(item => item.word === 'Data').quality.image, false);
     assert.equal(rows[0].hasSavedWork, true);
     assert.equal(rows[0].score, 50);
     assert.equal(rows[0].note.reviewed, true);
@@ -190,7 +197,7 @@ test('Word Hunt drilldown and summaries preserve hierarchy counts', () => {
     assert.deepEqual(manager.getWordHuntSubjectSummaries().map(item => item.key), ['technology', 'science']);
 });
 
-test('Word Hunt review notes update local state without mutating unrelated rows', () => {
+test('Word Hunt review notes update local state without mutating unrelated rows', async () => {
     storage.clear();
     const manager = createManager();
     manager.wordHuntReviewRows = [
@@ -199,11 +206,29 @@ test('Word Hunt review notes update local state without mutating unrelated rows'
     ];
     const untouched = manager.wordHuntReviewRows[1];
 
-    manager.saveWordHuntReviewNote('one', { reviewed: true });
+    await manager.saveWordHuntReviewNote('one', { reviewed: true });
 
     assert.equal(manager.wordHuntReviewRows[0].note.reviewed, true);
     assert.equal(manager.wordHuntReviewRows[1], untouched);
     assert.equal(JSON.parse(localStorage.getItem('teacher_word_hunt_review_notes:teacher-test')).one.reviewed, true);
+});
+
+test('Saving a device-only Word Hunt note uses the active teacher and class', async () => {
+    storage.clear();
+    const manager = createManager();
+    manager.getClassScope = () => 'class-one';
+    manager.wordHuntReviewRows = [{ key: 'one', note: { feedback: 'Existing note' }, deviceOnlyNote: true }];
+    localStorage.setItem('teacher_word_hunt_review_notes:teacher-test', JSON.stringify({ one: { feedback: 'Existing note' } }));
+    manager.repository = {
+        async saveReviewNote(classId, ownerId, key, patch, initial) {
+            assert.deepEqual([classId, ownerId, key], ['class-one', 'teacher-test', 'one']);
+            assert.equal(patch.reviewed, true);
+            return { ...initial, ...patch };
+        }
+    };
+    assert.equal(await manager.saveWordHuntReviewNote('one', { reviewed: true }), true);
+    assert.equal(manager.wordHuntReviewRows[0].note.feedback, 'Existing note');
+    assert.equal(manager.wordHuntReviewRows[0].deviceOnlyNote, false);
 });
 
 test('Word Hunt filters retain matching review status and student search results', () => {

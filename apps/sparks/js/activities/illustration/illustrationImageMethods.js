@@ -1,5 +1,6 @@
 import { imageDB } from '../../db.js';
 import { compressImageToWebp } from '../../imageUtils.js';
+import { hasWordHuntImagePath } from '../../services/wordHuntQuality.js';
 
 export const illustrationImageMethods = {
 async refreshImageStatus() {
@@ -99,6 +100,7 @@ async uploadStoredImage(word, blob) {
                 height: entry.imageHeight,
                 sizeBytes: blob.size
             });
+            if (!hasWordHuntImagePath(metadata)) throw new Error('Word Hunt image upload was not confirmed.');
             // Text can be edited while the upload runs. Merge into the latest entry.
             Object.assign(this.getEntry(word), metadata, { pendingImageUpload: false });
             this.saveEntry(word);

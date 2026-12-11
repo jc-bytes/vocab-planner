@@ -14,7 +14,10 @@ const docker = (args, input) => execFileSync('docker', args, {
 });
 const sql = (query, db = database, user = 'supabase_admin') => docker(['exec', '-i', source.container, 'sh', '-c',
     'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$1" -X -qAt -v ON_ERROR_STOP=1 -d "$2"', 'rehearsal', user, db], query).trim();
-const signature = 'public.teacher_class_completion_board_v1(uuid,uuid,integer,text,text,timestamptz,timestamptz,integer,integer,integer,integer)';
+const reads = [
+    ['teacher_class_completion_board', 'public.teacher_class_completion_board_v1(uuid,uuid,integer,text,text,timestamptz,timestamptz,integer,integer,integer,integer)'],
+    ['class_progress_report', 'public.class_progress_report_v1(uuid,date,date,text,text,uuid)']
+];
 let created = false;
 try {
     sql(`create database ${database} owner postgres;`, 'postgres'); created = true;
@@ -24,13 +27,14 @@ try {
     sql(dump.replace(/^CREATE SCHEMA extensions;$/m, ''));
     const owner = sql("select pg_get_userbyid(proowner) from pg_proc where oid='private.owns_teaching_class(uuid)'::regprocedure");
     if (!['postgres', 'supabase_admin'].includes(owner)) throw new Error('Unexpected local migration owner.');
-    if (sql(`select to_regprocedure('${signature}') is not null`) !== 't') {
-        const migrations = new URL('../supabase/migrations/', import.meta.url);
-        const name = readdirSync(migrations).find(name => name.endsWith('_teacher_class_completion_board.sql'));
-        const path = name ? new URL(name, migrations) : null;
-        if (!path) throw new Error('The completion board migration is missing.');
-        sql(readFileSync(path, 'utf8'), database, owner);
-        console.log('Applied completion board SQL only in the disposable schema.');
+    const migrations = new URL('../supabase/migrations/', import.meta.url);
+    const migrationNames = readdirSync(migrations);
+    for (const [name, signature] of reads) {
+        if (sql(`select to_regprocedure('${signature}') is not null`) === 't') continue;
+        const migration = migrationNames.find(file => file.endsWith(`_${name}.sql`));
+        if (!migration) throw new Error(`Missing local migration for ${name}.`);
+        sql(readFileSync(new URL(migration, migrations), 'utf8'), database, owner);
+        console.log(`Applied ${name} SQL in the disposable database.`);
     }
     execFileSync(process.execPath, ['--test', '--test-concurrency=1', 'tests/teacher-class-completion-board-database.test.mjs'], {
         cwd: root, stdio: 'inherit', env: { ...process.env, SPARKS_SCHOOL_TEST_DATABASE: database, SPARKS_SCHOOL_TEST_CONTAINER: source.container }

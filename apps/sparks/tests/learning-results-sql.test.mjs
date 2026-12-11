@@ -610,8 +610,10 @@ test('gradebook and roster readers preserve legacy coverage but require explicit
  const hasRoster=(await db.query("select to_regprocedure('private.teacher_roster_progress_summary_v1(uuid,uuid[],integer)') is not null present")).rows[0].present;
  let roster;
  if(hasRoster){roster=(await db.query('select private.teacher_roster_progress_summary_v1($1,$2,2026) value',[school,[user]])).rows[0].value;assert.equal(roster[0].completed,1);assert.equal(roster[0].pending,1);}
- const readers=(await db.query("select pg_get_functiondef(p.oid) body from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname in ('teacher_class_progress_v2','assignment_replacement_credits','vocabulary_assignment_grade_v1')")).rows;
- assert.equal(readers.length,3);for(const reader of readers)assert.match(reader.body,/completion_semantics='legacy'/);
+ const readers=(await db.query("select p.proname name,pg_get_functiondef(p.oid) body from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname in ('teacher_class_progress_v2','class_vocabulary_completion_status','assignment_replacement_credits','vocabulary_assignment_grade_v1')")).rows;
+ assert.equal(readers.length,4);
+ for (const reader of readers) assert.match(reader.body,reader.name === 'teacher_class_progress_v2'
+  ? /private\.class_vocabulary_completion_status\(/ : /(?:completion_semantics|p_semantics)\s*=\s*'legacy'/);
  await db.query("update public.student_activity_progress set completion_semantics='legacy' where user_id=$1 and assignment_id=$2 and activity_type='crossword'",[user,assignment]);
  result=await grade();assert.equal(result.requiredCompleted,2);assert.equal(result.basePoints,100);
  if(hasRoster){roster=(await db.query('select private.teacher_roster_progress_summary_v1($1,$2,2026) value',[school,[user]])).rows[0].value;assert.equal(roster[0].completed,2);}

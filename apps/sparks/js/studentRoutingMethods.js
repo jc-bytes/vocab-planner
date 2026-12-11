@@ -1,6 +1,7 @@
 import { notifications } from './notifications.js';
 import { loadStudentFeatureStyles } from './student/studentFeatureStyleLoader.js';
 import { getStudentPageSkeleton, setStudentPageLoading } from './student/studentLoadingSkeletons.js';
+import { classProgressReportHash, readClassProgressReportFilters } from './services/classProgressReportRoute.js';
 import { parseHashLocation, writeHashLocation } from './services/hashRouting.js';
 
 export class StudentRouting {
@@ -26,6 +27,8 @@ export class StudentRouting {
 
     resetSession() {
         this.sparkReadController?.abort();
+        document.getElementById('student-progress-report')?.replaceChildren();
+        document.getElementById('student-my-progress')?.replaceChildren();
         this.sm.activities?.vocabularyData?.classSelection?.reset();
         this.classroomView?.destroy();
         this.classroomView = null;
@@ -77,6 +80,10 @@ export class StudentRouting {
         const location = parseHashLocation(hash);
         if (!location) return null;
         const { parts, params } = location;
+        if (parts.length === 1 && parts[0] === 'my-progress') return { view: 'my-progress' };
+        if (parts.length === 1 && parts[0] === 'progress-report') {
+            return { view: 'progress-report', filters: readClassProgressReportFilters(params) };
+        }
         if (parts.length === 1 && parts[0] === 'classes') return { view: 'classes' };
 
         if (parts.length === 1 && parts[0] === 'menu') {
@@ -141,6 +148,8 @@ export class StudentRouting {
         if (!route || !route.view) return '#/menu';
 
         if (route.view === 'menu') return '#/menu';
+        if (route.view === 'my-progress') return '#/my-progress';
+        if (route.view === 'progress-report') return classProgressReportHash(route.filters);
         if (route.view === 'classes') return '#/classes';
         if (route.view === 'units') {
             const params = new URLSearchParams();
@@ -389,6 +398,44 @@ export class StudentRouting {
         try {
             await this.flushActivityProgressBeforeRoute(targetRoute);
             if (!isCurrent()) return;
+            document.getElementById('student-progress-report')?.replaceChildren();
+            document.getElementById('student-my-progress')?.replaceChildren();
+            if (targetRoute.view === 'my-progress') {
+                const root = document.getElementById('student-my-progress');
+                const user = this.sm.currentUser;
+                this.sm.cleanupActivity();
+                this.sm.currentVocab = null;
+                this.sm.switchView('student-my-progress-view');
+                const [{ showStudentMyProgress }, { classroomRepository }, { schoolContext }] = await Promise.all([
+                    import('./student/studentMyProgress.js'), import('./services/classroomRepository.js'), import('./services/schoolContext.js')
+                ]);
+                if (!isCurrent() || this.sm.currentUser !== user) return;
+                const school = user ? schoolContext.getSchool() : null;
+                const schoolGeneration = schoolContext.getGeneration();
+                await showStudentMyProgress(root, {
+                    repository: classroomRepository, signal: navigation, school,
+                    preferredClassId: this.sm.activities?.vocabularyData?.classSelection?.selectedId,
+                    isCurrent: () => isCurrent() && this.sm.currentUser === user && schoolContext.getGeneration() === schoolGeneration
+                });
+                return;
+            }
+            if (targetRoute.view === 'progress-report') {
+                const reportRoot = document.getElementById('student-progress-report');
+                const user = this.sm.currentUser;
+                const reportIsCurrent = () => isCurrent() && this.sm.currentUser === user;
+                this.sm.cleanupActivity();
+                this.sm.currentVocab = null;
+                this.sm.switchView('student-progress-report-view');
+                const [{ showLinkedClassProgressReport }, { classroomRepository }] = await Promise.all([
+                    import('./classProgressReportView.js'), import('./services/classroomRepository.js')
+                ]);
+                if (reportIsCurrent()) {
+                    await showLinkedClassProgressReport(reportRoot, user ? targetRoute.filters : null, {
+                        repository: classroomRepository, signal: navigation, isCurrent: reportIsCurrent
+                    });
+                }
+                return;
+            }
             if (targetRoute.view === 'classes') {
                 this.setRoute({ view: 'units' }, { replace: true });
                 this.showUnitsView();

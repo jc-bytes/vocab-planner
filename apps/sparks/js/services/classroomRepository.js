@@ -38,10 +38,25 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
         }, { signal: options.signal, timeoutMs: options.timeoutMs || 30000, label: 'Saving student work' });
     }
     return Object.freeze({
+        async wordHuntReviewNotes(classId, ownerId, options = {}) {
+            const notes = await rpc('v2_list_word_hunt_review_notes', { p_class_id: classId }, options);
+            return notes && typeof notes === 'object' ? notes : {};
+        },
+        saveWordHuntReviewNote: (classId, ownerId, key, patch, initial) => writeRpc('v2_save_word_hunt_review_note', {
+            p_owner_id: ownerId, p_class_id: classId, p_key: key, p_patch: patch, p_initial: initial
+        }, { ownerUserId: ownerId }),
         async classCompletionBoard(filters, options = {}) {
             const schoolId = getSchoolId();
             const { classCompletionBoard } = await import('./teacherClassCompletionBoardReads.js');
             return classCompletionBoard(rpc, getSchoolId, schoolId, filters, options);
+        },
+        async classProgressReport(filters, options) {
+            const { classProgressReport } = await import('./classProgressReport.js');
+            return classProgressReport(rpc, filters, options);
+        },
+        async teacherClassReportPage(filters, options) {
+            const { teacherClassReportPage } = await import('./classProgressReport.js');
+            return teacherClassReportPage(rpc, filters, options);
         },
         assignmentFeedback: (assignmentId, options) => rpc('v2_assignment_student_feedback', {
             p_school_id: getSchoolId(), p_assignment_id: assignmentId

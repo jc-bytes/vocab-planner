@@ -266,6 +266,14 @@ const featureDefinitions = {
                     getSubjects: () => manager.getSubjects(),
                     getClassScope: () => manager.getSelectedTeacherClassId(),
                     repository: {
+                        async loadReviewNotes(...args) {
+                            const classes = manager.classroomRepository || (await import('./services/classroomRepository.js')).classroomRepository;
+                            return classes.wordHuntReviewNotes(...args);
+                        },
+                        async saveReviewNote(...args) {
+                            const classes = manager.classroomRepository || (await import('./services/classroomRepository.js')).classroomRepository;
+                            return classes.saveWordHuntReviewNote(...args);
+                        },
                         async loadReviewData() {
                             const classId = manager.getSelectedTeacherClassId();
                             if (!classId) return [];

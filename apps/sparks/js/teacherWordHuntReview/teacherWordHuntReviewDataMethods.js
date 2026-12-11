@@ -1,5 +1,5 @@
 import { toDate } from '../services/dateUtils.js';
-import { getWordHuntQuality } from '../services/wordHuntQuality.js';
+import { getWordHuntQuality, hasWordHuntImagePath } from '../services/wordHuntQuality.js';
 import {
     getWordHuntReviewStudentName as getStudentName,
     getWordHuntReviewSubjectSlug as getWordHuntSubjectSlug,
@@ -64,11 +64,21 @@ async loadWordHuntReview(options = {}) {
                 key: classScope ? [...WORD_HUNT_REVIEW_QUERY_KEY, classScope] : WORD_HUNT_REVIEW_QUERY_KEY,
                 queryFn: () => this.repository.loadReviewData()
             };
-            const students = await (forceRefresh
-                ? this.queryService.refresh(query)
-                : this.queryService.ensure(query));
-            if (generation !== this.wordHuntReviewLoadGeneration || this.getClassScope?.() !== classScope) return;
-            this.wordHuntReviewRows = this.buildWordHuntReviewRows(students);
+            const [students, savedNotes] = await Promise.all([
+                forceRefresh ? this.queryService.refresh(query) : this.queryService.ensure(query),
+                classScope && !this.isAuthenticationDisabled?.() && this.repository.loadReviewNotes
+                    ? this.repository.loadReviewNotes(classScope, query.accountId).catch(error => {
+                        if (generation === this.wordHuntReviewLoadGeneration && this.getClassScope?.() === classScope) {
+                            console.warn('Could not load saved Word Hunt notes:', error);
+                            this.feedback.error('Could not load saved review notes.');
+                        }
+                        return {};
+                    })
+                    : {}
+            ]);
+            if (generation !== this.wordHuntReviewLoadGeneration || this.getClassScope?.() !== classScope
+                || getReviewAccountId(this) !== query.accountId) return;
+            this.wordHuntReviewRows = this.buildWordHuntReviewRows(students, savedNotes);
             this.renderWordHuntReviewBrowser({ preserveSelection: true });
         } catch (error) {
             if (generation !== this.wordHuntReviewLoadGeneration || this.getClassScope?.() !== classScope) return;
@@ -78,8 +88,8 @@ async loadWordHuntReview(options = {}) {
         }
     },
 
-buildWordHuntReviewRows(students = []) {
-        const reviewNotes = this.getWordHuntReviewNotes();
+buildWordHuntReviewRows(students = [], savedNotes = {}) {
+        const localNotes = this.getWordHuntReviewNotes();
         const subjects = this.getSubjects();
         const rows = [];
 
@@ -92,7 +102,7 @@ buildWordHuntReviewRows(students = []) {
                 const words = Object.entries(wordHunt)
                     .filter(([word]) => String(word || '').trim())
                     .map(([word, entry]) => {
-                        const quality = getWordHuntQuality(entry || {});
+                        const quality = getWordHuntQuality(entry || {}, { requireUploadedImage: true });
                         const complete = quality.complete;
                         return {
                             word,
@@ -107,7 +117,7 @@ buildWordHuntReviewRows(students = []) {
 
                 const completeWords = words.filter(word => word.complete).length;
                 const key = `${student.id || student.userId || student.email || 'student'}::${unitId}`;
-                const note = reviewNotes[key] || {};
+                const note = savedNotes[key] || localNotes[key] || {};
                 const lastUpdatedDates = words
                     .map(word => toDate(word.entry.updatedAt || word.entry.imageUpdatedAt))
                     .filter(Boolean);
@@ -136,12 +146,12 @@ buildWordHuntReviewRows(students = []) {
                         String(word.entry.definition || '').trim() ||
                         String(word.entry.exampleOne || '').trim() ||
                         String(word.entry.exampleTwo || '').trim() ||
-                        word.entry.hasImage ||
-                        word.entry.imagePath
+                        hasWordHuntImagePath(word.entry)
                     )),
                     score: unitData.scores?.illustration?.score,
                     lastUpdated,
-                    note
+                    note,
+                    deviceOnlyNote: Boolean(localNotes[key] && !savedNotes[key])
                 });
             });
         });

@@ -9,10 +9,14 @@ export function hasMeaningfulWordHuntText(value, rules = WORD_HUNT_TEXT_RULES.de
     return text.split(/\s+/).filter(Boolean).length >= rules.minWords;
 }
 
-export function getWordHuntQuality(entry = {}) {
+export function hasWordHuntImagePath(entry) {
+    return typeof entry?.imagePath === 'string' && entry.imagePath.trim().length > 0;
+}
+
+export function getWordHuntQuality(entry = {}, { requireUploadedImage = false } = {}) {
     const quality = {
         definition: hasMeaningfulWordHuntText(entry.definition, WORD_HUNT_TEXT_RULES.definition),
-        image: !entry.pendingImageUpload && Boolean(entry.hasImage || entry.imagePath),
+        image: !entry.pendingImageUpload && (hasWordHuntImagePath(entry) || (!requireUploadedImage && Boolean(entry.hasImage))),
         examples: (
             hasMeaningfulWordHuntText(entry.exampleOne, WORD_HUNT_TEXT_RULES.example) &&
             hasMeaningfulWordHuntText(entry.exampleTwo, WORD_HUNT_TEXT_RULES.example)

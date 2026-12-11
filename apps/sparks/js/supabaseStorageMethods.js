@@ -50,7 +50,7 @@ export function installSupabaseStorageMethods(supabaseService) {
             .storage
             .from(WORD_HUNT_IMAGE_BUCKET)
             .upload(path, blob, {
-                cacheControl: '3600',
+                cacheControl: '0',
                 contentType: 'image/webp',
                 upsert: true
             });
@@ -71,7 +71,7 @@ export function installSupabaseStorageMethods(supabaseService) {
         const { data, error } = await this.client
             .storage
             .from(WORD_HUNT_IMAGE_BUCKET)
-            .download(path, {}, { signal: options.signal });
+            .download(path, {}, { cache: 'no-store', signal: options.signal });
 
         options.signal?.throwIfAborted();
         if (options.isCurrent && !options.isCurrent()) throw new DOMException('Image owner changed.', 'AbortError');

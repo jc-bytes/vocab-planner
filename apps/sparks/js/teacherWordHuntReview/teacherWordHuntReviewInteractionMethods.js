@@ -146,19 +146,27 @@ async selectWordHuntReviewRow(key) {
     },
 
 bindWordHuntReviewDetail(row) {
-        this.query('#save-word-hunt-review-note-btn')?.addEventListener('click', () => {
-            this.saveWordHuntReviewNote(row.key, {
-                feedback: this.query('#word-hunt-review-note')?.value || ''
-            });
-            this.feedback.success('Word Hunt note saved on this device.');
-        });
-
-        this.query('#toggle-word-hunt-reviewed-btn')?.addEventListener('click', () => {
-            this.saveWordHuntReviewNote(row.key, {
-                reviewed: !row.note.reviewed,
-                reviewedAt: !row.note.reviewed ? new Date().toISOString() : ''
-            });
-            this.feedback.success(!row.note.reviewed ? 'Marked reviewed.' : 'Marked unreviewed.');
-        });
+        const input = this.query('#word-hunt-review-note');
+        const save = this.query('#save-word-hunt-review-note-btn');
+        const review = this.query('#toggle-word-hunt-reviewed-btn');
+        const saveChange = async (patch, successMessage) => {
+            const fields = [input, save, review].filter(Boolean);
+            fields.forEach(field => { field.disabled = true; });
+            try {
+                if (await this.saveWordHuntReviewNote(row.key, patch)) this.feedback.success(successMessage);
+            } catch (error) {
+                console.warn('Could not save Word Hunt review note:', error);
+                if (input === this.query('#word-hunt-review-note')) {
+                    this.feedback.error('Could not save the review note. Try again.');
+                }
+            } finally {
+                fields.forEach(field => { field.disabled = false; });
+            }
+        };
+        save?.addEventListener('click', () => saveChange({ feedback: input?.value || '' }, 'Word Hunt note saved.'));
+        review?.addEventListener('click', () => saveChange({
+            reviewed: !row.note.reviewed,
+            reviewedAt: !row.note.reviewed ? new Date().toISOString() : ''
+        }, !row.note.reviewed ? 'Marked reviewed.' : 'Marked unreviewed.'));
     },
 };

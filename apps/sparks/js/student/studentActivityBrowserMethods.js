@@ -301,6 +301,7 @@ export class StudentActivityBrowser {
             .forEach(vocab => grid.appendChild(this.createVocabularyCard(vocab)));
 
         container.appendChild(grid);
+        void this.cards.renderVocabularyAccuracy(grid, monthVocabs);
         this.scheduleFirstVocabularyPreload(container);
         this.refreshIcons(container);
     }

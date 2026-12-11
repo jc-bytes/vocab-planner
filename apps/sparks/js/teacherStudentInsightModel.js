@@ -2,6 +2,10 @@ import { readingReviewStatus, assignmentFeedback } from './teacherStudentFeedbac
 import { verifiedActivityComplete, vocabularyRequirements } from './verifiedAssignmentProgress.js';
 const date = value => value ? Date.parse(value) : NaN;
 const number = value => value === null || value === undefined || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
+export function isCompletedProgressStatus(status) {
+    return status === 'Completed' || status === 'Replacement credit';
+}
+
 export function buildStudentInsight({ assignments = [], activity = '' } = {}, now = Date.now()) {
     const summary = { required: 0, completed: 0, notStarted: 0, inProgress: 0, review: 0, needsRevision: 0, overdue: 0, unknown: 0 };
     const work = assignments.flatMap(assignment => {
@@ -23,7 +27,7 @@ export function buildStudentInsight({ assignments = [], activity = '' } = {}, no
             const progress = recorded.get(type);
             const complete = verifiedActivityComplete(progress);
             return { type, required: required.has(type), progress,
-                status: complete ? 'Completed' : progress ? 'In progress' : 'Not started' };
+                status: progress?.completionStatus ?? (complete ? 'Completed' : progress ? 'In progress' : 'Not started') };
         });
         const response = assignment.response;
         const readingStatus = assignment.kind === 'spark' && !known ? 'Requirements unavailable'
@@ -33,7 +37,7 @@ export function buildStudentInsight({ assignments = [], activity = '' } = {}, no
             if (!known) summary.unknown++;
             for (const item of requiredWork) {
                 summary.required++;
-                if (item.status === 'Completed') summary.completed++;
+                if (isCompletedProgressStatus(item.status)) summary.completed++;
                 else {
                     if (item.status === 'Not started') summary.notStarted++;
                     if (item.status === 'In progress') summary.inProgress++;
@@ -44,7 +48,7 @@ export function buildStudentInsight({ assignments = [], activity = '' } = {}, no
             }
         }
         return { ...assignment, current, lifecycle, known, activities, readingStatus, readingRequired,
-            overdue: current && date(assignment.dueAt) < now && requiredWork.some(a => a.status !== 'Completed' && a.status !== 'Needs review') };
+            overdue: current && date(assignment.dueAt) < now && requiredWork.some(a => !isCompletedProgressStatus(a.status) && a.status !== 'Needs review') };
     });
     return { work, summary };
 }
@@ -64,7 +68,7 @@ export function comparableTrend(attempts = []) {
 export function activityAttention(activity) {
     const p = activity.progress || {}, latest = p.latestAttempt;
     const reasons = [];
-    if (activity.status !== 'Completed' && Number(p.finished_runs) >= 3) reasons.push(`${p.finished_runs} finished runs without verified completion`);
+    if (!isCompletedProgressStatus(activity.status) && Number(p.finished_runs) >= 3) reasons.push(`${p.finished_runs} finished runs without verified completion`);
     if (latest?.finishedAt && number(latest.accuracy) !== null && Number(latest.attemptedActions) >= 3 && Number(latest.accuracy) < 60) {
         reasons.push(`Latest accuracy ${latest.accuracy}% over ${latest.attemptedActions} actions${latest.metricLabel ? ` (${latest.metricLabel})` : ''}`);
     }

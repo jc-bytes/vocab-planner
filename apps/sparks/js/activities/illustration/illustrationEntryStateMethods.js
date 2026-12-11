@@ -1,4 +1,4 @@
-import { WORD_HUNT_TEXT_RULES } from '../../services/wordHuntQuality.js';
+import { hasWordHuntImagePath, WORD_HUNT_TEXT_RULES } from '../../services/wordHuntQuality.js';
 import {
     getStudentWordHuntStorageKey,
     quarantineLegacyStudentStorageKey,
@@ -100,7 +100,7 @@ getEntryQuality(entry = {}) {
         const normalized = this.normalizeEntry(entry);
         const quality = {
             definition: this.hasMeaningfulText(normalized.definition, WORD_HUNT_TEXT_RULES.definition),
-            image: normalized.hasImage && !normalized.pendingImageUpload,
+            image: !normalized.pendingImageUpload && (this.uploadImage ? hasWordHuntImagePath(normalized) : normalized.hasImage),
             examples: (
                 this.hasMeaningfulText(normalized.exampleOne, WORD_HUNT_TEXT_RULES.example) &&
                 this.hasMeaningfulText(normalized.exampleTwo, WORD_HUNT_TEXT_RULES.example)

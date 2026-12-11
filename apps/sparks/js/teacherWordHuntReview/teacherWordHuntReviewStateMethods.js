@@ -14,19 +14,31 @@ getWordHuntReviewNotes() {
         }
     },
 
-saveWordHuntReviewNote(key, patch = {}) {
-        if (!key) return;
+async saveWordHuntReviewNote(key, patch = {}) {
+        if (!key) return false;
+        const user = this.getCurrentUser?.();
+        const ownerId = user?.uid || user?.id;
+        const classId = this.getClassScope?.();
+        const generation = this.wordHuntReviewLoadGeneration;
         const notes = this.getWordHuntReviewNotes();
-        notes[key] = {
-            ...(notes[key] || {}),
-            ...patch,
-            updatedAt: new Date().toISOString()
-        };
-        this.storage.setItem(`${WORD_HUNT_REVIEW_STORAGE_KEY}:${this.getCurrentUser?.()?.uid || this.getCurrentUser?.()?.id || 'demo'}`, JSON.stringify(notes));
+        const change = { ...patch, updatedAt: new Date().toISOString() };
+        const useCloud = classId && ownerId && !this.isAuthenticationDisabled?.() && this.repository?.saveReviewNote;
+        let note;
+        if (useCloud) {
+            note = await this.repository.saveReviewNote(classId, ownerId, key, change, notes[key] || {});
+            const current = this.getCurrentUser?.();
+            if (generation !== this.wordHuntReviewLoadGeneration || classId !== this.getClassScope?.()
+                || ownerId !== (current?.uid || current?.id)) return false;
+        } else {
+            note = { ...(notes[key] || {}), ...change };
+            notes[key] = note;
+            this.storage.setItem(`${WORD_HUNT_REVIEW_STORAGE_KEY}:${ownerId || 'demo'}`, JSON.stringify(notes));
+        }
         this.wordHuntReviewRows = this.wordHuntReviewRows.map(row => (
-            row.key === key ? { ...row, note: notes[key] } : row
+            row.key === key ? { ...row, note, deviceOnlyNote: !useCloud } : row
         ));
         this.renderWordHuntReviewBrowser({ preserveSelection: true });
+        return true;
     },
 
 getWordHuntReviewStoredViewModes() {

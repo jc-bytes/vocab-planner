@@ -212,6 +212,18 @@ test('Illustration upload metadata replaces pending state after a successful upl
     assert.equal(entry.imageHeight, 112);
 });
 
+test('An unconfirmed upload stays retryable and cannot count as submitted', async t => {
+    const activity = createActivity();
+    activity.uploadImage = async () => null;
+    activity.entries.Algorithm = completeEntry({ pendingImageUpload: true });
+    t.mock.method(console, 'warn', () => {});
+    await activity.uploadStoredImage('Algorithm', new Blob(['image']));
+    assert.equal(activity.getEntry('Algorithm').pendingImageUpload, true);
+    assert.equal(activity.getEntryQuality(completeEntry()).image, false);
+    activity.uploadImage = undefined;
+    assert.equal(activity.getEntryQuality(completeEntry()).image, true, 'Local practice accepts a local image');
+});
+
 test('Illustration destruction releases listeners, writing checks, and preview URLs', () => {
     const activity = createActivity();
     const calls = [];

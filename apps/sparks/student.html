@@ -57,6 +57,11 @@
                         <i data-lucide="sparkles"></i>
                         <span>Sparks</span>
                     </button>
+                    <button class="teacher-tab student-tab" id="student-tab-my-progress" type="button" role="tab"
+                        aria-selected="false" aria-label="My Progress" title="My Progress" data-tooltip="My Progress" data-section="my-progress">
+                        <i data-lucide="chart-no-axes-combined"></i>
+                        <span>My Progress</span>
+                    </button>
                     <button class="teacher-tab student-tab" id="student-tab-arcade" type="button" role="tab"
                         aria-selected="false" aria-label="Arcade" title="Arcade" data-tooltip="Arcade" data-section="arcade">
                         <i data-lucide="gamepad-2"></i>
@@ -406,6 +411,20 @@
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <section id="student-my-progress-view" class="view hidden">
+                <div class="section-header page-header">
+                    <h1 class="page-header__title">My Progress</h1>
+                </div>
+                <div id="student-my-progress" class="progress-report-details"></div>
+            </section>
+
+            <section id="student-progress-report-view" class="view hidden">
+                <div class="section-header page-header">
+                    <h1 class="page-header__title">Progress report</h1>
+                </div>
+                <div id="student-progress-report" class="progress-report-details"></div>
             </section>
 
             <!-- View: General Technology Sparks -->

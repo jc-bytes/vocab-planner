@@ -1,3 +1,4 @@
+import { createProgressReportPanel } from './teacherProgressReportPanel.js';
 import { compactFilter } from './compactAssignmentControls.js';
 import { defaultProgressPeriod, normalizeProgressContext, progressTerms, validProgressRange, progressPresentation, progressMonths, progressActivities } from './teacherClassProgressModel.js';
 import '../css/teacher-class-progress.css';
@@ -56,7 +57,13 @@ export async function mountClassProgress({ root, active, roster, calendar, timeZ
     const retry = node('button', 'Retry progress', 'btn secondary-btn'); retry.type = 'button'; retry.hidden = true;
     const toolbar = node('div', undefined, 'class-progress-toolbar');
     toolbar.append(filters, actions);
-    section.append(toolbar, message, retry, scroll, footer, invitationsHost); root.append(section);
+    const share = active.archived || active.canTeach === false ? null : createProgressReportPanel({
+        active, roster, repository, signal, isCurrent,
+        getDates: () => ({ from: state.from, to: state.to, activity: state.activity || null })
+    });
+    section.append(toolbar);
+    if (share) section.append(share.panel);
+    section.append(message, retry, scroll, footer, invitationsHost); root.append(section);
     const rosterRows = roster.map(student => ({ ...student, summary: null, presentation: progressPresentation(null) }));
     let rows = rosterRows, loading = false, available = false, request = 0, readController;
     const notify = () => { if (isCurrent()) onStateChange?.({ ...state }); };
@@ -130,6 +137,7 @@ export async function mountClassProgress({ root, active, roster, calendar, timeZ
     }
     const abort = () => readController?.abort(); signal.addEventListener('abort', abort, { once: true });
     async function load() {
+        void share?.refresh(true);
         readController?.abort(); readController = new AbortController();
         const token = ++request;
         available = false; rows = rosterRows; retry.hidden = true;

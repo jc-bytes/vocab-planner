@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createClient } from '@supabase/supabase-js';
 
 globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
 globalThis.document = { body: { appendChild() {} }, readyState: 'loading', addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, getElementById() { return null; },
@@ -121,6 +122,23 @@ test('actual Storage init cannot dispatch an obsolete image upload', async () =>
     const op = service.uploadWordHuntImage({ path: 'A/source', blob: new Blob(['x']) }, { ownerUserId: 'owner-a', isCurrent: () => current });
     const rejected = assert.rejects(op, { name: 'AbortError' }); current = false; service.currentUser = { uid: 'owner-b' };
     held.resolve(); await rejected; assert.equal(uploads, 0);
+});
+
+test('Word Hunt downloads bypass the HTTP cache even for previously uploaded images', async () => {
+    const path = 'assignment/student/word.webp';
+    const requests = [];
+    const client = createClient('https://fixture.supabase.co', 'fixture-key', {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { fetch: async (url, options) => {
+            requests.push(new Request(url, options));
+            return new Response('image', { headers: { 'Cache-Control': 'max-age=3600' } });
+        } }
+    });
+    const service = { client, init: async () => {} };
+    installSupabaseStorageMethods(service);
+    assert.equal(await (await service.downloadWordHuntImage(path)).text(), 'image');
+    assert.ok(new URL(requests[0].url).pathname.endsWith('/word-hunt-images/' + path));
+    assert.equal(requests[0].cache, 'no-store');
 });
 
 test('ordinary unit with no legacy images does not import evidence IO', async () => {

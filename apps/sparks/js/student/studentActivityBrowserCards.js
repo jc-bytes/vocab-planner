@@ -1,3 +1,6 @@
+import { schoolContext } from '../services/schoolContext.js';
+import { schoolDay } from '../teacherClassProgressModel.js';
+import { reportActivityLabel, reportRunningAccuracy } from '../classProgressReportPresentation.js';
 import { formatVocabularyPurpose, getVocabularyPurposeClass, scheduleFirstVocabularyPreload } from './studentVocabularyPresentation.js';
 import { createLibraryChoiceCard, createLibraryRowList, createLibraryRow } from '../learningLibraryView.js';
 import { createVocabularyCard, formatVocabularyCardTitle, formatVocabularyCardDescription } from '../vocabularyCardView.js';
@@ -68,13 +71,70 @@ export class StudentActivityBrowserCards {
             group.appendChild(monthList);
             container.appendChild(group);
         });
+        void this.renderVocabularyAccuracy(container, visibleVocabs);
         this.refreshIcons(container);
     }
 
     createVocabularyCard(vocab) {
         const card = createVocabularyCard.call(this, vocab);
+        if (vocab.assignmentId) card.dataset.assignmentId = vocab.assignmentId;
         this.markEmberUnit(card, vocab);
         return card;
+    }
+
+    async renderVocabularyAccuracy(grid, vocabs) {
+        const selection = this.vocabularyData.classSelection;
+        const classId = selection?.selectedId;
+        const user = this.sm.currentUser;
+        if (this.sm.authDisabled || !user || !classId || !grid.closest('#vocab-selection-view.active')) return;
+
+        const dates = new Map();
+        const zone = schoolContext.getSchool()?.timezone || 'UTC';
+        for (const vocab of vocabs) {
+            if (!vocab.assignmentId || vocab.classId !== classId || !vocab.releaseAt) continue;
+            const day = schoolDay(vocab.releaseAt, zone);
+            if (day) dates.set(vocab.assignmentId, day);
+        }
+        const cards = [...grid.querySelectorAll('.student-vocab-card[data-assignment-id]')]
+            .filter(card => dates.has(card.dataset.assignmentId));
+        if (!cards.length) return;
+        const days = [...dates.values()].sort();
+        const route = window.location.hash;
+        const schoolGeneration = schoolContext.getGeneration();
+        const signal = this.sm.routing?.arcadeReadController?.signal;
+        const current = () => grid.isConnected && Boolean(grid.closest('#vocab-selection-view.active'))
+            && !signal?.aborted && this.sm.currentUser === user
+            && selection.selectedId === classId && schoolContext.getGeneration() === schoolGeneration
+            && window.location.hash === route;
+
+        const slots = cards.map(card => {
+            const heading = createElement('strong', '', 'Accuracy');
+            const content = createElement('span', 'student-vocab-accuracy-results', 'Loading…');
+            const section = createElement('span', 'student-vocab-accuracy');
+            section.append(heading, content);
+            card.append(section);
+            return { card, content };
+        });
+
+        function showResults(assignments, fallback) {
+            const byAssignment = new Map(assignments.map(assignment => [assignment.id, assignment.activities]));
+            for (const { card, content } of slots) {
+                const metrics = (byAssignment.get(card.dataset.assignmentId) || []).flatMap(activity => {
+                    const accuracy = reportRunningAccuracy(activity);
+                    return accuracy ? [`${reportActivityLabel(activity.type)}: ${accuracy}`] : [];
+                });
+                const lines = metrics.length ? metrics : [fallback];
+                content.replaceChildren(...lines.map(line => createElement('span', '', line)));
+                card.ariaLabel += `. Accuracy. ${lines.join('. ')}`;
+            }
+        }
+
+        try {
+            const report = await selection.repository.classProgressReport({ classId, from: days[0], to: days.at(-1) }, { signal });
+            if (current()) showResults(report.assignments, 'No measured results yet');
+        } catch {
+            if (current()) showResults([], 'Currently unavailable');
+        }
     }
 
     createVocabularyRow(vocab) {

@@ -14,6 +14,7 @@ test('student section registry matches every real tab and owned view', () => {
         'today',
         'vocabulary',
         'sparks',
+        'my-progress',
         'arcade'
     ]);
 
@@ -34,6 +35,7 @@ test('student section registry resolves direct route families to the same sectio
     assert.equal(getStudentSectionForRoutePath('units'), 'vocabulary');
     assert.equal(getStudentSectionForRoutePath('unit/digital-citizenship'), 'vocabulary');
     assert.equal(getStudentSectionForRoutePath('sparks'), 'sparks');
+    assert.equal(getStudentSectionForRoutePath('my-progress'), 'my-progress');
     assert.equal(getStudentSectionForRoutePath('arcade'), 'arcade');
     assert.equal(getStudentSectionForRoutePath('unknown'), 'today');
 });

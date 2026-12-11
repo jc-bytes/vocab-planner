@@ -29,6 +29,13 @@ export const STUDENT_SECTIONS = Object.freeze([
         routePrefixes: ['sparks']
     }),
     defineSection({
+        id: 'my-progress',
+        tabId: 'student-tab-my-progress',
+        rootRoute: 'my-progress',
+        viewIds: ['student-my-progress-view'],
+        routePrefixes: ['my-progress']
+    }),
+    defineSection({
         id: 'arcade',
         tabId: 'student-tab-arcade',
         rootRoute: 'arcade',
