@@ -206,6 +206,7 @@ set search_path = ''
 as $$
 declare
     v_user uuid := sparks.actor_id();
+begin
     if v_user is null or not sparks.is_school_teacher(p_school_id, v_user) then
         raise exception 'Only school teachers can list classes.' using errcode = '42501';
     end if;
@@ -253,6 +254,7 @@ declare
     v_user uuid := sparks.actor_id();
     v_row sparks.classes;
     v_sub sparks.subjects;
+begin
     if v_user is null or not sparks.is_school_teacher(p_school_id, v_user) then
         raise exception 'Only school teachers can create classes.' using errcode = '42501';
     end if;
@@ -298,6 +300,7 @@ set search_path = ''
 as $$
 declare
     v_user uuid := sparks.actor_id();
+begin
     if v_user is null then raise exception 'Authentication required.' using errcode = '42501'; end if;
     return coalesce((
         select jsonb_agg(jsonb_build_object(
