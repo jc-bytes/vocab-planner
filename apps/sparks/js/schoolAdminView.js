@@ -14,6 +14,29 @@ function element(tag, text, className) {
     return node;
 }
 
+function statusBadge(label, tone = 'muted') {
+    const badge = element('span', label, `school-admin-status school-admin-status--${tone}`);
+    return badge;
+}
+
+function createRefreshIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const d of ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v6h-6']) {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        svg.append(path);
+    }
+    return svg;
+}
+
 export function createSchoolAdminView({ root, context = schoolContext, repository = schoolRepository, mode = 'school', onCalendarSaved, onOpenSchool, onSectionChange, getCurrentUser = () => null }) {
     const platformMode = mode === 'platform';
     let generation = 0, controller, destroyed = false, closeDialog, refreshTicket;
@@ -129,7 +152,11 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
         status.textContent = '';
         root.setAttribute('aria-busy', 'true');
         const toolbar = element('div', undefined, 'school-admin-toolbar');
-        const refreshAccess = button('Refresh access', () => refreshAfter(() => Promise.resolve()));
+        const refreshAccess = button('', () => refreshAfter(() => Promise.resolve()));
+        refreshAccess.className = 'btn text-btn school-admin-refresh-btn';
+        refreshAccess.setAttribute('aria-label', 'Refresh access');
+        refreshAccess.title = 'Refresh access';
+        refreshAccess.append(createRefreshIcon());
         if (!platformMode) toolbar.append(refreshAccess);
         header.append(toolbar);
         const content = element('div', undefined, 'school-admin-content'); root.append(content);
@@ -325,7 +352,11 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                         const dateLabel = start && end ? `${dateFormat.format(start)} – ${dateFormat.format(end)}` : 'Not set';
                         row.append(element('td', dateLabel));
                     }
-                    row.append(element('td', year.archived ? 'Archived' : String(savedCalendar.schoolYear) === String(year.year) ? 'Active calendar' : 'Open'));
+                    const yearStatus = year.archived ? statusBadge('Archived', 'muted')
+                        : String(savedCalendar.schoolYear) === String(year.year) ? statusBadge('Active calendar', 'active')
+                            : statusBadge('Open', 'active');
+                    const statusCell = element('td'); statusCell.append(yearStatus);
+                    row.append(statusCell);
                     const actions = element('td'), actionRow = element('div', undefined, 'school-admin-actions');
                     const edit = button('Edit', () => openYearDialog(year, edit)); edit.setAttribute('aria-label', `Edit academic year ${year.year}`);
                     const archive = button(year.archived ? 'Reopen' : 'Archive', () => {
@@ -411,7 +442,9 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     const identity = element('th', name); identity.scope = 'row';
                     identity.title = member.email && member.email !== name ? `${name} · ${member.email}` : name;
                     const roles = (member.roles || []).map(role => role === 'school_admin' ? 'School administrator' : role === 'teacher' ? 'Teacher' : 'Student').join(', ');
-                    row.append(identity, element('td', roles), element('td', member.grade || '—'), element('td', member.section || '—'), element('td', member.active ? 'Active' : 'Inactive'));
+                    const statusCell = element('td');
+                    statusCell.append(statusBadge(member.active ? 'Active' : 'Inactive', member.active ? 'active' : 'muted'));
+                    row.append(identity, element('td', roles), element('td', member.grade || '—'), element('td', member.section || '—'), statusCell);
                     const actions = element('td'), editorRow = element('tr', undefined, 'school-admin-member-editor');
                     editorRow.id = `school-admin-member-editor-${member.user_id}`;
                     editorRow.hidden = true;

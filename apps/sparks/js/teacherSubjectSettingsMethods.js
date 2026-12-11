@@ -94,7 +94,6 @@ export const teacherSubjectSettingsMethods = {
         subjects.forEach((subject, index) => {
             const row = createElement('div', 'subject-manager-row');
             row.innerHTML = `
-                <span class="subject-color-dot" style="background:${escapeHtml(subject.color)};"></span>
                 <input type="text" class="subject-name-input" value="${escapeHtml(subject.name)}" aria-label="Subject name">
                 <input type="color" class="subject-color-input" value="${escapeHtml(subject.color)}" aria-label="Subject color">
                 <input type="number" class="subject-order-input" value="${escapeHtml(subject.sortOrder)}" aria-label="Subject order">
@@ -110,7 +109,6 @@ export const teacherSubjectSettingsMethods = {
             });
             row.querySelector('.subject-color-input')?.addEventListener('input', event => {
                 this.subjects[index].color = event.target.value;
-                row.querySelector('.subject-color-dot').style.background = event.target.value;
             });
             row.querySelector('.subject-order-input')?.addEventListener('input', event => {
                 this.subjects[index].sortOrder = Number(event.target.value) || ((index + 1) * 10);
@@ -204,8 +202,7 @@ export const teacherSubjectSettingsMethods = {
         } finally {
             if (isCurrent() && saveBtn) {
                 saveBtn.disabled = false;
-                saveBtn.innerHTML = '<i data-lucide="save"></i> Save Subjects';
-                this.refreshIcons();
+                saveBtn.textContent = 'Save changes';
             }
         }
     }

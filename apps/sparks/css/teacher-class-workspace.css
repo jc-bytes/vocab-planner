@@ -46,13 +46,13 @@
 #teacher-overview-view.classrooms { gap: .75rem; }
 .teacher-class-home-title { margin: 0; font-size: 1.6rem; }
 .teacher-class-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .85rem; padding-block: .5rem 1rem; }
-.teacher-class-card { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; overflow-wrap: anywhere; padding: 1.15rem 1.25rem; border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary, #8e9bff); border-radius: .85rem; background: var(--color-surface, #192238); cursor: pointer; transition: border-color 140ms ease, background 140ms ease, transform 120ms ease; }
-.teacher-class-card:hover { border-color: color-mix(in srgb, var(--color-primary, #8e9bff) 55%, var(--color-border)); background: color-mix(in srgb, var(--color-primary, #8e9bff) 8%, var(--color-surface, #192238)); transform: translateY(-1px); }
+.teacher-class-card { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; overflow-wrap: anywhere; padding: 1rem 1.15rem; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; background: rgba(255, 255, 255, 0.025); cursor: pointer; transition: border-color 140ms ease, background 140ms ease, transform 120ms ease; }
+.teacher-class-card:hover { border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05); transform: translateY(-1px); }
 .teacher-class-card:active { transform: translateY(0) scale(0.995); }
 .teacher-class-card:has(.teacher-class-card__open:focus-visible) { outline: 2px solid var(--color-focus, #adc6ff); outline-offset: 2px; }
 .teacher-class-card__body { min-width: 0; }
-.teacher-class-card h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
-.teacher-class-card p { color: var(--color-text-muted, #aab6d0); font-size: .85rem; margin: .3rem 0 0; }
+.teacher-class-card h3 { margin: 0; font-size: .95rem; font-weight: 600; color: #f1f5f9; line-height: 1.3; letter-spacing: -0.01em; }
+.teacher-class-card p { color: #8a96ad; font-size: .8rem; margin: .25rem 0 0; }
 .classrooms .teacher-class-card .teacher-class-card__open { position: static; flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; margin: 0; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-text-muted, #aab6d0); box-shadow: none; cursor: pointer; transition: color 140ms ease; }
 .classrooms .teacher-class-card .teacher-class-card__open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .classrooms .teacher-class-card .teacher-class-card__open:focus-visible { outline: none; }

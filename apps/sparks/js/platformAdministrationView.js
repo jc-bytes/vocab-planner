@@ -45,10 +45,17 @@ export function renderPlatformAdministration({ schoolsPanel, administratorsPanel
         });
         openDialog(title, content, opener);
     }
+    const statusCell = (label, tone) => {
+        const td = element('td');
+        td.append(element('span', label, `school-admin-status school-admin-status--${tone}`));
+        return td;
+    };
     pagedTable(schoolsPanel, 'Schools', ['School', 'Timezone', 'Status', 'Actions'], schools, school => {
         const row = element('tr');
         const name = element('th', school.name); name.scope = 'row';
-        row.append(name, element('td', school.timezone || '—'), element('td', school.onboardingPending ? 'Awaiting administrator' : school.active === false ? 'Suspended' : 'Active'));
+        const tone = school.onboardingPending ? 'warning' : school.active === false ? 'muted' : 'active';
+        const label = school.onboardingPending ? 'Awaiting administrator' : school.active === false ? 'Suspended' : 'Active';
+        row.append(name, element('td', school.timezone || '—'), statusCell(label, tone));
         const cell = element('td'), actions = element('div', undefined, 'school-admin-actions');
         if (school.onboardingPending) {
             const replace = button('Replace invitation', () => popupForm('Replace first administrator invitation', 'Replace invitation', node => {
@@ -86,7 +93,7 @@ export function renderPlatformAdministration({ schoolsPanel, administratorsPanel
     }, opener));
     pagedTable(administratorsPanel, 'Platform administrators', ['Administrator', 'Status', 'Actions'], admins, admin => {
         const row = element('tr'), name = element('th', admin.display_name || admin.email || 'Name unavailable'); name.scope = 'row';
-        row.append(name, element('td', admin.active === false ? 'Inactive' : 'Active'));
+        row.append(name, statusCell(admin.active === false ? 'Inactive' : 'Active', admin.active === false ? 'muted' : 'active'));
         const cell = element('td');
         if (admin.active !== false) {
             let trigger;

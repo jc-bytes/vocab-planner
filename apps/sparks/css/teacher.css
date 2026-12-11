@@ -1321,15 +1321,39 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > mai
     margin-top: var(--spacing-md);
 }
 
+.teacher-settings-grid--subject-add {
+    grid-template-columns: minmax(180px, 1fr) 48px auto;
+    gap: 0.65rem;
+}
+.teacher-settings-grid--subject-add .subject-color-swatch {
+    width: 48px;
+    min-width: 48px;
+    height: 38px;
+    padding: 3px;
+    cursor: pointer;
+}
+.subject-manager-head {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 48px 76px 76px;
+    gap: 0.65rem;
+    padding: 0 0 0.45rem;
+    margin-top: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #7c8aa5;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
 .subject-manager-row {
     display: grid;
-    grid-template-columns: auto minmax(180px, 1fr) 56px 84px auto;
+    grid-template-columns: minmax(180px, 1fr) 48px 76px 76px;
     align-items: center;
     gap: 0.65rem;
     min-width: 0;
-    padding: 0.65rem 0;
+    padding: 0.6rem 0;
     border: 0;
-    border-bottom: 1px solid rgba(173, 198, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 0;
     background: transparent;
 }
@@ -5232,10 +5256,10 @@ button.activity-card {
 
 @media (min-width: 1121px) {
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) {
-        --teacher-shell-sidebar-width: 240px;
-        --teacher-shell-frame-gap: 12px;
+        --teacher-shell-sidebar-width: 232px;
+        --teacher-shell-frame-gap: 10px;
         --teacher-shell-topbar-height: 52px;
-        --teacher-shell-chrome-bg: #081225;
+        --teacher-shell-chrome-bg: #0a0e18;
         --teacher-sidebar-transition-duration: 280ms;
         --teacher-sidebar-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
         display: flow-root;
@@ -5270,7 +5294,7 @@ button.activity-card {
         height: 100svh;
         min-height: 0;
         margin: 0;
-        padding: 20px 18px 18px;
+        padding: 10px 14px 16px;
         overflow: visible;
         border: 0;
         background: var(--teacher-shell-chrome-bg);
@@ -5287,22 +5311,23 @@ button.activity-card {
         align-items: center;
         justify-content: center;
         justify-self: start;
-        width: 44px;
-        height: 44px;
-        min-width: 44px;
-        margin: 0 0 18px -1px;
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        margin: 0 0 16px 2px;
         padding: 0;
         border: 0;
-        border-radius: 0;
+        border-radius: 8px;
         background: transparent;
-        color: rgba(225, 233, 255, 0.82);
+        color: #94a3b8;
         box-shadow: none;
         cursor: pointer;
+        transition: background 140ms ease, color 140ms ease;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-sidebar-toggle:hover {
-        background: transparent;
-        color: #ffffff;
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8fafc;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-sidebar-toggle:focus-visible {
@@ -5335,7 +5360,7 @@ button.activity-card {
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
-        gap: 10px;
+        gap: 3px;
         width: 100%;
         max-height: none;
         padding: 0 0 12px;
@@ -5348,24 +5373,25 @@ button.activity-card {
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab {
         display: grid;
-        grid-template-columns: 40px minmax(0, 1fr);
+        grid-template-columns: 32px minmax(0, 1fr);
         align-items: center;
         justify-content: stretch;
         gap: 6px;
         box-sizing: border-box;
         width: 100%;
         min-width: 0;
-        min-height: 48px;
-        padding: 0;
-        border: 1px solid transparent;
-        border-right: 4px solid transparent;
-        border-radius: 10px;
+        min-height: 36px;
+        padding: 0 8px 0 4px;
+        border: 0;
+        border-radius: 8px;
         background: transparent;
-        color: rgba(218, 226, 253, 0.8);
+        color: #94a3b8;
+        font-size: 0.86rem;
+        font-weight: 500;
         box-shadow: none;
         text-align: left;
         white-space: nowrap;
-        transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
+        transition: background 140ms ease, color 140ms ease, transform 90ms ease;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab:active {
@@ -5379,6 +5405,9 @@ button.activity-card {
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab svg {
         justify-self: center;
+        width: 16px;
+        height: 16px;
+        opacity: 0.82;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab span {
@@ -5394,17 +5423,19 @@ button.activity-card {
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab:hover {
-        border-color: rgba(173, 198, 255, 0.13);
-        border-right-color: rgba(173, 198, 255, 0.32);
-        background: rgba(173, 198, 255, 0.07);
+        background: rgba(255, 255, 255, 0.055);
+        color: #e2e8f0;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab.active {
-        border-color: rgba(173, 198, 255, 0.2);
-        border-right-color: var(--color-primary);
-        background: rgba(173, 198, 255, 0.12);
-        color: #eef3ff;
-        box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.08);
+        background: rgba(255, 255, 255, 0.095);
+        color: #f8fafc;
+        font-weight: 600;
+        box-shadow: none;
+    }
+
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) .teacher-tab.active svg {
+        opacity: 1;
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > header.teacher-app-header .header-actions {
@@ -5414,8 +5445,8 @@ button.activity-card {
         width: 100%;
         min-width: 0;
         margin: 0;
-        padding: 18px 0 0;
-        border-top: 1px solid rgba(173, 198, 255, 0.16);
+        padding: 12px 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) #teacher-auth-controls {
@@ -5482,16 +5513,12 @@ button.activity-card {
         margin-right: var(--teacher-shell-frame-gap);
         margin-bottom: var(--teacher-shell-frame-gap);
         margin-left: calc(var(--teacher-shell-sidebar-width) + var(--teacher-shell-frame-gap));
-        padding: 24px clamp(24px, 3vw, 40px) 48px;
+        padding: 28px clamp(24px, 3vw, 44px) 56px;
         border: 0;
-        border-radius: 22px;
-        background:
-            radial-gradient(circle at 8% 5%, rgba(93, 83, 255, 0.13), transparent 36%),
-            linear-gradient(145deg, rgba(14, 25, 52, 0.98), rgba(6, 14, 31, 0.99));
+        border-radius: 14px;
+        background: #101624;
         background-clip: padding-box;
-        box-shadow:
-            inset 0 0 0 1px rgba(173, 198, 255, 0.08),
-            0 24px 70px -50px rgba(0, 0, 0, 0.95);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
         transition: margin-left var(--teacher-sidebar-transition-duration) var(--teacher-sidebar-transition-easing);
     }
 
@@ -5761,13 +5788,17 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 @media (min-width: 601px) {
     .teacher-class-controls > .class-detail-header { position: absolute; left: calc(100% + .35rem); top: 50%; transform: translateY(-50%); }
 }
-/* Unified Teacher workspace button language (calm indigo primary, crisp bordered secondary). */
-.teacher-site .btn { border-radius: 10px; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease; }
-.teacher-site .primary-btn { background: var(--color-brand-hover); color: var(--color-on-brand); border: 1px solid rgba(173, 198, 255, 0.24); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
-.teacher-site .primary-btn:hover:not(:disabled) { background: #4338ca; transform: translateY(-1px); box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
-.teacher-site .secondary-btn { border: 1px solid rgba(173, 198, 255, 0.24); background: rgba(15, 23, 42, 0.45); color: var(--color-text); }
-.teacher-site .secondary-btn:hover:not(:disabled) { border-color: rgba(173, 198, 255, 0.48); background: rgba(173, 198, 255, 0.09); transform: translateY(-1px); }
+/* Unified Teacher workspace button & input craft (calm indigo primary, quiet bordered secondary, recessed inputs). */
+.teacher-site .btn { border-radius: 8px; font-size: 0.84rem; font-weight: 500; min-height: 36px; padding: 0.45rem 0.9rem; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease; }
+.teacher-site .primary-btn { background: var(--color-brand-hover); color: var(--color-on-brand); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.teacher-site .primary-btn:hover:not(:disabled) { background: #4338ca; transform: translateY(-1px); box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.5); }
+.teacher-site .secondary-btn { border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); color: #cbd5e1; }
+.teacher-site .secondary-btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.07); color: #f8fafc; }
 .teacher-site .text-btn { border-radius: 8px; }
+.teacher-site input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.teacher-site select { background-color: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px; color: #e2e8f0; }
+.teacher-site input:not([type="checkbox"]):not([type="radio"]):focus,
+.teacher-site select:focus { border-color: rgba(129, 140, 248, 0.65); }
 /* Anchor unified Settings button at the bottom of the sidebar right above connectivity & sign out. */
 @media (min-width: 1121px) {
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) #tab-settings { margin-top: auto; }
@@ -5775,17 +5806,18 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 /* Settings mode replaces the main sidebar navigation in place (no double sidebar). */
 .teacher-settings-rail.hidden, .teacher-settings-rail__group[hidden], .teacher-settings-rail__item[hidden], .teacher-settings-rail__back[hidden],
 .teacher-tab-shell.teacher-settings-mode > #teacher-tabs { display: none !important; }
-.teacher-settings-rail { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; padding: 0 0 12px; }
-.teacher-settings-rail__back { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid rgba(173, 198, 255, 0.14); border-radius: 10px; background: rgba(173, 198, 255, 0.05); color: rgba(226, 232, 240, 0.9); font: inherit; font-size: .85rem; font-weight: 600; text-align: left; cursor: pointer; transition: background 140ms ease, border-color 140ms ease, color 140ms ease; }
-.teacher-settings-rail__back svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
-.teacher-settings-rail__back:hover { background: rgba(173, 198, 255, 0.12); border-color: rgba(173, 198, 255, 0.3); color: #ffffff; }
+.teacher-settings-rail { display: flex; flex-direction: column; gap: 18px; width: 100%; min-width: 0; padding: 0 0 12px; }
+.teacher-settings-rail__back { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: #94a3b8; font: inherit; font-size: .84rem; font-weight: 500; text-align: left; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+.teacher-settings-rail__back svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.teacher-settings-rail__back:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
 .teacher-settings-rail__back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.teacher-settings-rail__group { display: grid; gap: 4px; }
-.teacher-settings-rail__heading { margin: 0 0 4px 10px; font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--color-text-muted, #aab6d0); opacity: .75; }
-.teacher-settings-rail__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: rgba(218, 226, 253, 0.8); font: inherit; font-size: .875rem; font-weight: 500; text-align: left; cursor: pointer; transition: background 140ms ease, color 140ms ease, border-color 140ms ease; }
-.teacher-settings-rail__item svg { width: 1rem; height: 1rem; flex: 0 0 auto; opacity: .82; }
-.teacher-settings-rail__item:hover { background: rgba(173, 198, 255, 0.08); color: #eef3ff; }
-.teacher-settings-rail__item.is-active { background: rgba(173, 198, 255, 0.14); border-color: rgba(173, 198, 255, 0.22); color: #ffffff; font-weight: 600; }
+.teacher-settings-rail__group { display: grid; gap: 2px; }
+.teacher-settings-rail__heading { margin: 0 0 4px 8px; font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.teacher-settings-rail__item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: #94a3b8; font: inherit; font-size: .85rem; font-weight: 500; text-align: left; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+.teacher-settings-rail__item svg { width: 15px; height: 15px; flex: 0 0 auto; opacity: .82; }
+.teacher-settings-rail__item:hover { background: rgba(255, 255, 255, 0.055); color: #e2e8f0; }
+.teacher-settings-rail__item.is-active { background: rgba(255, 255, 255, 0.095); color: #f8fafc; font-weight: 600; }
+.teacher-settings-rail__item.is-active svg { opacity: 1; }
 .teacher-settings-rail__item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* Collapsed desktop sidebar keeps Settings rail compact icon-only like main nav. */
 @media (min-width: 1121px) {
@@ -5794,14 +5826,15 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
     .app-container.teacher-sidebar-collapsed .teacher-settings-rail__back span,
     .app-container.teacher-sidebar-collapsed .teacher-settings-rail__item span { display: none; }
     .app-container.teacher-sidebar-collapsed .teacher-settings-rail__back,
-    .app-container.teacher-sidebar-collapsed .teacher-settings-rail__item { justify-content: center; width: 42px; min-height: 42px; padding: 0; margin-inline: auto; }
+    .app-container.teacher-sidebar-collapsed .teacher-settings-rail__item { justify-content: center; width: 38px; min-height: 38px; padding: 0; margin-inline: auto; }
 }
 /* Mobile drawer hosts Settings rail cleanly when open. */
 @media (max-width: 1120px) {
     .teacher-tab-shell.teacher-settings-mode:not(.mobile-menu-open) > #teacher-settings-rail { display: none; }
-    .teacher-tab-shell.teacher-settings-mode.mobile-menu-open > #teacher-settings-rail { position: fixed; top: 64px; left: 12px; right: 12px; max-height: calc(100dvh - 80px); overflow-y: auto; padding: 14px; border: 1px solid rgba(173, 198, 255, 0.2); border-radius: 14px; background: #0f172a; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); z-index: 60; }
+    .teacher-tab-shell.teacher-settings-mode.mobile-menu-open > #teacher-settings-rail { position: fixed; top: 64px; left: 12px; right: 12px; max-height: calc(100dvh - 80px); overflow-y: auto; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: #0f1624; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); z-index: 60; }
 }
-/* Remove redundant stacked headers and duplicate horizontal tab bar inside Settings when sidebar Settings mode is active. */
+/* Clean single-column Settings canvas with balanced reading width (no stacked headers or stretched forms). */
+html body.teacher-site .app-container:has(.teacher-tab-shell.teacher-settings-mode) > main.teacher-main > .view.active { width: min(100%, 860px); max-width: 860px; margin-inline: auto; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) #teacher-data-management-view > .teacher-page-heading,
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) #teacher-data-management-view > #data-settings-tab-list,
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-scope,
@@ -5809,10 +5842,10 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-header--compact { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; border: 0; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-navigation-row { justify-content: flex-end; border-bottom: 0; padding-bottom: 0; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-navigation-row:has(> .school-admin-toolbar[hidden]) { display: none; }
-.teacher-settings-grid--compact { grid-template-columns: minmax(0, 260px); }
+.teacher-settings-grid--compact { grid-template-columns: minmax(0, 240px); }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header { min-height: 44px; margin-bottom: 1.15rem; }
-.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header h3 { font-size: 1.15rem; margin: 0; }
+.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header { min-height: 40px; margin-bottom: 1.25rem; }
+.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; color: #f8fafc; margin: 0; }
 .teacher-cloud-status-label { font-size: .78rem; color: var(--color-text-muted, #aab6d0); margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1120px) { .teacher-cloud-status-label { display: none; } }
 @media (min-width: 1121px) {
