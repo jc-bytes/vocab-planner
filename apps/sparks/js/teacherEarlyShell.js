@@ -8,17 +8,19 @@ const sectionsKey = 'teacher_sidebar_sections';
 
 function highlightRoute() {
     const route = getTeacherStartupRoute(location.hash);
+    const navSection = ['settings', 'data', 'administration', 'platform'].includes(route.section) ? 'settings' : route.section;
     shell.querySelectorAll('.teacher-tab').forEach(tab => {
-        const active = tab.dataset.section === route.section;
+        const active = tab.dataset.section === navSection;
         tab.classList.toggle('active', active);
         tab.classList.toggle('primary-nav__item--active', active);
         tab.setAttribute('aria-selected', String(active));
         tab.tabIndex = active ? 0 : -1;
         if (active) tab.hidden = false;
     });
+    const labelText = navSection === 'settings' ? 'Settings' : route.label;
     for (const id of ['teacher-mobile-section-label', 'teacher-top-bar-section']) {
         const label = document.getElementById(id);
-        if (label) label.textContent = route.label;
+        if (label) label.textContent = labelText;
     }
     return route;
 }

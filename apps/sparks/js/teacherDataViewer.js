@@ -112,6 +112,7 @@ const teacherDataViewerMethods = {
         });
 
         this.activeDataTab = activeTab;
+        this.syncSettingsRail?.(this.dataManagementArea, activeTab);
         if (options.updateRoute !== false && !this.isRouteApplying()) {
             this.writeDataRoute(this.dataManagementArea, activeTab);
         }

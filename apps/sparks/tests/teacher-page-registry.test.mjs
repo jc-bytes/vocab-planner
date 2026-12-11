@@ -9,7 +9,9 @@ const EXPECTED_PRIMARY_PAGES = [
     { id: 'classes', viewId: 'teacher-classes-view' },
     { id: 'students', viewId: 'teacher-class-students-view' },
     { id: 'vocabulary', viewId: 'teacher-dashboard-view' },
-    { id: 'settings', viewId: 'teacher-data-management-view' },
+    { id: 'settings', viewId: 'teacher-data-management-view' }
+];
+const EXPECTED_SETTINGS_SUBPAGES = [
     { id: 'administration', viewId: 'teacher-administration-view' },
     { id: 'platform', viewId: 'teacher-platform-view' }
 ];
@@ -40,12 +42,13 @@ test('teacher page registry matches every top-level navigation destination', asy
     assert.deepEqual(htmlPages, EXPECTED_PRIMARY_PAGES);
     assert.doesNotMatch(teacherHtml, /id="tab-assignments"/);
     assert.equal(teacherPageRegistry.get('assignments').viewId, 'teacher-assignments-view');
+    const allSettingsAndPrimary = [...EXPECTED_PRIMARY_PAGES, ...EXPECTED_SETTINGS_SUBPAGES];
     assert.deepEqual(
-        teacherPageRegistry.pages.filter(page => EXPECTED_PRIMARY_PAGES.some(primary => primary.id === page.id)),
-        EXPECTED_PRIMARY_PAGES
+        teacherPageRegistry.pages.filter(page => allSettingsAndPrimary.some(primary => primary.id === page.id)),
+        allSettingsAndPrimary
     );
     assert.match(teacherShell, /teacherPageRegistry\.pages\.map\(page => page\.viewId\)/);
-    EXPECTED_PRIMARY_PAGES.forEach(page => {
+    allSettingsAndPrimary.forEach(page => {
         assert.match(teacherHtml, new RegExp(`\\sid=["']${page.viewId}["']`));
     });
     assert.equal(teacherPageRegistry.get('quizzes'), null);

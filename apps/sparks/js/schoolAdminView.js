@@ -14,10 +14,10 @@ function element(tag, text, className) {
     return node;
 }
 
-export function createSchoolAdminView({ root, context = schoolContext, repository = schoolRepository, mode = 'school', onCalendarSaved, onOpenSchool, getCurrentUser = () => null }) {
+export function createSchoolAdminView({ root, context = schoolContext, repository = schoolRepository, mode = 'school', onCalendarSaved, onOpenSchool, onSectionChange, getCurrentUser = () => null }) {
     const platformMode = mode === 'platform';
     let generation = 0, controller, destroyed = false, closeDialog, refreshTicket;
-    let memberScope, memberSearch = '', memberRole = '', activeSection = 'members';
+    let memberScope, loadedScope = null, selectLoadedPanel = null, memberSearch = '', memberRole = '', activeSection = platformMode ? 'schools' : 'members';
     const memberPageSize = 10;
     const status = element('p', '', 'inline-status');
     status.setAttribute('role', 'status');
@@ -29,7 +29,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
         root.replaceChildren(status, createSchoolAdminLoading({ platform: platformMode, section: activeSection }));
     };
     const unsubscribe = context.subscribe(() => {
-        closeDialog?.(); controller?.abort(); generation++; clearLoading(); root.replaceChildren();
+        closeDialog?.(); controller?.abort(); generation++; loadedScope = null; selectLoadedPanel = null; clearLoading(); root.replaceChildren();
         if (refreshTicket && !destroyed && refreshTicket.account === context.getAccountId()) showRefreshLoading();
     });
     function button(label, action, isDisabled = () => false) {
@@ -116,8 +116,10 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
         const run = ++generation, account = context.getAccountId(), schoolId = context.getSchoolId();
         const access = context.getAccess(), school = context.getSchool();
         const scope = JSON.stringify([account, schoolId]);
-        if (memberScope !== scope) { memberScope = scope; memberSearch = ''; memberRole = ''; activeSection = 'members'; }
-        if (!platformMode && tab === 'years') activeSection = 'years';
+        if (memberScope !== scope) { memberScope = scope; memberSearch = ''; memberRole = ''; activeSection = platformMode ? 'schools' : 'members'; }
+        if (!platformMode && ['members', 'invitations', 'years', 'history'].includes(tab)) activeSection = tab;
+        if (platformMode && ['schools', 'administrators', 'history'].includes(tab)) activeSection = tab;
+        loadedScope = null; selectLoadedPanel = null;
         root.classList.add('school-admin'); root.classList.toggle('school-admin--school', !platformMode); root.classList.toggle('school-admin--platform', platformMode);
         const heading = element('h2', platformMode ? 'Platform administration' : 'School settings', 'school-admin-control-label');
         const header = element('div', undefined, 'school-admin-header school-admin-header--compact'); header.append(heading);
@@ -204,6 +206,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     toolbar.replaceChildren(...(action ? [action] : []));
                     toolbar.hidden = !action;
                 }
+                onSectionChange?.(id);
                 if (id === 'history') void loadHistoryPeople?.();
             };
             const navigationRow = element('div', undefined, 'school-admin-navigation-row');
@@ -517,10 +520,20 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                 renderPage(); historyPanel.append(events);
             }
             if (panels.size) {
+                loadedScope = scope;
+                selectLoadedPanel = id => { if (!panels.has(id)) return false; selectPanel(id); return true; };
                 selectPanel(panels.has(activeSection) ? activeSection : panels.keys().next().value);
             }
         } catch (error) { if (current(run, account, schoolId)) status.textContent = error.message || 'Could not load school administration.'; }
         finally { if (current(run, account, schoolId)) { clearLoading(); refreshAccess.disabled = false; if (!toolbar.isConnected) header.append(toolbar); } }
     }
-    return Object.freeze({ show, deactivate() { refreshTicket = null; closeDialog?.(); controller?.abort(); generation++; clearLoading(); }, destroy() { closeDialog?.(); destroyed = true; refreshTicket = null; generation++; controller?.abort(); clearLoading(); unsubscribe(); root.replaceChildren(); } });
+    return Object.freeze({
+        show,
+        selectTab(tab) {
+            if (destroyed || !selectLoadedPanel || loadedScope !== JSON.stringify([context.getAccountId(), context.getSchoolId()])) return false;
+            return selectLoadedPanel(tab);
+        },
+        deactivate() { refreshTicket = null; closeDialog?.(); controller?.abort(); generation++; loadedScope = null; selectLoadedPanel = null; clearLoading(); },
+        destroy() { closeDialog?.(); destroyed = true; refreshTicket = null; generation++; loadedScope = null; selectLoadedPanel = null; controller?.abort(); clearLoading(); unsubscribe(); root.replaceChildren(); }
+    });
 }

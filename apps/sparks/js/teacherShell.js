@@ -80,13 +80,15 @@ class TeacherShellMethods {
         });
         const isTeacherView = !['teacher-loading-view', 'teacher-login-view'].includes(viewId);
         $('#teacher-tab-shell')?.classList.toggle('hidden', !isTeacherView);
-        this.setActiveTeacherTab(this.getSectionForView(viewId));
+        const sectionId = this.getSectionForView(viewId);
+        this.setActiveTeacherTab(sectionId);
+        this.syncTeacherSettingsRail(sectionId, options.settingsTab);
         this.closeTeacherMobileMenu();
         document.dispatchEvent?.(new CustomEvent('teacher-shell-view', { detail: { viewId, authenticated: this.isAuthenticated } }));
         if (options.updateRoute !== false) this.updateTeacherRouteForView(viewId);
         if (isTeacherView) this.getSelectedTeacherClassId?.();
         this.updateTeacherClassSwitcher?.();
-        if (isTeacherView && !['administration', 'platform', 'settings'].includes(this.getSectionForView(viewId))) void this.refreshTeacherClassSelector?.();
+        if (isTeacherView && !['administration', 'platform', 'settings'].includes(sectionId)) void this.refreshTeacherClassSelector?.();
         this.refreshIcons(targetView);
     }
 
@@ -149,9 +151,10 @@ class TeacherShellMethods {
     }
 
     setActiveTeacherTab(sectionId) {
+        const navSection = ['settings', 'data', 'administration', 'platform'].includes(sectionId) ? 'settings' : sectionId;
         let activeLabel = 'Home';
         $$('.teacher-tab').forEach(tab => {
-            const active = tab.dataset.section === sectionId;
+            const active = tab.dataset.section === navSection;
             tab.classList.toggle('active', active);
             tab.classList.toggle('primary-nav__item--active', active);
             tab.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -162,6 +165,26 @@ class TeacherShellMethods {
         if (mobileLabel) mobileLabel.textContent = activeLabel;
         const topBarLabel = $('#teacher-top-bar-section');
         if (topBarLabel) topBarLabel.textContent = activeLabel;
+    }
+
+    syncTeacherSettingsRail(sectionId = null, activeTab = null) {
+        const rail = $('#teacher-settings-rail');
+        if (!rail) return;
+        const section = sectionId || this.getSectionForView(document.querySelector('.teacher-main > .view.active:not(.hidden)')?.id || '');
+        const isSettings = ['settings', 'administration', 'platform'].includes(section);
+        rail.classList.toggle('hidden', !isSettings);
+        if (!isSettings) return;
+        if (activeTab) this.activeSettingsRailTab = { section, tab: activeTab };
+        const tab = activeTab
+            || (this.activeSettingsRailTab?.section === section ? this.activeSettingsRailTab.tab
+                : section === 'settings' ? 'subjects' : section === 'platform' ? 'schools' : 'members');
+        rail.querySelectorAll('[data-settings-nav]').forEach(btn => {
+            const match = btn.dataset.settingsNav === section && (!btn.dataset.settingsTab || btn.dataset.settingsTab === tab);
+            btn.classList.toggle('is-active', match);
+            if (match) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
+        });
+        this.refreshIcons(rail);
     }
 
     setTeacherMobileMenu(open) {
@@ -233,7 +256,7 @@ class TeacherShellMethods {
         }
         switch (sectionId) {
             case 'platform':
-                this.showPlatformAdministration();
+                this.showPlatformAdministration(options);
                 break;
             case 'administration':
                 this.showSchoolAdministration(options);

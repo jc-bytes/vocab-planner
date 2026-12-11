@@ -87,7 +87,7 @@ test('page styles retain responsive shell refinements without recreating the com
 test('top-level navigation keeps its accessible tab and mobile-menu contract', () => {
     for (const [name, html, tabCount] of [
         ['student', studentHtml, 5],
-        ['teacher', teacherHtml, 7]
+        ['teacher', teacherHtml, 5]
     ]) {
         const tabListId = name === 'student' ? 'student-tabs' : 'teacher-tabs';
         const tabList = html.match(new RegExp(`<div id="${tabListId}"[\\s\\S]*?<\\/div>`))?.[0] ?? '';

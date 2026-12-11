@@ -33,7 +33,11 @@ export function installTeacherRoutingMethods(TeacherManager) {
             const { parts, params } = location;
 
             if (parts[0] !== 'teacher') return null;
-            if (['administration', 'platform'].includes(parts[1])) return { view: parts[1], ...(parts[1] === 'administration' && params.get('tab') === 'years' ? {tab:'years'} : {}) };
+            if (['administration', 'platform'].includes(parts[1])) {
+                const tab = params.get('tab');
+                const validTabs = parts[1] === 'administration' ? ['members', 'invitations', 'years', 'history'] : ['schools', 'administrators', 'history'];
+                return { view: parts[1], ...(validTabs.includes(tab) ? { tab } : {}) };
+            }
             if (!parts[1] || parts[1] === OVERVIEW_PAGE.id) return { view: OVERVIEW_PAGE.id };
             if (['assignments', 'review'].includes(parts[1]) && !params.get('assignment')) return {
                 view: 'classes', classId: params.get('class') || null, tab: 'work',
@@ -118,7 +122,10 @@ export function installTeacherRoutingMethods(TeacherManager) {
         },
 
         buildRoute(route) {
-            if (['administration', 'platform'].includes(route?.view)) return `#/teacher/${route.view}${route.view === 'administration' && route.tab === 'years' ? '?tab=years' : ''}`;
+            if (['administration', 'platform'].includes(route?.view)) {
+                const validTabs = route.view === 'administration' ? ['members', 'invitations', 'years', 'history'] : ['schools', 'administrators', 'history'];
+                return `#/teacher/${route.view}${validTabs.includes(route.tab) ? `?tab=${encodeURIComponent(route.tab)}` : ''}`;
+            }
             if (!route || !route.view) return `#/teacher/${OVERVIEW_PAGE.id}`;
             if (route.view === OVERVIEW_PAGE.id) return `#/teacher/${OVERVIEW_PAGE.id}`;
             if (['assignments', 'review'].includes(route.view) && !route.assignmentId) return this.buildRoute({
@@ -347,7 +354,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                     }
                     switch (routeToApply.view) {
                         case 'platform':
-                            await this.showPlatformAdministration();
+                            await this.showPlatformAdministration(routeToApply);
                             break;
                         case 'administration':
                             await this.showSchoolAdministration(routeToApply);

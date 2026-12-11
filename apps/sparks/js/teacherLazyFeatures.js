@@ -116,6 +116,7 @@ const featureDefinitions = {
         return { publicMethods: { showSchoolAdministration: 'show', showPlatformAdministration: 'showPlatform' }, create(manager) {
             const view = createSchoolAdminView({ root: document.getElementById('teacher-administration-view'),
                 getCurrentUser: () => manager.currentUser,
+                onSectionChange: tab => manager.syncTeacherSettingsRail('administration', tab),
                 async onCalendarSaved(calendar, { isCurrent, activeChanged }) {
                     if (!isCurrent()) return;
                     manager.schoolCalendar = normalizeSchoolCalendar(calendar);
@@ -128,17 +129,27 @@ const featureDefinitions = {
                     if (isCurrent()) manager.invalidateTeacherLibraryCache?.();
                 }
             });
-            const platformView = createSchoolAdminView({ root: document.getElementById('teacher-platform-view'), mode: 'platform', onOpenSchool: () => manager.showTeacherSection('administration'), getCurrentUser: () => manager.currentUser });
+            const platformView = createSchoolAdminView({ root: document.getElementById('teacher-platform-view'), mode: 'platform', onOpenSchool: () => manager.showTeacherSection('administration'), onSectionChange: tab => manager.syncTeacherSettingsRail('platform', tab), getCurrentUser: () => manager.currentUser });
             return {
                 show(options = {}) {
                     if (!manager.ensureAuthenticated(false)) return;
-                    manager.switchView('teacher-administration-view', { updateRoute: false });
+                    const active = document.getElementById('teacher-administration-view')?.classList.contains('active');
+                    if (active && options.tab && view.selectTab(options.tab)) {
+                        manager.syncTeacherSettingsRail('administration', options.tab);
+                        return;
+                    }
+                    manager.switchView('teacher-administration-view', { updateRoute: false, settingsTab: options.tab });
                     return view.show(options);
                 },
-                async showPlatform() {
+                async showPlatform(options = {}) {
                     if (!manager.ensureAuthenticated(false) || !manager.schoolAccess.getAccess().platformAdmin) return;
-                    manager.switchView('teacher-platform-view', { updateRoute: false });
-                    await platformView.show();
+                    const active = document.getElementById('teacher-platform-view')?.classList.contains('active');
+                    if (active && options.tab && platformView.selectTab(options.tab)) {
+                        manager.syncTeacherSettingsRail('platform', options.tab);
+                        return;
+                    }
+                    manager.switchView('teacher-platform-view', { updateRoute: false, settingsTab: options.tab });
+                    await platformView.show(options);
                     if (manager.parseRoute()?.view === 'platform' && document.getElementById('teacher-platform-view')?.classList.contains('active')) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
                 },
                 deactivate() { view.deactivate(); platformView.deactivate(); },
@@ -208,6 +219,9 @@ const featureDefinitions = {
                     activateDataManagement(area) {
                         manager.switchView(DATA_PAGE.viewId, { updateRoute: false });
                         manager.setActiveTeacherTab(area);
+                    },
+                    syncSettingsRail(area, tab) {
+                        manager.syncTeacherSettingsRail(area, tab);
                     },
                     writeDataRoute(area, tab, options = {}) {
                         manager.setRoute({ view: area, tab }, options);

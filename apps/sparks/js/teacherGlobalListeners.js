@@ -110,6 +110,14 @@ function bindContentNavigation(manager) {
     });
 }
 
+function bindTeacherSettingsRail(manager) {
+    document.querySelectorAll('#teacher-settings-rail [data-settings-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            manager.showTeacherSection(btn.dataset.settingsNav, btn.dataset.settingsTab ? { tab: btn.dataset.settingsTab } : {});
+        });
+    });
+}
+
 export function initTeacherGlobalListeners(manager) {
     window.addEventListener('hashchange', () => manager.handleRouteChange());
     window.addEventListener('resize', debounceTeacherResize(() => manager.setTeacherMobileMenu(false)));
@@ -118,6 +126,7 @@ export function initTeacherGlobalListeners(manager) {
     bindTeacherAuthListeners(manager);
     bindTeacherMobileMenu(manager);
     bindTeacherTabs(manager);
+    bindTeacherSettingsRail(manager);
     $('#teacher-class-select')?.addEventListener('change', event => manager.changeTeacherClass(event.target.value));
     bindContentNavigation(manager);
     const createTrigger = $('#teacher-library-create-btn');

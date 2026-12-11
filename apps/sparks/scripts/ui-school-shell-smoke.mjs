@@ -9,37 +9,37 @@ try{
  await page.evaluate(async()=>{
   const {supabaseService}=await import('/js/supabaseService.js');window.schoolCalls=[];
   const user={uid:'platform-admin',id:'platform-admin',email:'admin@example.org',displayName:'Admin'};
-  const client={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc(name,args){window.schoolCalls.push([name,args]);let data=name==='list_school_members_page_v1'?{members:[],total:0,limit:25,offset:0}:[];
-   if(name==='list_teaching_classes_v1')data=[{id:'test-class',school_id:'b',name:'Test class',school_year:2026,subject:{name:'Technology'},canTeach:(window.schoolRoles||[]).includes('teacher')}];
-   if(name==='my_school_access_v1')data={platformAdmin:true,schools:['a','b'].map(id=>({id,name:`School ${id}`,timezone:'America/Panama',active:true,roles:window.schoolRoles||[]}))};
+  const client={auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc(name,args){window.schoolCalls.push([name,args]);let data=name==='v2_list_school_members_page'?{members:[],total:0,limit:25,offset:0}:[];
+   if(name==='v2_list_teaching_classes')data=[{id:'test-class',school_id:'b',name:'Test class',school_year:2026,subject:{name:'Technology'},canTeach:(window.schoolRoles||[]).includes('teacher')}];
+   if(name==='v2_my_school_access')data={platformAdmin:true,schools:['a','b'].map(id=>({id,name:`School ${id}`,timezone:'America/Panama',active:true,roles:window.schoolRoles||[]}))};
    const query={then(resolve){return Promise.resolve({data,error:null}).then(resolve);},abortSignal(){return query;}};return query;
   }};
   client.from=()=>{const q={select(){return q;},eq(){return q;},order(){return q;},range(){return q;},abortSignal(){return q;},then(resolve){return Promise.resolve({data:[],error:null,count:0}).then(resolve);}};return q;};
   supabaseService.init=async()=>{};supabaseService.getCurrentUser=()=>user;supabaseService.getClient=()=>client;supabaseService.onAuthStateChanged=()=>()=>{};
   await import('/js/teacher.js');
  });
- await page.getByRole('heading',{name:'School settings',exact:true}).waitFor();
- assert.equal(await page.locator('#teacher-tabs [data-section="settings"]').isVisible(),false);
+ await page.getByRole('heading',{name:'School settings',exact:true,includeHidden:true}).waitFor();
+ assert.equal(await page.locator('#teacher-settings-rail [data-settings-group="learning"]').isVisible(),false);
  assert.equal(await page.getByLabel('School',{exact:true}).count(),0);
  assert.equal(await page.getByRole('heading',{name:'Create school and invite administrator',exact:true,includeHidden:true}).count(),0);
- await page.locator('#tab-platform').click();
- await page.getByRole('heading',{name:'Platform administration',exact:true}).waitFor();
+ await page.locator('#settings-rail-platform').click();
+ await page.getByRole('heading',{name:'Platform administration',exact:true,includeHidden:true}).waitFor();
  assert.equal(await page.getByRole('heading',{name:'School members',exact:true}).isVisible(),false);
- assert.equal(await page.evaluate(()=>window.location.hash),'#/teacher/platform');
+ assert.match(await page.evaluate(()=>window.location.hash),/^#\/teacher\/platform(?:\?tab=schools)?$/);
  await page.getByRole('button',{name:'Actions for School b',exact:true}).click();
  await page.getByRole('menuitem',{name:'School settings for School b',exact:true}).click();
  await page.waitForFunction(()=>document.getElementById('teacher-school-name')?.textContent==='School b');
 
- await page.getByRole('heading',{name:'School settings',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'School settings',exact:true,includeHidden:true}).waitFor();
  assert.equal(await page.locator('[data-publish-material]').isVisible(),false);
  assert.equal(await page.evaluate(()=>window.teacherApp.isAuthenticated),true);
- assert.equal(await page.evaluate(()=>window.schoolCalls.filter(([name])=>name==='my_school_access_v1').length),1);
+ assert.equal(await page.evaluate(()=>window.schoolCalls.filter(([name])=>name==='v2_my_school_access').length),1);
  await page.evaluate(async()=>{
   const {StudentActivityVocabularyData}=await import('/js/student/studentActivityVocabularyDataMethods.js');
   const {supabaseService}=await import('/js/supabaseService.js');
   const client=supabaseService.getClient(),original=client.rpc;
   client.rpc=(name,args)=>{
-   if(name!=='read_class_assignment_v1')return original(name,args);
+   if(name!=='v2_read_class_assignment')return original(name,args);
    const data={id:args.p_assignment_id,school_id:'b',kind:'vocabulary',materialId:'material',title:'Snapshot',className:'6A',content:{words:[{word:'Private snapshot'}]}};
    const query={then(resolve){return Promise.resolve({data,error:null}).then(resolve);},abortSignal(){return query;}};return query;
   };
@@ -76,7 +76,7 @@ try{
   const {supabaseService}=await import('/js/supabaseService.js');
   const original=supabaseService.getClient().rpc;
   supabaseService.getClient().rpc=(name,args)=>{
-   if(name!=='my_school_access_v1')return original(name,args);
+   if(name!=='v2_my_school_access')return original(name,args);
    const query={then(resolve){return Promise.resolve({data:{platformAdmin:false,schools:[{id:'b',name:'School b',active:true,roles:['school_admin']}]},error:null}).then(resolve);},abortSignal(){return query;}};
    return query;
   };
@@ -86,12 +86,12 @@ try{
  await page.getByRole('heading',{name:'My classes',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>location.hash),'#/teacher/overview');
  assert.equal(await page.locator('#teacher-school-name').textContent(),'School b');
- assert.equal(await page.locator('#tab-platform').isVisible(),false);
+ assert.equal(await page.locator('#settings-rail-platform').isVisible(),false);
  await page.evaluate(()=>window.teacherApp.applyRoute({view:'platform'}));
  assert.equal(await page.locator('#teacher-platform-view').isVisible(),false);
- assert.equal(await page.getByRole('heading',{name:'School settings',exact:true}).isVisible(),true);
+ assert.equal(await page.locator('#teacher-administration-view').isVisible(),true);
  await page.evaluate(()=>window.teacherApp.applyRoute(window.teacherApp.parseRoute('#/teacher/settings?tab=calendar')));
- await page.getByRole('tab',{name:'Academic years',selected:true}).waitFor();
+ await page.locator('#teacher-settings-rail [data-settings-tab="years"][aria-current="page"]').waitFor();
  assert.match(await page.evaluate(()=>location.hash),/administration\?tab=years/);
  console.log('Actual teacher shell school switching and student assignment snapshot loading passed.');
 }finally{await browser?.close();server?.kill();}

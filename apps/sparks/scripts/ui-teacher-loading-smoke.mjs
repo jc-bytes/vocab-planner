@@ -38,7 +38,7 @@ try {
  });
  // Legacy URLs keep their loading layout and highlight their current sidebar owner.
  const routes=[
-  ['administration','administration'],['platform','platform'],['classes','classes'],
+  ['administration','settings'],['platform','settings'],['classes','classes'],
   ['classes?class=fixture&tab=students','students'],['classes?class=fixture&tab=work','classes'],['classes?class=fixture&tab=settings','classes'],
   ['overview','overview'],['vocabulary?trimester=IIIT&month=october','vocabulary'],['sparks','vocabulary'],
   ['assignments','classes'],['review','classes'],['assignments?assignment=fixture','classes'],['review?assignment=fixture','classes'],
