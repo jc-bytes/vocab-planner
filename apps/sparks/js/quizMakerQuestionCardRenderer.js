@@ -46,11 +46,6 @@ export function renderQuizQuestionCard(q, index, reorder = {}) {
         </div>
     `;
 
-    const renderFill = () => `
-        <div class="q-prompt"><strong>${index}.</strong> ${text(q.prompt)} ${pts}</div>
-        <div style="margin-left: 1.5rem; border-bottom: 1px solid #000; min-height: 24px; margin-top: 0.5rem;"></div>
-    `;
-
     const renderShort = () => `
         <div class="q-prompt" style="margin-bottom: 0.5rem;"><strong>${index}.</strong> ${text(q.prompt)} ${pts}</div>
         <div style="margin-left: 1.5rem;">

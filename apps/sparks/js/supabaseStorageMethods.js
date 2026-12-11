@@ -1,6 +1,5 @@
 import {
     WORD_HUNT_IMAGE_BUCKET,
-    getCurrentSchoolYear,
     slugifyStoragePart
 } from './services/supabaseValues.js';
 
@@ -9,11 +8,6 @@ export function installSupabaseStorageMethods(supabaseService) {
     buildWordHuntImagePath({
         assignmentId,
         userId = this.currentUser?.uid,
-        schoolYear = getCurrentSchoolYear(),
-        trimesterKey = 'other',
-        grade = 'unknown',
-        unitId = 'unit',
-        subjectSlug = 'technology',
         word = 'word'
     } = {}) {
         if (!userId) {

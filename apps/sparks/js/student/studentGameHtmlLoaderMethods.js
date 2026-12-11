@@ -151,7 +151,7 @@ export class StudentGameHtmlLoader {
                 if (iframe.contentWindow) {
                     iframe.contentWindow.focus();
                 }
-            } catch (e) {}
+            } catch {}
         });
 
         // Set up iframe onload handler for optimizations and score reporting
@@ -168,7 +168,7 @@ export class StudentGameHtmlLoader {
                 if (iframe.contentWindow) {
                     iframe.contentWindow.focus();
                 }
-            } catch (e) {
+            } catch {
                 // Cross-origin restrictions may prevent this
                 console.log('Could not focus iframe content window');
             }

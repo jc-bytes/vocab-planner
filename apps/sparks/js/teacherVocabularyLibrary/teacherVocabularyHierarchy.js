@@ -3,7 +3,7 @@ import { renderStudentMonthNavigation } from '../student/studentMonthNavigation.
 import { createElement } from '../main.js';
 import { getSubjectBySlug } from '../services/vocabularyApi.js';
 
-export function createVocabularyChoiceCard({ title, count, meta, icon, color = '' }) {
+export function createVocabularyChoiceCard({ title, count, meta, icon }) {
     return createLibraryChoiceCard({ title, count, meta, icon });
 }
 

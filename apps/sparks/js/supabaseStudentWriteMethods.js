@@ -27,7 +27,7 @@ export function installSupabaseStudentWriteMethods(service, {
     context = schoolContext
 } = {}) {
     // Account startup needs progress immediately; feature writes load on demand.
-    service.ensureOwnStudentProgress = async function ensureOwnStudentProgress(studentProfile = {}, options = {}) {
+    service.ensureOwnStudentProgress = async function ensureOwnStudentProgress(_studentProfile = {}, options = {}) {
         await this.init();
         let query = sparksSchema(this.client).rpc('v2_get_own_student_progress');
         if (options.signal && typeof query.abortSignal === 'function') query = query.abortSignal(options.signal);

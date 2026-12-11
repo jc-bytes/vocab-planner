@@ -335,7 +335,7 @@ export class StudentAuth {
         this.sm.updateLevelDisplay();
     }
 
-    checkProfile(force = false) {
+    checkProfile(_force = false) {
         this.sm.studentProfile = this.normalizeStudentProfile(this.sm.studentProfile);
         const isComplete = this.hasCompleteStudentProfile();
 

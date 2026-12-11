@@ -408,7 +408,7 @@ export class StudentActivityVocabularyData {
         this.activities.coverage.initWordCoverage();
     }
 
-    renderVocabularyLoading(vocabMeta = {}, options = {}) {
+    renderVocabularyLoading(_vocabMeta = {}, options = {}) {
         if (options.deferActivityMenu) {
             const activityView = $('#activity-view');
             const activityContainer = $('#activity-container');

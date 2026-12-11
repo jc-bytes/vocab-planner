@@ -19,7 +19,7 @@ export class StudentProgressCoins {
         this.sm = progress.sm;
     }
 
-    addCoins(amount, source = 'activity', description = '', options = {}) {
+    addCoins(amount, _source = 'activity', _description = '', options = {}) {
         this.sm.coinData.balance += amount;
         this.sm.coinData.totalEarned += amount;
         this.sm.coins = this.sm.coinData.balance; // Legacy support

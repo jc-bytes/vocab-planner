@@ -106,7 +106,7 @@ export function createTeacherVocabularyBrowserModel({ getSubjects, describeVocab
         if (drilldown.subject) return 'subject';
         return 'root';
     },
- getDefaultTeacherVocabularyViewMode(depth = this.getTeacherVocabularyViewDepth()) {
+ getDefaultTeacherVocabularyViewMode(_depth = this.getTeacherVocabularyViewDepth()) {
         return 'cards';
     },
  getTeacherVocabularyRowColumns(drilldown = this.libraryDrilldown || {}) {

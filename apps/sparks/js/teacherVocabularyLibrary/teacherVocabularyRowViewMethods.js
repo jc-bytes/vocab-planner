@@ -6,10 +6,10 @@ import { formatVocabularyCardTitle } from '../vocabularyCardView.js';
 import { materialTopicRecord } from '../teacherLibraryTopicModel.js';
 
 export const teacherVocabularyRowViewMethods = {
-createTeacherVocabularyRowList(columns = []) {
+createTeacherVocabularyRowList(_columns = []) {
         return createLibraryRowList(['Name', 'Topics', 'Recommended grade', 'Type', 'Words']);
     },
-createTeacherVocabularyRow({ vocab, type }, columns = this.getTeacherVocabularyRowColumns()) {
+createTeacherVocabularyRow({ vocab, type }, _columns = this.getTeacherVocabularyRowColumns()) {
         const topic = type === 'cloud' ? materialTopicRecord(this.libraryTopicState?.records, 'vocabulary', vocab.id) : null;
         const purpose = createElement('span', 'student-vocab-purpose student-vocab-row-type', this.getTeacherVocabularyPurpose(vocab, type) || 'Unit');
         const wordCount = this.getTeacherVocabularyWordCount(vocab);

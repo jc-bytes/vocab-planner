@@ -272,7 +272,7 @@ class QuizMakerComposerMethods {
                         </div>
                     </div>
                     <div id="rubric-rows" class="rubric-modal-rows">
-                        ${this.meta.rubric.map((r, i) => `
+                        ${this.meta.rubric.map(r => `
                             <div class="rubric-row-edit">
                                 <div class="rubric-row-top">
                                     <label>

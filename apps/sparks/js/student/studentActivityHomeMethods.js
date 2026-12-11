@@ -46,7 +46,7 @@ export class StudentActivityHome {
         try {
             const { renderStudentHomeContent } = await this.preparePresentation({ isCurrent: current, timeoutMs });
             if (current()) await renderStudentHomeContent.call(this, { isCurrent: current, forceRefresh });
-        } catch (error) {
+        } catch {
             if (!current()) return;
             container.textContent = 'Could not load Home. Open Units or try again. If retrying does not help, reload the page.';
             $('#main-menu-view')?.classList.remove('student-home-loading');

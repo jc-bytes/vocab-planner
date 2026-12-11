@@ -334,25 +334,25 @@
     }
 
     #student-sparks-view .student-vocab-row-progress::before {
-        content: none !important;
+        content: none;
     }
 }
 
 /* Keep the unit switcher a stable touch target after mobile button overrides. */
 html body #activity-menu-view .activity-menu-hero > .activity-menu-close {
-    position: absolute !important;
-    top: 0 !important;
-    right: 0 !important;
-    width: var(--touch-target) !important;
-    min-width: var(--touch-target) !important;
-    max-width: var(--touch-target) !important;
-    height: var(--touch-target) !important;
-    min-height: var(--touch-target) !important;
-    padding: 0 !important;
-    border: 1px solid rgba(173, 198, 255, 0.24) !important;
-    border-radius: 50% !important;
-    background: rgba(173, 198, 255, 0.08) !important;
-    color: rgba(238, 243, 255, 0.82) !important;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    max-width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0;
+    border: 1px solid rgba(173, 198, 255, 0.24);
+    border-radius: 50%;
+    background: rgba(173, 198, 255, 0.08);
+    color: rgba(238, 243, 255, 0.82);
 }
 
 /* Vocabulary card view: substantial tiles inspired by the unit dashboard concept. */

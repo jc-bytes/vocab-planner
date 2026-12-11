@@ -1,6 +1,6 @@
 import { bindFloatingActionMenu } from './ui/floatingActionMenu.js';
 
-export function renderPlatformAdministration({ schoolsPanel, administratorsPanel, schools, admins, repository, element, button, form, field, refreshAfter, openDialog, openSchool, registerPanelAction }) {
+export function renderPlatformAdministration({ schoolsPanel, administratorsPanel, schools, admins, repository, element, button, form, field, openDialog, openSchool }) {
     function rowMenu(cell, label, items) {
         const trigger = element('button'); trigger.setAttribute('aria-label', label);
         const menu = element('div'); menu.setAttribute('aria-label', label);

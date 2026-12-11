@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8000",
-    "lint": "eslint js config --quiet",
+    "lint": "eslint js config --max-warnings 0",
     "lint:all": "eslint js config scripts tests vite.config.mjs",
     "format": "prettier --write",
     "format:check": "prettier --check \"js/learningResults/*.js\"",

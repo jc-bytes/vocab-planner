@@ -106,7 +106,7 @@ export class StudentActivityMenu {
                 this.sm.progress?.cloud?.syncQueue?.drafts?.render();
                 void this.showPublishedGrade(lease, current, view);
             }
-        } catch (error) {
+        } catch {
             if (!current()) return;
             grid.innerHTML = '<div role="alert" class="unit-menu-load-error"><h2>Unit did not load</h2><p>Check Wi-Fi and try again. If retrying does not help, reload the page.</p><button type="button" class="btn primary-btn" data-unit-menu-retry>Try again</button></div>';
             grid.querySelector('[data-unit-menu-retry]').addEventListener('click', () => { void this.showActivityMenu({ ...options, fromRoute: true }); });

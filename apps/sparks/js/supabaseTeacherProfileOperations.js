@@ -122,7 +122,6 @@ export const teacherProfileOperations = Object.freeze({
         return normalizeTeacherProgressRecord(Array.isArray(data) ? data[0] : data, { detailed: true });
     },
     async setStudentActivityLateOverride(operation, attemptId, { excused, reason = '' } = {}) {
-        const schoolId = operation.schoolId;
         operation.assertCurrent();
         const params = { p_attempt_id: attemptId, p_excused: Boolean(excused), p_reason: String(reason || '').trim() };
         const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_set_late_override', params), {

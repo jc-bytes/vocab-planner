@@ -340,7 +340,7 @@ export class StudentProgressCloud {
             this.syncQueue.drafts.capture();
             try {
                 await this.syncQueue.drafts.flush({ownerUserId,generation});
-            } catch (error) {
+            } catch {
                 if (this.isCurrentOwner(ownerUserId) && generation === this.cloudGeneration) {
                     this.syncQueue.setQueueStatus('Draft waiting to sync on this device', ownerUserId, generation);
                 }

@@ -298,7 +298,6 @@ export const activityReportMethods = {
 
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: PDF_PAGE_FORMAT });
         const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
         const margin = 48;
         const contentWidth = pageWidth - (margin * 2);
         let y = margin;

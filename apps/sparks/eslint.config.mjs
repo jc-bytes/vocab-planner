@@ -30,7 +30,8 @@ export default [
             'no-unused-vars': ['warn', {
                 argsIgnorePattern: '^_',
                 varsIgnorePattern: '^_',
-                caughtErrorsIgnorePattern: '^_'
+                caughtErrorsIgnorePattern: '^_',
+                ignoreRestSiblings: true
             }],
             'no-empty': ['error', { allowEmptyCatch: true }],
             'no-constant-condition': ['error', { checkLoops: 'allExceptWhileTrue' }]
@@ -52,7 +53,8 @@ export default [
             'no-unused-vars': ['warn', {
                 argsIgnorePattern: '^_',
                 varsIgnorePattern: '^_',
-                caughtErrorsIgnorePattern: '^_'
+                caughtErrorsIgnorePattern: '^_',
+                ignoreRestSiblings: true
             }],
             'no-empty': ['error', { allowEmptyCatch: true }]
         }

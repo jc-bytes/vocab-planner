@@ -182,7 +182,7 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
             if (!button || !current()) return;
             openWork(button.dataset.dashboardWork, button.dataset.dashboardActivity, button.dataset.dashboardFilter);
         };
-    } catch (error) {
+    } catch {
         if (!current()) return;
         if (overview) overview.textContent = 'Assigned-work insight unavailable. Recorded activity below does not include untouched assignments.';
         host.innerHTML = '<p role="alert">Assigned work could not be loaded.</p><button type="button" class="btn secondary-btn" id="student-insight-retry">Retry assigned work</button>';

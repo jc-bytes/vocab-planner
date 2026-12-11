@@ -22,7 +22,7 @@ import '../css/teacher-class-progress.css';
 import { mountAssignmentLearningSettings } from './teacherLearningResultsSettings.js';
 import { mountTeacherLearningResults } from './teacherLearningResults.js';
 
-export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onReturn, onPublish, onWordHuntReview, reviewOnly = false, getSchoolCalendar = async () => null }) {
+export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onReturn, onPublish, reviewOnly = false, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, dialog, learningSettings, learningReport;
     let context = { mode: 'assignments' }, studentFilter = '', stateOwner, restoreTabFocus = false;
     const defaults = () => ({ search: '', trimester: 'all', type: 'all', sort: 'release-desc', offset: 0, listTab: reviewOnly ? 'needs-review' : 'current' });

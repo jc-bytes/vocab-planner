@@ -9,16 +9,15 @@ export const IMPORTANT_CEILINGS = Object.freeze({
     'landing.css': 2,
     'learning-library-appearance.css': 1,
     'student-arcade.css': 1,
-    'student-class-spark.css': 15,
+    'student-class-spark.css': 1,
     'student-features.css': 27,
     'student-library.css': 4,
     'student-runtime-views.css': 1,
-    'student-unit-menu.css': 13,
     'student.css': 805,
     'teacher-route-loading.css': 1,
     'teacher-student-library.css': 1,
     'teacher-vocabulary-gradebook.css': 1,
-    'teacher.css': 21
+    'teacher.css': 6
 });
 
 export async function auditCssImportant(cssDir) {

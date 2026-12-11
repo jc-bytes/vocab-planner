@@ -262,7 +262,7 @@ class TeacherGroupsFeature {
             }));
             this.renderGroupStudentList();
             this.setGroupGeneratorStatus('');
-        } catch (error) {
+        } catch {
             if (!current()) return;
             this.setGroupGeneratorStatus('The class roster could not be loaded. Please try again.', 'error');
         }

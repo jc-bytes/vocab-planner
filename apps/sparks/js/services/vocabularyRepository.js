@@ -155,7 +155,7 @@ export const vocabularyRepository = {
         };
     },
     async remove(id, options) {
-        const schoolId = requireSchoolId();
+        requireSchoolId();
         const identity = serviceMutationIdentity(supabaseService), generation = schoolContext.getGeneration();
         const assertCurrent = () => {
             const now = serviceMutationIdentity(supabaseService);

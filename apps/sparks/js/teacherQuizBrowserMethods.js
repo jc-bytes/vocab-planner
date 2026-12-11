@@ -131,12 +131,12 @@ class TeacherQuizBrowserMethods {
         container.appendChild(grid);
     }
 
-    createQuizVocabularyRowList(columns = [], depthClass = this.vocabularyBrowser.getRowLayout(this.quizDrilldown).depthClass) {
+    createQuizVocabularyRowList(_columns = [], _depthClass = this.vocabularyBrowser.getRowLayout(this.quizDrilldown).depthClass) {
         const list = createLibraryRowList(['Name', 'Month', 'Week', 'Type', 'Words']);
         list.classList.add('quiz-vocab-row-list'); return list;
     }
 
-    createQuizVocabularyRow(item, columns, depthClass) {
+    createQuizVocabularyRow(item, _columns, _depthClass) {
         const { vocab, type } = item;
         const presentation = this.vocabularyBrowser.getRowPresentation(item);
         const purpose = createElement('span', 'student-vocab-purpose student-vocab-row-type', presentation.purpose || 'Unit');

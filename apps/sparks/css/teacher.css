@@ -4407,7 +4407,7 @@ button.activity-card {
 
 /* Teacher minimum tablet safety */
 .teacher-main {
-    max-width: 100% !important;
+    max-width: 100%;
 }
 
 #teacher-progress-view .card,
@@ -4480,17 +4480,17 @@ button.activity-card {
     }
 
     .menu-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: var(--spacing-md) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-md);
     }
 
     .menu-card {
-        padding: var(--spacing-lg) var(--spacing-md) !important;
+        padding: var(--spacing-lg) var(--spacing-md);
     }
 
     #game-selection>div:first-child {
-        gap: var(--spacing-sm) !important;
-        margin-bottom: var(--spacing-md) !important;
+        gap: var(--spacing-sm);
+        margin-bottom: var(--spacing-md);
     }
 
     .teacher-overview-grid {
@@ -4639,7 +4639,7 @@ button.activity-card {
     }
 
     .word-search-wrapper {
-        gap: var(--spacing-md) !important;
+        gap: var(--spacing-md);
     }
 
     .word-hunt-grid {
@@ -4838,7 +4838,7 @@ button.activity-card {
 
     .teacher-vocab-row:not(.student-vocab-row-header)>.quiz-vocab-row-action::before,
     .word-hunt-review-row:not(.student-vocab-row-header)>.word-hunt-status-pill::before {
-        content: none !important;
+        content: none;
     }
 
     .teacher-vocab-row:not(.student-vocab-row-header)>.quiz-vocab-row-action {
@@ -5132,7 +5132,7 @@ button.activity-card {
     }
 
     .menu-grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: 1fr;
     }
     .activity-card,
     .word-card,
@@ -5182,8 +5182,8 @@ button.activity-card {
     }
 
     .modal-content {
-        width: 100% !important;
-        max-height: calc(100svh - 2rem) !important;
+        width: 100%;
+        max-height: calc(100svh - 2rem);
     }
 
     .modal-body {
@@ -5199,11 +5199,11 @@ button.activity-card {
     }
 
     .word-search-wrapper {
-        flex-direction: column !important;
+        flex-direction: column;
     }
 
     .word-list-container {
-        flex: 1 1 auto !important;
+        flex: 1 1 auto;
         width: 100%;
     }
 
@@ -5212,7 +5212,7 @@ button.activity-card {
     }
 
     .word-search-cell {
-        font-size: 0.8rem !important;
+        font-size: 0.8rem;
     }
 
     .cw-cell {
@@ -5300,7 +5300,7 @@ button.activity-card {
 
     #current-game-card {
         order: -1;
-        flex-basis: 100% !important;
+        flex-basis: 100%;
     }
 
     .bulk-toolbar-content,

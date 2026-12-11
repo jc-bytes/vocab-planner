@@ -45,7 +45,7 @@ getWordHuntReviewStoredViewModes() {
         try {
             const saved = JSON.parse(this.storage.getItem(`${WORD_HUNT_REVIEW_VIEW_MODE_KEY}:${this.getCurrentUser?.()?.uid || this.getCurrentUser?.()?.id || 'demo'}`) || '{}');
             if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
-        } catch (error) {
+        } catch {
             const legacyMode = this.storage.getItem(`${WORD_HUNT_REVIEW_VIEW_MODE_KEY}:${this.getCurrentUser?.()?.uid || this.getCurrentUser?.()?.id || 'demo'}`);
             if (legacyMode === 'rows') return { subjects: 'rows' };
         }
