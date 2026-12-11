@@ -73,6 +73,8 @@ if (shell) {
                 status.dataset.state = 'pending'; status.title = 'Loading saved session';
                 status.setAttribute('aria-label', 'Loading saved session');
             }
+            const statusLabel = document.getElementById('teacher-cloud-status-label');
+            if (statusLabel) statusLabel.textContent = 'Connecting…';
             loading.setAttribute('aria-busy', 'true');
             const placeholder = loading.firstElementChild;
             void import('./teacherRouteLoading.js').then(({ createTeacherRouteLoading }) => {

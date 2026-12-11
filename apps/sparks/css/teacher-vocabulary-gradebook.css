@@ -2,11 +2,11 @@
 .vocabulary-gradebook { display: grid; gap: 1rem; min-width: 0; }
 .vocabulary-gradebook-heading h3 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -.025em; }
 .vocabulary-gradebook-heading p, .vocabulary-gradebook-footnote { margin: .3rem 0 0; color: var(--color-text-muted); font-size: .8rem; line-height: 1.55; }
-.vocabulary-gradebook-toolbar { display: grid; grid-template-columns: minmax(9rem, 11rem) minmax(12rem, 22rem) max-content; align-items: end; justify-content: start; gap: .75rem; padding: .25rem 0 1rem; border-bottom: 1px solid var(--color-border); }
+.vocabulary-gradebook-toolbar { display: grid; grid-template-columns: minmax(9rem, 11rem) minmax(12rem, 22rem) max-content; align-items: end; justify-content: start; gap: .75rem; padding: 0 0 .85rem; border-bottom: 1px solid var(--color-border); }
 .vocabulary-gradebook-toolbar label, .vocabulary-gradebook-dates label, .vocabulary-gradebook-mobile > label { display: grid; gap: .35rem; margin: 0; font-size: .75rem; color: var(--color-text-muted); }
-.classrooms .vocabulary-gradebook input:not([type="checkbox"]), .classrooms .vocabulary-gradebook select { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; min-height: 2.75rem; margin: 0; padding: .55rem .75rem; border: 1px solid var(--color-border-interactive, var(--color-border)); border-radius: .5rem; background-color: var(--color-surface); color: var(--color-text); font: inherit; font-size: .85rem; }
+.classrooms .vocabulary-gradebook input:not([type="checkbox"]), .classrooms .vocabulary-gradebook select { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: .55rem .75rem; border: 1px solid var(--color-border-interactive, var(--color-border)); border-radius: .5rem; background-color: var(--color-surface); color: var(--color-text); font: inherit; font-size: .85rem; }
 .vocabulary-gradebook-options { position: relative; }
-.classrooms .vocabulary-gradebook-options > summary { display: flex; align-items: center; justify-content: center; list-style: none; min-height: 2.75rem; padding: .55rem 1rem; border: 1px solid var(--color-border-interactive, var(--color-border)); border-radius: .5rem; color: var(--color-text); font-size: .85rem; cursor: pointer; }
+.classrooms .vocabulary-gradebook-options > summary { box-sizing: border-box; display: flex; align-items: center; justify-content: center; list-style: none; height: 2.75rem; min-height: 2.75rem; padding: .55rem 1rem; border: 1px solid rgba(173, 198, 255, 0.24); border-radius: 10px; background: rgba(15, 23, 42, 0.45); color: var(--color-text); font-size: .85rem; cursor: pointer; }
 .vocabulary-gradebook-options > summary::-webkit-details-marker { display: none; }
 .vocabulary-gradebook-options > summary::after { content: '⌄'; margin-left: .65rem; color: var(--color-text-muted); }
 .vocabulary-gradebook-options-body { position: absolute; z-index: 8; top: calc(100% + .5rem); right: 0; display: grid; gap: 1rem; width: 15rem; max-width: calc(100vw - 3rem); padding: 1rem; border: 1px solid var(--color-border); border-radius: .65rem; background: var(--color-surface-container-high, #222a3d); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .2); }
@@ -19,7 +19,7 @@
 .vocabulary-gradebook-scroll { max-width: 100%; overflow: auto; max-height: 65vh; border-radius: .65rem; }
 .classrooms .vocabulary-gradebook-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8rem; }
 .vocabulary-gradebook-table th, .vocabulary-gradebook-table td { box-sizing: border-box; min-width: 10.5rem; max-width: 14rem; padding: .65rem .75rem; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); }
-.vocabulary-gradebook-table thead th { position: sticky; top: 0; z-index: 2; background: var(--color-surface-container-high, #222a3d); color: var(--color-text-muted); font-size: .75rem; font-weight: 500; }
+.vocabulary-gradebook-table thead th { position: sticky; top: 0; z-index: 2; background: var(--color-surface-container-high, #222a3d); color: var(--color-text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
 .vocabulary-gradebook-table .vocabulary-grade-student { position: sticky; left: 0; z-index: 1; width: 13rem; min-width: 13rem; max-width: 13rem; text-align: left; background: var(--color-surface-container-low, #131b2e); }
 .vocabulary-gradebook-table thead .vocabulary-grade-student, .vocabulary-gradebook-table thead .vocabulary-grade-total-column { z-index: 3; }
 .vocabulary-gradebook-table .vocabulary-grade-total-column { position: sticky; right: 0; z-index: 1; background: var(--color-surface-container-low, #131b2e); }

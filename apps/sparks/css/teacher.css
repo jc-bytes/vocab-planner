@@ -5756,6 +5756,23 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 @media (min-width: 601px) {
     .teacher-class-controls > .class-detail-header { position: absolute; left: calc(100% + .35rem); top: 50%; transform: translateY(-50%); }
 }
+/* Unified Teacher workspace button language (calm indigo primary, crisp bordered secondary). */
+.teacher-site .btn { border-radius: 10px; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 90ms ease; }
+.teacher-site .primary-btn { background: var(--color-brand-hover); color: var(--color-on-brand); border: 1px solid rgba(173, 198, 255, 0.24); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.teacher-site .primary-btn:hover:not(:disabled) { background: #4338ca; transform: translateY(-1px); box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.teacher-site .secondary-btn { border: 1px solid rgba(173, 198, 255, 0.24); background: rgba(15, 23, 42, 0.45); color: var(--color-text); }
+.teacher-site .secondary-btn:hover:not(:disabled) { border-color: rgba(173, 198, 255, 0.48); background: rgba(173, 198, 255, 0.09); transform: translateY(-1px); }
+.teacher-site .text-btn { border-radius: 8px; }
+/* Subtle sidebar grouping between daily teaching tools and school administration. */
+@media (min-width: 1121px) {
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) #tab-settings { position: relative; margin-top: 10px; }
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) #tab-settings::before { content: ''; position: absolute; left: 8px; right: 8px; top: -11px; height: 1px; background: rgba(173, 198, 255, 0.14); pointer-events: none; }
+}
+.teacher-cloud-status-label { font-size: .78rem; color: var(--color-text-muted, #aab6d0); margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1120px) { .teacher-cloud-status-label { display: none; } }
+@media (min-width: 1121px) {
+    html body.teacher-site .app-container.teacher-sidebar-collapsed:has(#teacher-tab-shell:not(.hidden)) .teacher-cloud-status-label { display: none; }
+}
 .teacher-top-bar-school { grid-column: 3; justify-self: end; max-width: 100%; margin-left: 0; font-size: .75rem; color: var(--color-text-muted, #aab6d0); }
 @media (601px <= width <= 1120px) {
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .teacher-top-bar { box-sizing: border-box; min-height: 64px; }

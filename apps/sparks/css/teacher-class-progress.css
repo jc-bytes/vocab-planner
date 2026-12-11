@@ -26,7 +26,7 @@
 .classrooms .class-progress th, .classrooms .class-progress td { padding: .35rem .75rem; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
 .classrooms .class-progress th:first-child { padding-left: 0; }
 .classrooms .class-progress td:last-child { padding-right: 0; }
-.classrooms .class-progress thead th { padding-top: 0; padding-bottom: .65rem; font-size: .75rem; font-weight: 500; color: var(--color-text-muted); }
+.classrooms .class-progress thead th { padding-top: .55rem; padding-bottom: .55rem; font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--color-text-muted); }
 .classrooms .class-progress .class-table-link { min-height: var(--touch-target, 2.75rem); padding: 0; font-weight: 600; text-decoration: none; text-align: left; color: var(--color-text); }
 .classrooms .class-progress .class-table-link:hover { color: var(--color-primary, #b9c8ff); text-decoration: underline; }
 .class-progress-numbers { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; font-variant-numeric: tabular-nums; font-size: .8rem; }

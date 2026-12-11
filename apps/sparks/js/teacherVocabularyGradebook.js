@@ -42,7 +42,7 @@ export async function mountVocabularyGradebook({ root, active, calendar, timeZon
     }
     if (!terms.some(item => item.period === state.period)) state.period = 'custom';
     const section = node('section', undefined, 'vocabulary-gradebook'); section.setAttribute('aria-label', 'Vocabulary grades');
-    const heading = node('div', undefined, 'vocabulary-gradebook-heading'); heading.append(node('h3', 'Vocabulary grades'), node('p', 'Required activities earn the base points. Additional activities can earn bonus points.'));
+    const heading = node('h3', 'Vocabulary grades', 'classrooms-page-title');
     const filters = node('div', undefined, 'vocabulary-gradebook-toolbar');
     const period = compactFilter(filters, 'Period', [...terms.map(term => [term.period, `Trimester ${term.period}`]), ['custom', 'Custom dates']], 'Grade period'); period.value = state.period;
     const searchLabel = node('label', 'Student'), search = node('input'); search.type = 'search'; search.value = state.search; search.placeholder = 'Find a student'; search.setAttribute('aria-label', 'Search grade students'); searchLabel.append(search); filters.append(searchLabel);

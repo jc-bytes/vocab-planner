@@ -126,6 +126,8 @@ class TeacherShellMethods {
         el.dataset.state = dotState;
         el.title = label;
         el.setAttribute('aria-label', label);
+        const textEl = $('#teacher-cloud-status-label');
+        if (textEl) textEl.textContent = label;
     }
 
     refreshIcons(root = document) {

@@ -129,7 +129,7 @@ export async function mountClassProgress({ root, active, roster, calendar, timeZ
             tr.append(name, completion, review, controls); body.append(tr);
         }
         if (!filtered.length) {
-            const tr = node('tr'), cell = node('td', loading ? 'Loading progress…' : !available ? 'Progress unavailable.' : roster.length ? 'No students match these filters.' : 'No students have joined yet.'); cell.colSpan = 4; tr.append(cell); body.append(tr);
+            const tr = node('tr', undefined, 'class-table-empty-row'), cell = node('td', loading ? 'Loading progress…' : !available ? 'Progress unavailable.' : roster.length ? 'No students match these filters.' : 'No students have joined yet.'); cell.colSpan = 4; tr.append(cell); body.append(tr);
         }
         previous.disabled = loading || state.offset === 0; next.disabled = loading || state.offset + 25 >= filtered.length;
         paging.hidden = filtered.length <= 25;

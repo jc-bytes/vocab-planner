@@ -426,7 +426,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
                 }[workView];
                 const message = !assignments.length ? 'No work has been assigned to this class.'
                     : hasFilters ? 'No work matches your search.' : emptyView;
-                const row = element('tr'), cell = element('td', message);
+                const row = element('tr', undefined, 'class-table-empty-row'), cell = element('td', message);
                 cell.colSpan = columns.length; row.append(cell); body.append(row);
             }
             previous.disabled = offset === 0; next.disabled = offset + 10 >= filtered.length;

@@ -58,12 +58,12 @@
                         <span>Library</span>
                     </button>
                     <button class="teacher-tab primary-nav__item" id="tab-settings" type="button" role="tab" aria-selected="false"
-                        aria-controls="teacher-data-management-view" data-section="settings" data-tooltip="Settings">
+                        aria-controls="teacher-data-management-view" data-section="settings" data-tooltip="Settings" title="Subjects, rewards, and learning rules">
                         <i data-lucide="settings"></i>
                         <span>Settings</span>
                     </button>
                     <button class="teacher-tab primary-nav__item" id="tab-administration" type="button" role="tab" aria-selected="false"
-                        aria-controls="teacher-administration-view" data-section="administration" data-tooltip="School settings">
+                        aria-controls="teacher-administration-view" data-section="administration" data-tooltip="School settings" title="Members, invitations, and academic years">
                         <i data-lucide="sliders-horizontal"></i><span>School settings</span>
                     </button>
                     <button class="teacher-tab primary-nav__item" id="tab-platform" type="button" role="tab" aria-selected="false"
@@ -76,6 +76,7 @@
             <div class="header-actions">
                 <div id="teacher-auth-controls" class="teacher-auth-controls">
                     <span id="teacher-cloud-status" class="status-dot" role="status" title="Signed out" aria-label="Signed out" data-state="offline"></span>
+                    <span id="teacher-cloud-status-label" class="teacher-cloud-status-label" aria-hidden="true"></span>
                     <button id="teacher-sign-out-btn" class="btn text-btn icon-btn" title="Sign out" aria-label="Sign out" style="display:none;">
                         <i data-lucide="log-out"></i>
                     </button>
@@ -104,7 +105,7 @@
             <section id="teacher-loading-view" class="view active">
                 <div class="teacher-session-loading">
                     <div class="loading-spinner teacher-session-loading__spinner"></div>
-                    <p class="teacher-session-loading__message">Loading session...</p>
+                    <p class="teacher-session-loading__message">Loading teacher workspace…</p>
                 </div>
             </section>
 

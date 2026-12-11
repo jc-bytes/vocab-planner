@@ -9,11 +9,13 @@
 .classrooms .class-directory-toolbar .btn { height: var(--touch-target, 2.75rem); }
 .class-directory-scroll { max-width: 100%; overflow-x: auto; }
 .class-directory table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
-.class-directory th, .class-directory td { padding: .35rem .65rem; border-bottom: 1px solid var(--color-border); }
-.class-directory thead th { color: var(--color-text-muted, #aab6d0); font-weight: 600; }
+.class-directory th, .class-directory td { padding: .5rem .65rem; border-bottom: 1px solid var(--color-border); }
+.class-directory thead th { padding: .55rem .65rem; font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--color-text-muted, #aab6d0); }
 .class-directory tbody th { font-weight: 600; }
+.class-directory tbody tr:not(.class-table-empty-row):hover { background: var(--color-surface-subtle); }
+.class-directory tbody tr.class-table-empty-row td { padding: 2rem 1rem; text-align: center; color: var(--color-text-muted, #aab6d0); border-bottom: 0; white-space: normal; }
 .class-directory td:last-child { white-space: nowrap; }
-.class-directory-footer { font-size: .875rem; }
+.class-directory-footer { font-size: .8rem; color: var(--color-text-muted, #aab6d0); }
 .class-directory-footer > div { display: flex; gap: .5rem; }
 .class-directory-footer > div[hidden] { display: none; }
 .class-directory-footer:has(> div[hidden]) { justify-content: flex-end; }
