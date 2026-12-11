@@ -63,6 +63,29 @@
                         <span>Settings</span>
                     </button>
                 </div>
+                <div id="teacher-settings-rail" class="teacher-settings-rail hidden" role="navigation" aria-label="Settings navigation">
+                    <button type="button" id="teacher-settings-back-btn" class="teacher-settings-rail__back" title="Back to app">
+                        <i data-lucide="arrow-left" aria-hidden="true"></i><span>Back to app</span>
+                    </button>
+                    <div class="teacher-settings-rail__group" data-settings-group="learning">
+                        <p class="teacher-settings-rail__heading">Learning</p>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="subjects" title="Subjects"><i data-lucide="layers" aria-hidden="true"></i><span>Subjects</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="gamification" title="Coins &amp; Rewards"><i data-lucide="coins" aria-hidden="true"></i><span>Coins &amp; Rewards</span></button>
+                    </div>
+                    <div class="teacher-settings-rail__group" data-settings-group="school">
+                        <p class="teacher-settings-rail__heading">School</p>
+                        <button type="button" class="teacher-settings-rail__item" id="settings-rail-administration" data-settings-nav="administration" data-settings-tab="members" data-settings-role="school_manage" title="Members"><i data-lucide="users" aria-hidden="true"></i><span>Members</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="invitations" title="Invitations"><i data-lucide="user-plus" aria-hidden="true"></i><span>Invitations</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="years" data-settings-role="school_admin" title="Academic Years"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Academic Years</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="history" data-settings-role="school_manage" title="Audit History"><i data-lucide="activity" aria-hidden="true"></i><span>Audit History</span></button>
+                    </div>
+                    <div class="teacher-settings-rail__group" data-settings-group="platform" hidden>
+                        <p class="teacher-settings-rail__heading">Platform</p>
+                        <button type="button" class="teacher-settings-rail__item" id="settings-rail-platform" data-settings-nav="platform" data-settings-tab="schools" title="Schools"><i data-lucide="graduation-cap" aria-hidden="true"></i><span>Schools</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="administrators" title="Administrators"><i data-lucide="shield-user" aria-hidden="true"></i><span>Administrators</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="history" title="Platform History"><i data-lucide="file-text" aria-hidden="true"></i><span>Platform History</span></button>
+                    </div>
+                </div>
             </nav>
 
             <div class="header-actions">
@@ -93,26 +116,6 @@
         </aside>
 
         <main class="teacher-main">
-            <nav id="teacher-settings-rail" class="teacher-settings-rail hidden" aria-label="Settings navigation">
-                <div class="teacher-settings-rail__group" data-settings-group="learning">
-                    <p class="teacher-settings-rail__heading">Learning</p>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="subjects"><i data-lucide="layers" aria-hidden="true"></i><span>Subjects</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="gamification"><i data-lucide="coins" aria-hidden="true"></i><span>Coins &amp; Rewards</span></button>
-                </div>
-                <div class="teacher-settings-rail__group" data-settings-group="school">
-                    <p class="teacher-settings-rail__heading">School</p>
-                    <button type="button" class="teacher-settings-rail__item" id="settings-rail-administration" data-settings-nav="administration" data-settings-tab="members" data-settings-role="school_manage"><i data-lucide="users" aria-hidden="true"></i><span>Members</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="invitations"><i data-lucide="user-plus" aria-hidden="true"></i><span>Invitations</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="years" data-settings-role="school_admin"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Academic Years</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="history" data-settings-role="school_manage"><i data-lucide="activity" aria-hidden="true"></i><span>Audit History</span></button>
-                </div>
-                <div class="teacher-settings-rail__group" data-settings-group="platform" hidden>
-                    <p class="teacher-settings-rail__heading">Platform</p>
-                    <button type="button" class="teacher-settings-rail__item" id="settings-rail-platform" data-settings-nav="platform" data-settings-tab="schools"><i data-lucide="graduation-cap" aria-hidden="true"></i><span>Schools</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="administrators"><i data-lucide="shield-user" aria-hidden="true"></i><span>Administrators</span></button>
-                    <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="history"><i data-lucide="file-text" aria-hidden="true"></i><span>Platform History</span></button>
-                </div>
-            </nav>
             <!-- View: Loading -->
             <section id="teacher-loading-view" class="view active">
                 <div class="teacher-session-loading">

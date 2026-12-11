@@ -111,6 +111,7 @@ function bindContentNavigation(manager) {
 }
 
 function bindTeacherSettingsRail(manager) {
+    $('#teacher-settings-back-btn')?.addEventListener('click', () => manager.exitTeacherSettings());
     document.querySelectorAll('#teacher-settings-rail [data-settings-nav]').forEach(btn => {
         btn.addEventListener('click', () => {
             manager.showTeacherSection(btn.dataset.settingsNav, btn.dataset.settingsTab ? { tab: btn.dataset.settingsTab } : {});

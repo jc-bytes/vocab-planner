@@ -81,6 +81,9 @@ class TeacherShellMethods {
         const isTeacherView = !['teacher-loading-view', 'teacher-login-view'].includes(viewId);
         $('#teacher-tab-shell')?.classList.toggle('hidden', !isTeacherView);
         const sectionId = this.getSectionForView(viewId);
+        if (isTeacherView && sectionId && !['settings', 'data', 'administration', 'platform'].includes(sectionId)) {
+            this.lastNonSettingsSection = sectionId;
+        }
         this.setActiveTeacherTab(sectionId);
         this.syncTeacherSettingsRail(sectionId, options.settingsTab);
         this.closeTeacherMobileMenu();
@@ -169,10 +172,12 @@ class TeacherShellMethods {
 
     syncTeacherSettingsRail(sectionId = null, activeTab = null) {
         const rail = $('#teacher-settings-rail');
+        const shell = $('#teacher-tab-shell');
         if (!rail) return;
         const section = sectionId || this.getSectionForView(document.querySelector('.teacher-main > .view.active:not(.hidden)')?.id || '');
         const isSettings = ['settings', 'administration', 'platform'].includes(section);
         rail.classList.toggle('hidden', !isSettings);
+        shell?.classList.toggle('teacher-settings-mode', isSettings);
         if (!isSettings) return;
         if (activeTab) this.activeSettingsRailTab = { section, tab: activeTab };
         const tab = activeTab
@@ -185,6 +190,10 @@ class TeacherShellMethods {
             else btn.removeAttribute('aria-current');
         });
         this.refreshIcons(rail);
+    }
+
+    exitTeacherSettings() {
+        this.showTeacherSection(this.lastNonSettingsSection || OVERVIEW_PAGE.id);
     }
 
     setTeacherMobileMenu(open) {

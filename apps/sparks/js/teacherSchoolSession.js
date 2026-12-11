@@ -48,6 +48,8 @@ export function updateSchoolNavigation(manager, context = schoolContext) {
     });
     const rail = document.getElementById('teacher-settings-rail');
     if (rail) {
+        const backBtn = document.getElementById('teacher-settings-back-btn');
+        if (backBtn) backBtn.hidden = !staff;
         const learningGroup = rail.querySelector('[data-settings-group="learning"]');
         if (learningGroup) learningGroup.hidden = !schoolAdmin;
         const platformGroup = rail.querySelector('[data-settings-group="platform"]');
