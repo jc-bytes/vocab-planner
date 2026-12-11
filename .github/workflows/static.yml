@@ -6,6 +6,10 @@ on:
   push:
     branches: ["main"]
 
+  # Validate pull requests against main without publishing to Pages
+  pull_request:
+    branches: ["main"]
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
     inputs:
@@ -87,6 +91,8 @@ jobs:
           done
       - name: Lint Sparks v2 schema
         run: supabase db lint --local --schema sparks --level error
+      - name: Static lint, formatting, cycle, and CSS hygiene checks
+        run: npm run lint && npm run check:cycles && npm run check:css && npm run format:check
       - name: Unit tests and catalog validation
         run: npm run test:unit && npm run catalog:validate
       - name: Dependency audit including build and test tools
@@ -126,7 +132,7 @@ jobs:
           path: apps/sparks/dist-desktop
 
   deploy:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validation_only }}
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || !inputs.validation_only) }}
     needs: validate
     permissions:
       contents: write
