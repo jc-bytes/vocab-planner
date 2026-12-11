@@ -53,14 +53,15 @@
 .teacher-class-card__body { min-width: 0; }
 .teacher-class-card h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
 .teacher-class-card p { color: var(--color-text-muted, #aab6d0); font-size: .85rem; margin: .3rem 0 0; }
-.classrooms .teacher-class-card .teacher-class-card__open { position: static; flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; margin: 0; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-text-muted, #aab6d0); box-shadow: none; cursor: pointer; transition: color 140ms ease, transform 140ms ease; }
+.classrooms .teacher-class-card .teacher-class-card__open { position: static; flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.25rem; min-width: 2.25rem; height: 2.25rem; min-height: 2.25rem; margin: 0; padding: 0; border: 0; border-radius: .5rem; background: transparent; color: var(--color-text-muted, #aab6d0); box-shadow: none; cursor: pointer; transition: color 140ms ease; }
 .classrooms .teacher-class-card .teacher-class-card__open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .classrooms .teacher-class-card .teacher-class-card__open:focus-visible { outline: none; }
-.teacher-class-card:hover .teacher-class-card__open { color: var(--color-primary, #adc6ff); transform: translateX(2px); }
-.teacher-class-card__open svg { width: 1.15rem; height: 1.15rem; }
+.teacher-class-card:hover .teacher-class-card__open { color: var(--color-primary, #adc6ff); }
+.teacher-class-card__open svg { width: 1.15rem; height: 1.15rem; transition: transform 140ms ease; }
+.teacher-class-card:hover .teacher-class-card__open svg { transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) {
-    .teacher-class-card, .teacher-class-card__open { transition: none; }
-    .teacher-class-card:hover, .teacher-class-card:active, .teacher-class-card:hover .teacher-class-card__open { transform: none; }
+    .teacher-class-card, .teacher-class-card__open, .teacher-class-card__open svg { transition: none; }
+    .teacher-class-card:hover, .teacher-class-card:active, .teacher-class-card:hover .teacher-class-card__open svg { transform: none; }
 }
 
 .teacher-library-scope { color: var(--color-text-muted, #aab6d0); font-size: .875rem; margin-block: 0 1rem; }

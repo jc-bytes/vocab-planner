@@ -145,6 +145,10 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
                 path.setAttribute('d', 'm9 6 6 6-6 6');
                 chevron.append(path);
                 open.append(chevron);
+                card.addEventListener('click', event => {
+                    if (open.contains(event.target)) return;
+                    open.click();
+                });
                 card.append(copy, open); cards.append(card);
             }
             if (!filtered.length) cards.append(element('p', classes.length ? 'No classes match these filters.' : 'Create your first class to begin.', 'teacher-empty-state'));
