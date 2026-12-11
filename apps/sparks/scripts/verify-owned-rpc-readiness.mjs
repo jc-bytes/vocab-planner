@@ -2,31 +2,32 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const zero = '00000000-0000-0000-0000-000000000000';
+export const OWNED_RPC_SCHEMA = 'sparks';
 export const OWNED_RPC_PROBES = Object.freeze({
-    save_class_response_owned_v1: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_response: '', p_expected_revision: 0 }),
-    check_class_spark_owned_v1: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_answers: {}, p_expected_revision: 0 }),
-    read_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe' }),
-    save_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_work: { states: {} } }),
-    resolve_student_unit_draft_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_choice: 'current' }),
-    start_student_activity_attempt_owned_v1: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_vocabulary_id: 'readiness-probe', p_activity_type: 'flashcards' }),
-    submit_student_game_score_owned_v1: Object.freeze({ p_expected_user_id: zero, p_game_id: 'readiness-probe', p_score: 0, p_metadata: {} }),
-    start_student_arcade_minute_owned_v1: Object.freeze({ p_expected_user_id: zero, p_event_id: 'readiness-probe', p_game_id: 'readiness-probe', p_client_id: 'readiness-probe' }),
-    recover_student_arcade_minute_owned_v1: Object.freeze({ p_expected_user_id: zero, p_event_id: 'readiness-probe', p_game_id: 'readiness-probe', p_client_id: 'readiness-probe' }),
-    list_student_identity_roster_by_ids_school_owned_v1: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_user_ids: [] }),
-    set_school_setting_owned_v1: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_key: 'readiness-probe', p_value: {} }),
-    set_school_year_owned_v1: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_year: 2026, p_label: 'readiness-probe', p_archived: false }),
-    teacher_set_assignment_grading_v1: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_assignment_id: zero, p_config: {}, p_expected_revision: 0 }),
-    teacher_publish_vocabulary_grades_v1: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_assignment_id: zero, p_expected_revision: 0 }),
-    teacher_class_progress_v1: Object.freeze({ p_school_id: zero, p_class_id: zero, p_from: '2000-01-01', p_to: '2000-01-01' }),
-    teacher_class_progress_v2: Object.freeze({ p_school_id: zero, p_class_id: zero, p_from: '2000-01-01', p_to: '2000-01-01', p_activity_type: 'flashcards' }),
-    teacher_class_gradebook_v1: Object.freeze({ p_school_id: zero, p_class_id: zero, p_from: '2000-01-01', p_to: '2000-01-01' }),
-    my_class_vocabulary_grades_v1: Object.freeze({ p_school_id: zero, p_class_id: zero }),
-    save_vocabulary_revision_v1: Object.freeze({ p_school_id: zero, p_id: 'readiness-probe', p_payload: {}, p_expected_revision: 0, p_request_key: zero }),
-    vocabulary_publication_state_v1: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe' }),
-    preview_vocabulary_change_v1: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe', p_request: {} }),
-    apply_vocabulary_change_v1: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe', p_request: {}, p_preview_token: 'probe', p_request_key: zero }),
-    publish_class_material_v2: Object.freeze({ p_class_ids: [zero], p_kind: 'vocabulary', p_material_id: 'probe', p_release_at: '2000-01-01T00:00:00Z', p_publication_key: zero, p_expected_revision: 0, p_due_at: null, p_close_at: null }),
-    audit_vocabulary_publications_v1: Object.freeze({ p_school_id: zero })
+    v2_save_class_response: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_response: '', p_expected_revision: 0 }),
+    v2_check_class_spark: Object.freeze({ p_expected_user_id: zero, p_assignment_id: zero, p_answers: {}, p_expected_revision: 0 }),
+    v2_read_unit_draft: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe' }),
+    v2_save_unit_draft: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_work: { states: {} } }),
+    v2_resolve_unit_draft: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_expected_revision: 0, p_edit_id: zero, p_choice: 'server' }),
+    v2_start_activity_attempt: Object.freeze({ p_expected_user_id: zero, p_unit_key: 'readiness-probe', p_vocabulary_id: 'readiness-probe', p_activity_type: 'flashcards' }),
+    v2_submit_arcade_score: Object.freeze({ p_expected_user_id: zero, p_game_id: 'readiness-probe', p_score: 0, p_metadata: {} }),
+    v2_start_arcade_minute: Object.freeze({ p_expected_user_id: zero, p_event_id: 'readiness-probe', p_game_id: 'readiness-probe', p_client_id: 'readiness-probe' }),
+    v2_recover_arcade_minute: Object.freeze({ p_expected_user_id: zero, p_event_id: 'readiness-probe', p_game_id: 'readiness-probe', p_client_id: 'readiness-probe' }),
+    v2_list_student_identity_roster_by_ids: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_user_ids: [] }),
+    v2_set_school_setting: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_key: 'readiness-probe', p_value: {} }),
+    v2_set_school_year: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_year: 2026, p_label: 'readiness-probe', p_archived: false }),
+    v2_teacher_set_assignment_grading: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_assignment_id: zero, p_config: {}, p_expected_revision: 0 }),
+    v2_teacher_publish_vocabulary_grades: Object.freeze({ p_expected_user_id: zero, p_school_id: zero, p_assignment_id: zero, p_expected_revision: 0 }),
+    v2_teacher_class_progress: Object.freeze({ p_school_id: zero, p_class_id: zero, p_from: '2000-01-01', p_to: '2000-01-01', p_activity_type: 'flashcards' }),
+    v2_teacher_class_gradebook: Object.freeze({ p_school_id: zero, p_class_id: zero, p_from: '2000-01-01', p_to: '2000-01-01' }),
+    v2_my_class_vocabulary_grades: Object.freeze({ p_school_id: zero, p_class_id: zero }),
+    v2_save_material: Object.freeze({ p_school_id: zero, p_slug: 'readiness-probe', p_kind: 1, p_title: 'probe', p_content: {} }),
+    v2_vocabulary_publication_state: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe' }),
+    v2_preview_vocabulary_change: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe', p_request: {} }),
+    v2_apply_vocabulary_change: Object.freeze({ p_school_id: zero, p_material_id: 'readiness-probe', p_request: {}, p_preview_token: 'probe', p_request_key: zero }),
+    v2_publish_class_material: Object.freeze({ p_class_ids: [zero], p_kind: 'vocabulary', p_material_id: 'probe', p_release_at: '2000-01-01T00:00:00Z', p_publication_key: zero, p_expected_revision: 0, p_due_at: null, p_close_at: null }),
+    v2_audit_vocabulary_publications: Object.freeze({ p_school_id: zero }),
+    v2_my_school_access: Object.freeze({})
 });
 
 function isAnonymousBrowserKey(key) {
@@ -51,8 +52,8 @@ function projectUrl(value) {
 }
 
 // This is a deployment compatibility check, not an authenticated acceptance test.
-// Valid dummy arguments resolve each exact function signature. An ACL denial
-// proves the endpoint exists and anon cannot enter its implementation.
+// Valid dummy arguments resolve each Sparks v2 endpoint over the sparks schema.
+// An anonymous 42501 denial proves the sparks schema is exposed and anon cannot enter it.
 export async function verifyOwnedRpcReadiness({ url, key, fetch: request = globalThis.fetch, timeoutMs = 5000 } = {}) {
     const browserKey = typeof key === 'string' ? key.trim() : '';
     if (!isAnonymousBrowserKey(browserKey)) {
@@ -71,12 +72,21 @@ export async function verifyOwnedRpcReadiness({ url, key, fetch: request = globa
             await Promise.race([deadline, (async () => {
                 const response = await request(new URL(`/rest/v1/rpc/${name}`, base), {
                     method: 'POST', redirect: 'error', signal: controller.signal,
-                    headers: { apikey: browserKey, 'Content-Type': 'application/json' },
+                    headers: {
+                        apikey: browserKey,
+                        'Content-Type': 'application/json',
+                        'Accept-Profile': OWNED_RPC_SCHEMA,
+                        'Content-Profile': OWNED_RPC_SCHEMA
+                    },
                     body: JSON.stringify(args)
                 });
                 const result = await response.json();
+                const expectedMessages = new Set([
+                    `permission denied for function ${name}`,
+                    `permission denied for schema ${OWNED_RPC_SCHEMA}`
+                ]);
                 if (![401, 403].includes(response.status) || result?.code !== '42501'
-                    || result.message !== `permission denied for function ${name}`) throw new Error();
+                    || !expectedMessages.has(result.message)) throw new Error();
             })()]);
             verified.push(name);
         } catch {
@@ -90,7 +100,7 @@ export async function verifyOwnedRpcReadiness({ url, key, fetch: request = globa
 export async function runReadinessCli(env = process.env, output = console) {
     try {
         const { verified } = await verifyOwnedRpcReadiness({ url: env.SUPABASE_URL, key: env.SUPABASE_PUBLISHABLE_KEY });
-        output.log(`Verified anonymous execution denial for ${verified.length} required RPCs.`);
+        output.log(`Verified anonymous execution denial for ${verified.length} required Sparks v2 RPCs.`);
         return 0;
     } catch (error) {
         output.error(error.message);

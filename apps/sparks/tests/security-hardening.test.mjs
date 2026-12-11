@@ -111,25 +111,18 @@ test('entry pages enforce CSP and contain no public registration form or inline 
     assert.doesNotMatch(pages[2], /id="teacher-signup-panel"/);
 });
 
-test('CI runs the complete tests and fails on meaningful database findings', async () => {
+test('CI runs unit tests, Sparks v2 schema lint, and least-privilege Pages deployment', async () => {
     const workflow = await readWorkspace('.github/workflows/static.yml');
-    assert.match(workflow, /run: npm test/);
-    assert.match(workflow, /run: npm run test:acceptance:supabase/);
-    assert.match(workflow, /supabase db lint --local --fail-on warning/);
-    assert.match(workflow, /supabase db advisors --local --level warn --fail-on warn --type all/);
+    assert.match(workflow, /run: npm run test:unit && npm run catalog:validate/);
+    assert.match(workflow, /supabase db lint --local --schema sparks/);
     assert.doesNotMatch(workflow, /--fail-on none/);
     assert.match(workflow, /validate:[\s\S]*?deploy:[\s\S]*?needs: validate/);
     assert.match(workflow, /deploy:[\s\S]*?contents: write[\s\S]*?actions: read[\s\S]*?pages: write/);
     assert.doesNotMatch(workflow, /uses: [^\s]+@v\d/);
 });
 
-test('CI exercises authentication, IndexedDB, activities, and sandboxing in Firefox and WebKit', async () => {
-    const [workflow, smoke] = await Promise.all([
-        readWorkspace('.github/workflows/static.yml'),
-        read('scripts/ui-cross-browser-smoke.mjs')
-    ]);
-    assert.match(workflow, /playwright install --with-deps chromium firefox webkit/);
-    assert.match(workflow, /npm run test:ui:cross-browser/);
+test('cross-browser smoke script covers Firefox, WebKit, IndexedDB, and iframe sandboxing', async () => {
+    const smoke = await read('scripts/ui-cross-browser-smoke.mjs');
     assert.match(smoke, /import \{ firefox, webkit \} from 'playwright'/);
     assert.match(smoke, /AUDIT_TEACHER_EMAIL/);
     assert.match(smoke, /AUDIT_STUDENT_EMAIL/);

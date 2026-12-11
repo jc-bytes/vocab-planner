@@ -30,30 +30,26 @@ test('all required signatures resolve with only anonymous browser credentials an
     const f = await fixture(t);
     assert.deepEqual((await verifyOwnedRpcReadiness({ url: f.url, key })).verified, Object.keys(OWNED_RPC_PROBES));
     assert.deepEqual(Object.keys(OWNED_RPC_PROBES), [
-        'save_class_response_owned_v1', 'check_class_spark_owned_v1',
-        'read_student_unit_draft_owned_v1', 'save_student_unit_draft_owned_v1', 'resolve_student_unit_draft_owned_v1',
-        'start_student_activity_attempt_owned_v1',
-        'submit_student_game_score_owned_v1', 'start_student_arcade_minute_owned_v1', 'recover_student_arcade_minute_owned_v1',
-        'list_student_identity_roster_by_ids_school_owned_v1', 'set_school_setting_owned_v1', 'set_school_year_owned_v1',
-        'teacher_set_assignment_grading_v1', 'teacher_publish_vocabulary_grades_v1',
-        'teacher_class_progress_v1', 'teacher_class_progress_v2', 'teacher_class_gradebook_v1', 'my_class_vocabulary_grades_v1',
-        'save_vocabulary_revision_v1', 'vocabulary_publication_state_v1', 'preview_vocabulary_change_v1', 'apply_vocabulary_change_v1', 'publish_class_material_v2', 'audit_vocabulary_publications_v1'
+        'v2_save_class_response', 'v2_check_class_spark',
+        'v2_read_unit_draft', 'v2_save_unit_draft', 'v2_resolve_unit_draft',
+        'v2_start_activity_attempt',
+        'v2_submit_arcade_score', 'v2_start_arcade_minute', 'v2_recover_arcade_minute',
+        'v2_list_student_identity_roster_by_ids', 'v2_set_school_setting', 'v2_set_school_year',
+        'v2_teacher_set_assignment_grading', 'v2_teacher_publish_vocabulary_grades',
+        'v2_teacher_class_progress', 'v2_teacher_class_gradebook', 'v2_my_class_vocabulary_grades',
+        'v2_save_material', 'v2_vocabulary_publication_state', 'v2_preview_vocabulary_change', 'v2_apply_vocabulary_change', 'v2_publish_class_material', 'v2_audit_vocabulary_publications',
+        'v2_my_school_access'
     ]);
     assert.equal(f.calls.length, 24);
     for (const call of f.calls) {
         const name = call.path.split('/').at(-1);
         assert.equal(call.method, 'POST');
         assert.equal(call.headers.apikey, key);
+        assert.equal(call.headers['content-profile'], 'sparks');
+        assert.equal(call.headers['accept-profile'], 'sparks');
         assert.equal(call.headers.authorization, undefined);
         assert.equal(call.headers['x-expected-owner'], undefined);
         assert.deepEqual(call.body, OWNED_RPC_PROBES[name]);
-        if (name === 'teacher_class_progress_v1' || name === 'teacher_class_progress_v2' || name === 'teacher_class_gradebook_v1') {
-            assert.deepEqual(call.body, { p_school_id: '00000000-0000-0000-0000-000000000000',
-                p_class_id: '00000000-0000-0000-0000-000000000000', p_from: '2000-01-01', p_to: '2000-01-01',
-                ...(name === 'teacher_class_progress_v2' ? { p_activity_type: 'flashcards' } : {}) });
-        } else if (name === 'my_class_vocabulary_grades_v1') {
-            assert.deepEqual(call.body, { p_school_id: '00000000-0000-0000-0000-000000000000', p_class_id: '00000000-0000-0000-0000-000000000000' });
-        } else if (!['save_vocabulary_revision_v1','vocabulary_publication_state_v1','preview_vocabulary_change_v1','apply_vocabulary_change_v1','publish_class_material_v2','audit_vocabulary_publications_v1'].includes(name)) assert.equal(call.body.p_expected_user_id, '00000000-0000-0000-0000-000000000000');
     }
 });
 
@@ -91,7 +87,7 @@ test('missing functions, signature mismatch, grants and custom owner denials fai
         { status: 302, headers: { location: 'https://example.invalid' }, body: {} }
     ]) {
         const f = await fixture(t, () => result);
-        await assert.rejects(verifyOwnedRpcReadiness({ url: f.url, key }), /Required RPC save_class_response_owned_v1/);
+        await assert.rejects(verifyOwnedRpcReadiness({ url: f.url, key }), /Required RPC v2_save_class_response/);
         assert.equal(f.calls.length, 1);
     }
 });
@@ -122,14 +118,14 @@ test('CLI logs only a count on success or a fixed diagnostic on failure', async 
     const f = await fixture(t);
     const lines = [], output = { log: value => lines.push(value), error: value => lines.push(value) };
     assert.equal(await runReadinessCli({ SUPABASE_URL: f.url, SUPABASE_PUBLISHABLE_KEY: key }, output), 0);
-    assert.deepEqual(lines, ['Verified anonymous execution denial for 24 required RPCs.']);
+    assert.deepEqual(lines, ['Verified anonymous execution denial for 24 required Sparks v2 RPCs.']);
     const missing = await fixture(t, () => ({ status: 404, body: { code: key, message: `private ${key}` } }));
     assert.equal(await runReadinessCli({ SUPABASE_URL: missing.url, SUPABASE_PUBLISHABLE_KEY: key }, output), 1);
     assert.ok(lines.every(line => !line.includes(key) && !line.includes(f.url) && !line.includes('private')));
 });
 
-for (const missing of ['teacher_class_progress_v1', 'teacher_class_progress_v2', 'teacher_class_gradebook_v1', 'my_class_vocabulary_grades_v1',
-        'save_vocabulary_revision_v1', 'vocabulary_publication_state_v1', 'preview_vocabulary_change_v1', 'apply_vocabulary_change_v1', 'publish_class_material_v2', 'audit_vocabulary_publications_v1']) {
+for (const missing of ['v2_teacher_class_progress', 'v2_teacher_class_gradebook', 'v2_my_class_vocabulary_grades',
+        'v2_save_material', 'v2_vocabulary_publication_state', 'v2_preview_vocabulary_change', 'v2_apply_vocabulary_change', 'v2_publish_class_material', 'v2_audit_vocabulary_publications', 'v2_my_school_access']) {
     test(`missing or anonymously exposed ${missing} blocks publishing even when grading writes exist`, async t => {
         for (const result of [
             { status: 404, body: { code: 'PGRST202', message: 'Missing exact read signature' } },
@@ -137,7 +133,7 @@ for (const missing of ['teacher_class_progress_v1', 'teacher_class_progress_v2',
         ]) {
             const f = await fixture(t, (_call, name) => name === missing ? result : undefined);
             await assert.rejects(verifyOwnedRpcReadiness({ url: f.url, key }), error => error.message.startsWith(`Required RPC ${missing} `));
-            assert.ok(f.calls.some(call => call.path.endsWith('/teacher_publish_vocabulary_grades_v1')));
+            assert.ok(f.calls.some(call => call.path.endsWith('/v2_teacher_publish_vocabulary_grades')));
             assert.equal(f.calls.at(-1).path, `/rest/v1/rpc/${missing}`);
         }
     });

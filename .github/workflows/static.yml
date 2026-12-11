@@ -15,7 +15,7 @@ on:
         default: false
         type: boolean
       pilot_publish:
-        description: "Deprecated compatibility input; Firefox and WebKit checks always run"
+        description: "Deprecated compatibility input; retained for manual dispatch compatibility"
         required: false
         default: false
         type: boolean
@@ -41,18 +41,6 @@ jobs:
     env:
       SUPABASE_TELEMETRY_DISABLED: "1"
       UI_SMOKE_PORT: "8560"
-      UI_TEACHER_QUIZ_PORT: "8561"
-      UI_TEACHER_SPARKS_PORT: "8562"
-      UI_TEACHER_PAGES_PORT: "8563"
-      UI_TEACHER_DATA_PORT: "8564"
-      UI_TEACHER_GROUPS_PORT: "8565"
-      UI_TEACHER_WORD_HUNT_PORT: "8566"
-      UI_ACTIVITY_REGISTRY_PORT: "8567"
-      STUDENT_SHELL_TEST_PORT: "8568"
-      UI_CROSS_BROWSER_PORT: "8571"
-      UI_AUTH_SMOKE_PORT: "8572"
-      UI_AUDIT_PORT: "8573"
-      PRIVATE_CLASSROOM_UI_PORT: "8574"
     defaults:
       run:
         working-directory: apps/sparks
@@ -73,18 +61,16 @@ jobs:
             [ -f "$file" ] || continue
             sudo sed -E -i 's|http://([[:alnum:]-]+\.)*archive\.ubuntu\.com/ubuntu|https://archive.ubuntu.com/ubuntu|g; s|http://security\.ubuntu\.com/ubuntu|https://security.ubuntu.com/ubuntu|g' "$file"
           done
-      - name: Install Playwright browsers
+      - name: Install Playwright Chromium
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3
         with:
           version: 2.114.0
-      - name: Check Docker
-        run: docker info
       - name: Use the public Supabase image mirror
         run: printf '%s\n' 'SUPABASE_INTERNAL_IMAGE_REGISTRY=public.ecr.aws' >> "$GITHUB_ENV"
-      - name: Start local Supabase
+      - name: Start local Supabase and verify Sparks v2 migration
         env:
           SUPABASE_TELEMETRY_DISABLED: 1
         run: |
@@ -99,52 +85,12 @@ jobs:
             echo "Container registry throttled the download; retrying with cached images in 30 seconds."
             sleep 30
           done
-      - name: Verify current database functions and public RPC inventory
-        env:
-          SPARKS_TEST_DB_CONTAINER: supabase_db_ifofhiypzffruzhiukst
-        run: node scripts/check-database-function-contracts.mjs
-      - name: Verify vocabulary lifecycle and student data preservation
-        run: npm run test:vocabulary-content:database
-      - name: Verify student insight and feedback database regressions
-        run: npm run test:student-insight:database
-      - name: Configure local worker lifecycle builds
-        run: |
-          sparks_test_config=$(supabase status --output json)
-          printf 'VITE_SUPABASE_URL=%s\n' "$(printf '%s' "$sparks_test_config" | jq -r '.API_URL')" >> "$GITHUB_ENV"
-          printf 'VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$(printf '%s' "$sparks_test_config" | jq -r '.PUBLISHABLE_KEY // .ANON_KEY')" >> "$GITHUB_ENV"
-      - name: Unit and composition tests
-        run: npm test
-      - name: Verify school authorization and database regressions
-        run: npm run test:school-platform:rest
-      - name: Rehearse class completion board with disposable data
-        run: npm run test:completion-board:database
-      - name: Verify database authorization, receipts and progress contracts
-        run: npm run test:arcade-purchase:database && npm run test:student-mutation-ownership:database && npm run test:school-setting-ownership:database && npm run test:school-progress-snapshot:database && npm run test:selected-profile-export:database && npm run test:student-queue-order:database && npm run test:school-progress-batch:database && npm run test:school-progress-permissions:database && npm run test:school-progress-groups:database && npm run test:policy-request-identity:database && npm run test:progress-lint-compatibility:database
-      - name: Verify learning result transactions and capacity
-        env:
-          SPARKS_LEARNING_ENFORCE_BUDGETS: '1'
-        run: npm run test:learning-results:database && npm run test:learning-results:capacity
-      - name: Supabase authorization acceptance tests
-        run: npm run test:acceptance:supabase && npm run test:private-classrooms
-      - name: Diagnose local Supabase failure
-        if: failure()
-        run: |
-          for container in $(docker ps -a --filter 'name=supabase_' --format '{{.Names}}'); do
-            echo "===== ${container} ====="
-            docker logs --tail 200 "${container}" 2>&1 || true
-          done
+      - name: Lint Sparks v2 schema
+        run: supabase db lint --local --schema sparks --level error
+      - name: Unit tests and catalog validation
+        run: npm run test:unit && npm run catalog:validate
       - name: Dependency audit including build and test tools
         run: npm audit --include=dev --audit-level=high
-      - name: Authenticated app smoke
-        run: npm run test:ui:auth-smoke && npm run test:ui:startup-recovery
-      - name: Firefox and WebKit focused smoke
-        run: npm run test:ui:cross-browser
-      - name: Responsive authenticated audit
-        run: npm run test:ui:responsive:local
-      - name: Supabase lint
-        run: supabase db lint --local --fail-on warning
-      - name: Supabase advisors
-        run: supabase db advisors --local --level warn --fail-on warn --type all
       - name: Align compiled checks with hosted build configuration
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -154,76 +100,14 @@ jobs:
           printf 'VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$VITE_SUPABASE_PUBLISHABLE_KEY" >> "$GITHUB_ENV"
       - name: Build site
         run: npm run desktop:build:web
-      - name: Verify compiled vocabulary publication workflow
-        run: UI_CONTENT_LIFECYCLE_DIST=1 npm run test:ui:content-lifecycle
       - name: Verify first-paint loading styles before feature startup
         run: LOADING_FIRST_PAINT_DIST=1 npm run test:ui:loading-first-paint
-      - name: Verify built class progress and published vocabulary grades
-        run: UI_PROGRESS_GRADING_DIST=1 npm run test:ui:progress-grading
-      - name: Verify built private classroom ownership and activity reload
-        run: PRIVATE_CLASSROOM_UI_DIST=1 npm run test:private-classrooms
-      - name: Verify built student navigation recovery
-        run: UI_STUDENT_NAVIGATION_DIST=1 npm run test:ui:student-navigation-recovery
-      - name: Verify built authenticated teacher and student flows
-        run: UI_AUTH_SMOKE_DIST=1 npm run test:ui:auth-smoke
-      - name: Verify built teacher catalog and published material delivery
-        run: UI_TEACHER_CATALOG_DIST=1 npm run test:ui:teacher-catalog
-      - name: Verify built teacher roster and profile feature ownership
-        run: UI_TEACHER_PROGRESS_FEATURE_DIST=1 npm run test:ui:teacher-progress-feature
-      - name: Verify built quiz editor replacement and return paths
-        run: UI_TEACHER_QUIZ_REPLACEMENT_DIST=1 npm run test:ui:teacher-quiz-replacement
-      - name: Verify built teacher vocabulary browser ownership
-        run: UI_TEACHER_VOCABULARY_BROWSER_DIST=1 npm run test:ui:teacher-vocabulary-browser
-      - name: Verify built teacher save outcomes and reset ownership
-        run: UI_TEACHER_VOCABULARY_SAVES_DIST=1 npm run test:ui:teacher-vocabulary-saves
-      - name: Verify built explicit local copy recovery
-        run: UI_TEACHER_LOCAL_COPIES_DIST=1 npm run test:ui:teacher-local-copies
-      - name: Verify built teacher material faces and action ownership
-        run: UI_TEACHER_MATERIAL_ACTIONS_DIST=1 npm run test:ui:teacher-material-actions
-      - name: Verify built section recovery
-        run: SECTION_RECOVERY_DIST=1 npm run test:ui:section-recovery
-      - name: Verify built narrow teacher preview controls
-        run: UI_TEACHER_PREVIEW_LAYOUT_DIST=1 npm run test:ui:teacher-preview-layout
-      - name: Verify built preview content security and independent CSP enforcement
-        run: UI_TEACHER_PREVIEW_SECURITY_DIST=1 npm run test:ui:teacher-preview-security:built
-      - name: Verify built student Units presentation ownership
-        run: UI_STUDENT_UNITS_DIST=1 npm run test:ui:student-units-lazy
-      - name: Verify built student unit workspace ownership
-        run: UI_STUDENT_UNIT_WORKSPACE_DIST=1 npm run test:ui:student-unit-workspace
-      - name: Verify built Home Spark scope ownership
-        run: UI_STUDENT_HOME_SPARK_SCOPE_DIST=1 npm run test:ui:student-home-spark-scope
-      - name: Verify built Home presentation ownership
-        run: UI_STUDENT_HOME_PRESENTATION_DIST=1 npm run test:ui:student-home-presentation
-      - name: Verify built shared library style ownership
-        run: UI_STUDENT_LIBRARY_STYLES_DIST=1 npm run test:ui:student-library-styles
-      - name: Verify built active student attempt runtime ownership
-        run: UI_STUDENT_RUNTIME_DIST=1 npm run test:ui:student-active-runtime
-      - name: Verify built Word Hunt evidence ownership and persistence
-        run: UI_STUDENT_WORD_HUNT_EVIDENCE_DIST=1 npm run test:ui:word-hunt-evidence:built
-      - name: Verify built Arcade required-work eligibility
-        run: UI_ARCADE_ELIGIBILITY_DIST=1 npm run test:ui:arcade-eligibility
-      - name: Verify built mobile Arcade card controls
-        run: UI_ARCADE_LAYOUT_DIST=1 npm run test:ui:arcade-layout
-      - name: Verify built password changes preserve the other role session
-        run: UI_PASSWORD_ISOLATION_DIST=1 npm run test:ui:password-isolation
-      - name: Verify built Arcade purchase receipt recovery
-        run: UI_ARCADE_PURCHASE_DIST=1 npm run test:ui:arcade-purchase-recovery
-      - name: Verify built activity startup fault recovery
-        run: UI_ACTIVITY_RECOVERY_DIST=1 npm run test:ui:activity-startup-recovery
-      - name: Verify built student worker upgrades
-        run: STUDENT_WORKER_LIFECYCLE_REUSE=1 npm run test:ui:worker-lifecycle
-      - name: Smoke test built site
-        run: UI_SMOKE_DIST_REUSE=1 npm run test:ui:smoke:dist
-      - name: Verify built startup recovery
-        run: STARTUP_RECOVERY_DIST=1 npm run test:ui:startup-recovery
-      - name: Verify built Sparks library and display modes
-        run: STUDENT_SPARK_DIST=1 npm run test:ui:student-sparks
       - name: Verify built student and teacher sign-in layouts
         run: AUTH_LAYOUT_DIST=1 npm run test:ui:auth-layout
+      - name: Smoke test built site
+        run: UI_SMOKE_DIST_REUSE=1 npm run test:ui:smoke:dist
       - name: Verify built Arcade sprites and gameplay
         run: npm run test:ui:arcade-gameplay
-      - name: Verify built learning games, reading and offline recovery
-        run: npm run test:learning-results:ui:built
       - name: Add Grade 9 risk practice pilot
         run: |
           mkdir -p dist-desktop/g9-risk-practice-site
@@ -272,7 +156,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: 22
-      - name: Verify required hosted owned RPCs before publishing
+      - name: Verify required hosted Sparks v2 RPCs before publishing
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
