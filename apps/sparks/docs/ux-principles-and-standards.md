@@ -120,3 +120,28 @@ Run every UI change against these 8 questions before considering it done:
 3. **Pass 3 — Student Visual Audit & Shell Polish (`S1`–`S6`):** Review live Student screenshots, fix theme leaks (coin popup), streamline HUD & Unit Menu checklist, curate Arcade, and add tactile/loading/freshness polish.
 
 *(Always verify changes against existing smoke tests, unit tests, accessibility checks, and bundle budgets per `ARCHITECTURE.md`.)*
+
+---
+
+## Progress Log & Next Queue (2026-12-11)
+
+### Completed (Ready to Deploy)
+- **Teacher Passes 1 & 2 (`T1`–`T11`):**
+  - Rock-solid `52px` top bar (`Class actions` inline beside centered class switcher), uniform top padding, removed redundant headings/explainers on Home, Classwork, Students → Grades, Library, and Review.
+  - Full-card clickable class cards with crisp hairline borders (removed lavender top-bar glare and redundant `"Open class"` buttons).
+  - Unified calm indigo primary buttons (`#4f46e5`, WCAG AA `6.29:1`), quiet bordered secondary buttons, recessed dark inputs, compact table styles, full-width empty states, smart single-page pagination hiding, and readable sidebar sync status (`Ready`, `Connecting…`, `Saving…`).
+- **Unified Settings Sidebar & Visual Craft Pass:**
+  - Consolidated `Settings`, `School settings`, and `Platform` into a single bottom-pinned `Settings` button that swaps the left sidebar in place (`← Back to app` + grouped **Learning / School / Platform** navigation) and preserves Settings sidebar mode on refresh with zero flash.
+  - Neutral-dark slate canvas (`#101624` over `#0a0e18`), sleek `34–36px` borderless sidebar rows, centered `860px` Settings width, zero nested boxes, quiet `↻` Refresh icon, emerald/amber/slate status pills, and Linear-style **Subjects** inline rows (circular color dots, borderless-at-rest text, subtle `↑ / ↓` reorder buttons, clickable `● Active` pills).
+- **Students Progress Report Modal:**
+  - Replaced the full-width `▸ Share a progress report` `<details>` bar with a compact **Share report** button on the date-range row opening a blurred dark modal dialog.
+- **Student Pass 3 (`S2`–`S6`):**
+  - Dark Celestial theme for gift-coin notifications (`Escape` dismissible), checklist-first Unit Activity Menu (locked `Extra practice` collapsed until Required Path finishes), categorized Arcade (4 shelves + `"Recent"` badge), `"New"` freshness pills on unstarted units, expanded level titles (`Pathfinder`, `Trailblazer`, `Luminary`), and calmer non-interrupting Ember.
+- **Live Supabase v2 Fixes (Already Applied to Production DB):**
+  - `20261211004000_sparks_v2_teacher_roster_and_class_shapes.sql` (Students roster, gradebook, teaching classes, assignment results, class teachers).
+  - `20261211005000_sparks_v2_citext_and_school_admin_shapes.sql` (fixed `type "citext" does not exist` across all 5 invitation RPCs + aligned School/Platform admin RPC shapes).
+
+### Next Queue (When We Continue Later)
+1. **Fix 3 Spark-submission RPC type-cast lint errors** (`v2_submit_spark_response`, `v2_check_class_spark`, `v2_save_class_response` passing untyped `null`/`'spark-reading'` into `v2_submit_written_response`).
+2. **Live Student visual walkthrough & `S1` HUD polish** (review live Student screens in browser, trim top-bar chrome density if needed, optional classroom-safe completion micro-sounds/haptics).
+3. **Final Teacher inner-page polish** (audit Classwork assignment detail/publisher dialogs, Library editors, and Grades view with the new Visual Craft Pass tokens).
