@@ -27,8 +27,8 @@ export class StudentRouting {
 
     resetSession() {
         this.sparkReadController?.abort();
-        document.getElementById('student-progress-report')?.replaceChildren();
-        document.getElementById('student-my-progress')?.replaceChildren();
+        document.getElementById('student-progress-report')?.replaceChildren?.();
+        document.getElementById('student-my-progress')?.replaceChildren?.();
         this.sm.activities?.vocabularyData?.classSelection?.reset();
         this.classroomView?.destroy();
         this.classroomView = null;
@@ -398,8 +398,8 @@ export class StudentRouting {
         try {
             await this.flushActivityProgressBeforeRoute(targetRoute);
             if (!isCurrent()) return;
-            document.getElementById('student-progress-report')?.replaceChildren();
-            document.getElementById('student-my-progress')?.replaceChildren();
+            document.getElementById('student-progress-report')?.replaceChildren?.();
+            document.getElementById('student-my-progress')?.replaceChildren?.();
             if (targetRoute.view === 'my-progress') {
                 const root = document.getElementById('student-my-progress');
                 const user = this.sm.currentUser;
