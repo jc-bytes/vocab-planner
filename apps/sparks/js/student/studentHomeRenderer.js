@@ -306,10 +306,13 @@ function createHomeUnitCard(item) {
         ? `${progress.completedRequired}/${progress.requiredTotal} required`
         : `${progress.bestScore}% best`;
 
+    const isFresh = progress.completedRequired === 0 && progress.latestPlayed === 0 && !progress.isComplete;
+    const freshnessBadge = isFresh ? '<span class="student-freshness-pill">New</span>' : '';
+
     card.innerHTML = `
         <div class="student-home-unit-icon"><i data-lucide="book-open"></i></div>
         <div class="student-home-unit-copy">
-            <strong>${escapeHtml(vocab.name || 'Vocabulary Unit')}</strong>
+            <strong>${escapeHtml(vocab.name || 'Vocabulary Unit')}${freshnessBadge}</strong>
             <span>Vocabulary · ${escapeHtml(subject.name)} · ${escapeHtml(
                 schedule.label || this.activities.schedule.getTrimesterLabel(
                     this.activities.schedule.getVocabTrimesterKey(vocab)

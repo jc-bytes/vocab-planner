@@ -6,3 +6,16 @@
 }
 
 /* Let the selected game card be the only dominant container. */
+.arcade-quick-browse { display: grid; gap: .75rem; width: 100%; max-width: 44rem; margin: 1.25rem auto 0; padding-top: 1rem; border-top: 1px solid var(--color-border); box-sizing: border-box; }
+.arcade-category-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
+.arcade-category-chip { min-height: 36px; padding: .35rem .85rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-control-background); color: var(--color-text-muted); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.arcade-category-chip:hover { color: var(--color-text); border-color: var(--color-border-interactive); }
+.arcade-category-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--color-brand, #adc6ff) 22%, transparent); border-color: var(--color-brand, #adc6ff); color: var(--color-text); }
+.arcade-quick-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.arcade-quick-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .3rem .75rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-control-background-muted); color: var(--color-text-muted); font: inherit; font-size: .8rem; font-weight: 500; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease; }
+.arcade-quick-chip:hover { color: var(--color-text); border-color: var(--color-border-interactive); background: var(--color-surface-subtle); }
+.arcade-quick-chip[aria-pressed="true"] { border-color: var(--color-brand, #adc6ff); background: color-mix(in srgb, var(--color-brand, #adc6ff) 16%, transparent); color: var(--color-text); font-weight: 600; }
+.arcade-quick-chip:active { transform: scale(0.98); }
+.arcade-quick-chip__recent { padding: .08rem .4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-xp, #e4f222) 18%, transparent); color: var(--color-xp, #e4f222); font-size: .68rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.arcade-category-chip:focus-visible, .arcade-quick-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .arcade-category-chip, .arcade-quick-chip { transition: none; } .arcade-quick-chip:active { transform: none; } }

@@ -352,3 +352,26 @@
         width: 100%;
     }
 }
+
+/* Dark Celestial theme for teacher gift-coin notifications (S2). */
+.student-coin-badge-pill { position: absolute; top: -8px; left: -8px; min-width: 22px; height: 22px; padding: 0 5px; border: 2px solid var(--color-background, #0b1326); border-radius: 999px; background: var(--color-accent, #ffb786); color: var(--color-on-accent, #502400); font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); z-index: 100; }
+.student-coin-panel { position: fixed; top: 64px; right: 20px; width: min(340px, calc(100vw - 24px)); padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--color-brand, #adc6ff) 30%, var(--color-border)); border-radius: 16px; background: var(--glass-panel-strong, rgba(25, 27, 66, 0.96)); color: var(--color-text, #dae2fd); box-shadow: var(--shadow-dialog, 0 25px 50px -20px rgba(0, 0, 0, 0.8)); backdrop-filter: blur(18px); z-index: 10000; animation: studentCoinPanelIn 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.student-coin-panel__header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .9rem; }
+.student-coin-panel__title { margin: 0; display: inline-flex; align-items: center; gap: .5rem; font-size: 1rem; color: var(--color-text, #dae2fd); }
+.student-coin-panel__title svg { width: 1.15rem; height: 1.15rem; color: var(--color-xp, #e4f222); }
+.student-coin-panel__close { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--color-text-muted, #c2c6d6); cursor: pointer; }
+.student-coin-panel__close:hover { background: var(--color-surface-subtle); color: var(--color-text); }
+.student-coin-panel__card { margin-bottom: 1rem; padding: .9rem 1rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--color-xp, #e4f222) 28%, transparent); background: color-mix(in srgb, var(--color-xp, #e4f222) 10%, var(--color-surface-container, #171f33)); }
+.student-coin-panel__metric { font-size: 1.35rem; font-weight: 700; color: var(--color-xp, #e4f222); margin-bottom: .2rem; }
+.student-coin-panel__subtitle { font-size: .85rem; color: var(--color-text-muted, #c2c6d6); }
+.student-coin-panel__cta { width: 100%; }
+@keyframes studentCoinPanelIn { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Smooth XP progress motion, freshness badges, and tactile card press (S5, S6). */
+.student-site .student-xp-fill { transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.student-site :where(.student-continue-hero, .student-home-unit, .student-tab):active { transform: scale(0.99); }
+.student-freshness-pill { display: inline-flex; align-items: center; padding: .1rem .45rem; margin-left: .4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-xp, #e4f222) 18%, transparent); color: var(--color-xp, #e4f222); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) {
+    .student-coin-panel, .student-site .student-xp-fill { animation: none; transition: none; }
+    .student-site :where(.student-continue-hero, .student-home-unit, .student-tab):active { transform: none; }
+}

@@ -94,7 +94,9 @@ export class StudentUnitMenuGate {
         const requiredGrid = createSection(
             'Required Path',
             'required-activity-section',
-            'Complete these activities to unlock the full practice library.'
+            completion.isComplete
+                ? 'All required steps complete'
+                : `${completion.completed} of ${completion.total} complete`
         );
         requiredGrid.parentElement.style.display = flow.required.length ? '' : 'none';
         requiredGrid.classList.add('required-activity-path');
@@ -181,13 +183,13 @@ export class StudentUnitMenuGate {
         );
         requiredGrid.appendChild(pathTrack);
         const additionalDetails = createElement('details', 'activity-flow-section additional-activity-section activity-secondary-disclosure activity-disclosure');
-        additionalDetails.open = true;
+        additionalDetails.open = completion.isComplete;
         const additionalSummary = createElement(
             'summary',
             'activity-disclosure__summary',
             completion.isComplete
-                ? `Optional (${visibleAdditionalCount})`
-                : `Optional (${visibleAdditionalCount}) · locked`
+                ? `Extra practice (${visibleAdditionalCount})`
+                : `Extra practice (${visibleAdditionalCount}) · unlocks after Required Path`
         );
         const additionalGrid = createElement('div', 'activities-grid-inner activity-secondary-grid');
         additionalDetails.appendChild(additionalSummary);
@@ -195,7 +197,7 @@ export class StudentUnitMenuGate {
             additionalDetails.appendChild(createElement(
                 'p',
                 'activity-disclosure-note',
-                'Finish the required activities first. These are still listed here so you can see what unlocks next.'
+                'Finish your Required Path above to unlock extra practice.'
             ));
         }
         additionalDetails.appendChild(additionalGrid);

@@ -132,7 +132,19 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
                 const open = button('', () => navigate({ classId: c.id, tab: 'work' }));
                 open.className = 'teacher-class-card__open';
                 open.setAttribute('aria-label', `Open class ${c.name}`);
-                open.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+                const ns = 'http://www.w3.org/2000/svg';
+                const chevron = document.createElementNS(ns, 'svg');
+                chevron.setAttribute('viewBox', '0 0 24 24');
+                chevron.setAttribute('fill', 'none');
+                chevron.setAttribute('stroke', 'currentColor');
+                chevron.setAttribute('stroke-width', '2');
+                chevron.setAttribute('stroke-linecap', 'round');
+                chevron.setAttribute('stroke-linejoin', 'round');
+                chevron.setAttribute('aria-hidden', 'true');
+                const path = document.createElementNS(ns, 'path');
+                path.setAttribute('d', 'm9 6 6 6-6 6');
+                chevron.append(path);
+                open.append(chevron);
                 card.append(copy, open); cards.append(card);
             }
             if (!filtered.length) cards.append(element('p', classes.length ? 'No classes match these filters.' : 'Create your first class to begin.', 'teacher-empty-state'));

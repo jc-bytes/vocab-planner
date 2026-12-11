@@ -70,7 +70,7 @@ export class StudentEmber {
   if(this.complete()){
    if(!this.preferences.completed){this.preferences.completed=true;this.save();this.show();}return;
   }
-  if(!this.preferences.introduced&&!this.preferences.skipped&&this.steps().length){this.preferences.introduced=true;this.save();this.show();return;}
+  if(this.instance&&!this.preferences.introduced&&!this.preferences.skipped&&this.steps().length){this.preferences.introduced=true;this.save();this.show();return;}
   if(this.preferences.skipped)return;
   const mistakes=this.mistakes();
   if(mistakes>0&&!this.offer?.isConnected){

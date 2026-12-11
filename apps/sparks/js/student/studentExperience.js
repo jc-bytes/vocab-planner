@@ -2,6 +2,9 @@ export const FIRST_LEVEL_XP = 100;
 export const LEVEL_XP_INCREMENT = 50;
 
 export function getLevelTitle(level) {
+    if (level >= 20) return 'Luminary';
+    if (level >= 16) return 'Trailblazer';
+    if (level >= 13) return 'Pathfinder';
     if (level >= 10) return 'Innovator';
     if (level >= 6) return 'Creator';
     if (level >= 3) return 'Builder';

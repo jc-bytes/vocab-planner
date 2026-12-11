@@ -19,6 +19,7 @@ export class StudentGameSettings {
         this.sm = games.sm;
         this.queryService = games.queryService || serverStateQuery;
         this.globalSettings = null;
+        this.activeCategory = 'all';
     }
 
     formatTime(seconds) {
@@ -145,5 +146,67 @@ export class StudentGameSettings {
         this.sm.addListener('#play-current-game-btn', 'click', () => {
             this.games.startGame(game.id);
         });
+        this.renderArcadeQuickBrowse(game);
+    }
+
+    renderArcadeQuickBrowse(activeGame) {
+        const selection = $('#game-selection');
+        if (!selection || typeof document?.createElement !== 'function') return;
+        let shelf = $('#arcade-quick-browse');
+        if (!shelf) {
+            shelf = document.createElement('section');
+            shelf.id = 'arcade-quick-browse';
+            shelf.className = 'arcade-quick-browse';
+            shelf.setAttribute('aria-label', 'Browse games by category');
+            selection.appendChild(shelf);
+        }
+        const categories = [
+            ['all', 'All'],
+            ['action', 'Action'],
+            ['platformer', 'Platformer'],
+            ['puzzle', 'Puzzle'],
+            ['chill', 'Chill']
+        ];
+        const filterBar = document.createElement('div');
+        filterBar.className = 'arcade-category-filters';
+        filterBar.setAttribute('role', 'group');
+        filterBar.setAttribute('aria-label', 'Game categories');
+        for (const [id, label] of categories) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'arcade-category-chip';
+            btn.setAttribute('aria-pressed', String(this.activeCategory === id));
+            btn.textContent = label;
+            btn.addEventListener('click', () => {
+                this.activeCategory = id;
+                this.renderArcadeQuickBrowse(this.games.gamesList[this.games.currentGameIndex]);
+            });
+            filterBar.appendChild(btn);
+        }
+        const grid = document.createElement('div');
+        grid.className = 'arcade-quick-chips';
+        const savedId = this.games.savedGameId;
+        this.games.gamesList.forEach((item, index) => {
+            if (this.activeCategory !== 'all' && (item.category || 'action') !== this.activeCategory) return;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'arcade-quick-chip';
+            const isSelected = activeGame?.id === item.id;
+            chip.setAttribute('aria-pressed', String(isSelected));
+            chip.textContent = item.name;
+            if (savedId && savedId === item.id) {
+                const badge = document.createElement('span');
+                badge.className = 'arcade-quick-chip__recent';
+                badge.textContent = 'Recent';
+                chip.appendChild(badge);
+            }
+            chip.addEventListener('click', () => {
+                this.games.currentGameIndex = index;
+                this.games.updateGameSelectionUI();
+                this.games.updateLeaderboardGame?.();
+            });
+            grid.appendChild(chip);
+        });
+        shelf.replaceChildren(filterBar, grid);
     }
 }
