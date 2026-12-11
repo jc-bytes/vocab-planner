@@ -99,7 +99,7 @@ export const teacherSubjectSettingsMethods = {
                 <input type="number" class="subject-order-input" value="${escapeHtml(subject.sortOrder)}" aria-label="Subject order">
                 <label class="subject-active-toggle">
                     <input type="checkbox" class="subject-active-input"${subject.active ? ' checked' : ''}>
-                    Active
+                    <span class="subject-active-label">${subject.active ? 'Active' : 'Inactive'}</span>
                 </label>
             `;
 
@@ -115,6 +115,8 @@ export const teacherSubjectSettingsMethods = {
             });
             row.querySelector('.subject-active-input')?.addEventListener('change', event => {
                 this.subjects[index].active = event.target.checked;
+                const label = row.querySelector('.subject-active-label');
+                if (label) label.textContent = event.target.checked ? 'Active' : 'Inactive';
             });
 
             container.appendChild(row);
