@@ -1,3 +1,4 @@
+import { supabaseService } from './services/supabaseCore.js';
 import { installSupabaseAuthProfileMethods } from './supabaseAuthProfileMethods.js';
 import { installSupabaseStudentWriteMethods } from './supabaseStudentWriteMethods.js';
 import { installSupabaseStorageMethods } from './supabaseStorageMethods.js';
@@ -8,13 +9,7 @@ export {
     slugifyStoragePart
 } from './services/supabaseValues.js';
 
-export const supabaseService = {
-    client: null,
-    currentUser: null,
-    currentSession: null,
-    initPromise: null,
-    initialized: false
-};
+export { supabaseService };
 
 installSupabaseAuthProfileMethods(supabaseService);
 installSupabaseStudentWriteMethods(supabaseService);

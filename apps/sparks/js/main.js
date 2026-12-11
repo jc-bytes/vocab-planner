@@ -4,33 +4,14 @@
 
 import { notifications } from './notifications.js';
 import { createFocusTrap } from 'focus-trap';
+import { $, $$, createElement, escapeHtml } from './ui/dom.js';
 
-// Helper to select elements
-export const $ = (selector) => document.querySelector(selector);
-export const $$ = (selector) => document.querySelectorAll(selector);
-
-// Export notifications for convenience
-export { notifications };
+export { $, $$, createElement, escapeHtml, notifications };
 
 export function refreshIcons(root = document) {
     const iconRoot = root?.querySelectorAll ? root : document;
     window.lucide?.createIcons?.({ root: iconRoot });
 }
-
-// Helper to create elements
-export const createElement = (tag, className, text) => {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (text) el.textContent = text;
-    return el;
-};
-
-export const escapeHtml = (value = '') => String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 
 const modalState = new WeakMap();
 const managedModals = new Set();

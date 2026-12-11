@@ -1,8 +1,10 @@
-const schoolRepository = { getAccess: options => import('./schoolRepository.js').then(module => module.schoolRepository.getAccess(options)) };
+import { readMySchoolAccess } from './schoolAccessRead.js';
+
+const defaultSchoolAccessRepository = { getAccess: options => readMySchoolAccess(options) };
 
 const emptyAccess = () => Object.freeze({ platformAdmin: false, schools: Object.freeze([]) });
 // Selected school is a routing preference. All permissions remain server enforced.
-export function createSchoolContext({ repository = schoolRepository, storage } = {}) {
+export function createSchoolContext({ repository = defaultSchoolAccessRepository, storage } = {}) {
     let accountId = null, schoolId = null, access = emptyAccess(), generation = 0, controller;
     const listeners = new Set();
     const key = id => `sparks:school:${id}`;

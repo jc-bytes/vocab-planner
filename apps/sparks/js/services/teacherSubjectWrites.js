@@ -2,7 +2,7 @@ import { runOwnedMutation, serviceMutationIdentity } from './ownedMutation.js';
 import { schoolContext } from './schoolContext.js';
 import { readAuthSessionId, sparksSchema } from './supabaseValues.js';
 import { requireSchoolId } from './schoolScope.js';
-import { mapSubjectRow } from './subjectsRepository.js';
+import { mapSubjectRow } from './subjectRowMapper.js';
 export async function saveTeacherSubjects(service, subjects, schoolId = requireSchoolId(), options = {}) {
         const identity = serviceMutationIdentity(service);
         const schoolGeneration = schoolContext.getGeneration();

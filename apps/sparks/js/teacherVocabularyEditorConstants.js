@@ -1,8 +1,8 @@
-import { STUDENT_ACTIVITY_REGISTRY } from './student/studentActivityRegistry.js';
+import { ACTIVITY_DEFINITIONS } from './activityMetadata.js';
 
-export const VOCAB_ACTIVITY_OPTIONS = STUDENT_ACTIVITY_REGISTRY.map(activity => ({
+export const VOCAB_ACTIVITY_OPTIONS = ACTIVITY_DEFINITIONS.map(activity => ({
     id: activity.id,
-    label: activity.title,
+    label: activity.label,
     settingKey: activity.settingKey
 }));
 

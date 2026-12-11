@@ -4,24 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const STATIC_IMPORT_PATTERN = /(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-// Known pre-existing circular dependency components scheduled for removal in Step 2.
-// Shrink-only: adding a new file to a cycle or creating a new cycle fails the check.
-export const KNOWN_CYCLES = Object.freeze([
-    Object.freeze([
-        'js/services/schoolContext.js',
-        'js/services/schoolRepository.js',
-        'js/services/schoolScope.js',
-        'js/services/supabaseOperationSession.js',
-        'js/supabaseAuthProfileMethods.js',
-        'js/supabaseService.js',
-        'js/supabaseStudentWriteMethods.js',
-        'js/supabaseTeacherProfileMethods.js'
-    ]),
-    Object.freeze([
-        'js/services/subjectsRepository.js',
-        'js/services/teacherSubjectWrites.js'
-    ])
-]);
+// All pre-existing circular dependencies have been eliminated. Any cycle fails CI/unit tests.
+export const KNOWN_CYCLES = Object.freeze([]);
 
 async function collectJsFiles(root, dir, results = []) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
