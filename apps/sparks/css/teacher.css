@@ -1327,10 +1327,11 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > mai
     align-items: center;
     gap: 0.65rem;
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.04);
+    padding: 0.65rem 0;
+    border: 0;
+    border-bottom: 1px solid rgba(173, 198, 255, 0.12);
+    border-radius: 0;
+    background: transparent;
 }
 
 .subject-manager-row input[type="text"],
@@ -5809,7 +5810,7 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-navigation-row { justify-content: flex-end; border-bottom: 0; padding-bottom: 0; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .school-admin-navigation-row:has(> .school-admin-toolbar[hidden]) { display: none; }
 .teacher-settings-grid--compact { grid-template-columns: minmax(0, 260px); }
-.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel { padding: 1.5rem; border: 1px solid rgba(173, 198, 255, 0.12); border-radius: 14px; background: rgba(15, 23, 42, 0.34); }
+.app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header { min-height: 44px; margin-bottom: 1.15rem; }
 .app-container:has(.teacher-tab-shell.teacher-settings-mode) .data-settings-panel .teacher-panel-header h3 { font-size: 1.15rem; margin: 0; }
 .teacher-cloud-status-label { font-size: .78rem; color: var(--color-text-muted, #aab6d0); margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,4 +1,4 @@
-.school-admin-content { display: grid; gap: 1.25rem; padding: 1.5rem; border: 1px solid rgba(173, 198, 255, 0.12); border-radius: 14px; background: rgba(15, 23, 42, 0.34); }
+.school-admin-content { display: grid; gap: 1.25rem; }
 .school-admin-form { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--border-color, #d1d5db); border-radius: .5rem; }
 .school-admin-field { display: flex; flex-direction: column; gap: .35rem; margin-block: .5rem; }
 .school-admin-field input, .school-admin-field select { width: 100%; min-height: 2.75rem; padding: .5rem; }
@@ -84,7 +84,7 @@
 .school-admin-table thead th { padding-block: .55rem; font-size: .75rem; font-weight: 600; color: var(--text-secondary, #aebbd3); border-bottom-color: rgba(173, 198, 255, 0.2); }
 .school-admin-table tbody tr:hover { background: rgba(173, 198, 255, 0.045); }
 .school-admin-table tbody th { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; font-weight: 600; }
-.school-admin-empty { margin: .5rem 0 0; padding: 1.5rem 1rem; border: 1px dashed rgba(173, 198, 255, 0.16); border-radius: 10px; text-align: center; color: var(--text-secondary, #aebbd3); font-size: .88rem; }
+.school-admin-empty { margin: .5rem 0 0; padding: 2rem 1rem; border-top: 1px solid rgba(173, 198, 255, 0.12); text-align: center; color: var(--text-secondary, #aebbd3); font-size: .88rem; }
 .school-admin .school-admin-table .school-admin-member-row .btn { min-height: 2rem; padding: .25rem .65rem; font-size: .8rem; }
 .school-admin-table .school-admin-member-meta { margin-left: 0; }
 .school-admin-table-caption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

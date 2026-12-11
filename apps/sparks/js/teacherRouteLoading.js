@@ -43,7 +43,7 @@ export function createTeacherRouteLoading(route) {
     const body = node('div', 'teacher-route-loading-body'); body.setAttribute('aria-hidden', 'true');
     const heading = node('div', 'school-admin-loading-heading'); heading.append(line('school-admin-loading-title'), line('school-admin-loading-action'));
     body.append(heading);
-    if (route.section === 'vocabulary' || route.profile || route.section === 'settings') {
+    if (route.section === 'vocabulary' || route.profile) {
         const tabs = node('div', 'school-admin-loading-tabs');
         for (let index = 0; index < 3; index++) tabs.append(line('school-admin-loading-tab'));
         body.append(tabs);
