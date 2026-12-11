@@ -102,7 +102,6 @@ export const teacherSubjectSettingsMethods = {
                     <input type="checkbox" class="subject-active-input"${subject.active ? ' checked' : ''}>
                     Active
                 </label>
-                <code>${escapeHtml(subject.slug)}</code>
             `;
 
             row.querySelector('.subject-name-input')?.addEventListener('input', event => {

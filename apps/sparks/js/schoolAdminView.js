@@ -172,8 +172,18 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
             navigation.setAttribute('aria-label', 'School administration sections');
             const panels = new Map();
             const panelActions = new Map();
+            const panelHeaderActions = new Map();
             let loadHistoryPeople;
             const panelPrefix = platformMode ? 'platform-admin' : 'school-admin';
+            const makePanelHeader = (panel, title, primaryAction = null) => {
+                const headerRow = element('div', undefined, 'school-admin-invitation-header');
+                headerRow.append(element('h3', title));
+                const actionsBox = element('div', undefined, 'school-admin-actions');
+                if (primaryAction) actionsBox.append(primaryAction);
+                headerRow.append(actionsBox);
+                panelHeaderActions.set(panel, actionsBox);
+                return headerRow;
+            };
             const addPanel = (id, label) => {
                 const tab = element('button', label, 'school-admin-tab');
                 tab.type = 'button'; tab.id = `${panelPrefix}-tab-${id}`;
@@ -205,6 +215,15 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     const action = panelActions.get(panels.get(id)?.panel);
                     toolbar.replaceChildren(...(action ? [action] : []));
                     toolbar.hidden = !action;
+                } else {
+                    const targetActions = panelHeaderActions.get(panels.get(id)?.panel);
+                    if (targetActions) {
+                        targetActions.prepend(refreshAccess);
+                        toolbar.hidden = true;
+                    } else {
+                        toolbar.replaceChildren(refreshAccess);
+                        toolbar.hidden = false;
+                    }
                 }
                 onSectionChange?.(id);
                 if (id === 'history') void loadHistoryPeople?.();
@@ -288,9 +307,8 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
                     dialog.append(yearForm); root.append(dialog); dialog.showModal();
                 };
-                const header = element('div', undefined, 'school-admin-invitation-header');
                 const create = button('New year', () => openYearDialog(null, create)); create.className = 'btn primary-btn';
-                header.append(element('h3', 'Academic years'), create); yearsPanel.append(header);
+                yearsPanel.append(makePanelHeader(yearsPanel, 'Academic years', create));
                 const wrap = element('div', undefined, 'school-admin-table-wrap'); wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', 'Academic years table');
                 const table = element('table', undefined, 'school-admin-table school-admin-years-table'); table.setAttribute('aria-label', 'Academic years');
                 const head = element('thead'), headingRow = element('tr'), body = element('tbody');
@@ -319,7 +337,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     actionRow.append(edit, archive); actions.append(actionRow); row.append(actions); body.append(row);
                 }
                 table.append(head, body); wrap.append(table); yearsPanel.append(wrap);
-                if (!years.length) yearsPanel.append(element('p', 'No academic years. Select New year to add one.'));
+                if (!years.length) yearsPanel.append(element('p', 'No academic years yet. Select New year to add one.', 'school-admin-empty'));
             }
             let invitationButton;
             if (canManage) {
@@ -350,7 +368,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                     });
                     invitationButton.className = 'btn primary-btn';
                 }
-                const list = element('section'); list.append(element('h3', 'School members'));
+                const list = element('section'); list.append(makePanelHeader(membersPanel, 'School members'));
                 const members = memberPage.members;
                 const searchForm = element('form', undefined, 'school-admin-search');
                 const search = field(searchForm, 'Search members by name or email', memberSearch, 'search');
@@ -423,7 +441,11 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                 const previous = button('Previous', () => loadPage(Math.max(0, offset - memberPageSize)), () => paging || offset === 0);
                 const next = button('Next', () => loadPage(offset + memberPageSize), () => paging || offset + visibleCount >= total);
                 previous.setAttribute('aria-label', 'Previous members page'); next.setAttribute('aria-label', 'Next members page');
-                const updateButtons = () => { previous.disabled = paging || offset === 0; next.disabled = paging || offset + visibleCount >= total; };
+                const updateButtons = () => {
+                    const multiPage = total > memberPageSize;
+                    previous.hidden = !multiPage; next.hidden = !multiPage;
+                    previous.disabled = paging || offset === 0; next.disabled = paging || offset + visibleCount >= total;
+                };
                 const loadPage = async nextOffset => {
                     paging = true; updateButtons(); table.setAttribute('aria-busy', 'true');
                     try {
@@ -441,21 +463,18 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                 pagination.append(controls, count); list.append(pagination);
                 membersPanel.append(list);
                 const inviteList = element('section');
-                const invitationHeader = element('div', undefined, 'school-admin-invitation-header');
-                invitationHeader.append(element('h3', 'School invitations'));
-                if (invitationButton) invitationHeader.append(invitationButton);
-                inviteList.append(invitationHeader);
+                inviteList.append(makePanelHeader(invitationsPanel, 'School invitations', invitationButton));
                 for (const invite of pending) {
                     const row = element('p', `${invite.email} · ${(invite.roles || []).join(', ')} · ${invite.revoked_at ? 'Revoked' : invite.accepted_at ? 'Accepted' : 'Pending'} `);
                     if (!invite.revoked_at && !invite.accepted_at) row.append(button('Revoke invitation', () => refreshAfter(() => repository.revokeInvitation(invite.id))));
                     inviteList.append(row);
                 }
-                if (!pending.length) inviteList.append(element('p', 'No school invitations.'));
+                if (!pending.length) inviteList.append(element('p', 'No pending school invitations.', 'school-admin-empty'));
                 invitationsPanel.append(inviteList);
             }
             if (canManage || platformMode) {
                 const events = element('section', undefined, 'school-admin-history');
-                if (!platformMode) events.append(element('h3', 'Administration history'));
+                events.append(makePanelHeader(historyPanel, platformMode ? 'Platform history' : 'Administration history'));
                 const people = new Map();
                 const remember = person => {
                     const id = person?.user_id || person?.uid || person?.id;
@@ -508,6 +527,8 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                         const targetCell = element('td', target, 'school-admin-history-identity'); targetCell.title = target;
                         row.append(timestamp, action, actorCell, targetCell); body.append(row);
                     }
+                    const multiPage = audit.length > pageSize;
+                    previous.hidden = !multiPage; next.hidden = !multiPage;
                     previous.disabled = page === 0;
                     next.disabled = start + visible.length >= audit.length;
                     count.textContent = `Events ${visible.length ? start + 1 : 0}–${start + visible.length} of ${audit.length}`;
@@ -515,7 +536,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
                 const footer = element('div', undefined, 'school-admin-pagination');
                 const controls = element('div', undefined, 'school-admin-actions'); controls.append(previous, next);
                 footer.append(controls, count); events.append(footer);
-                if (!audit.length) events.append(element('p', 'No administrative events.'));
+                if (!audit.length) events.append(element('p', 'No administrative events yet.', 'school-admin-empty'));
                 if (audit.length === 200) events.append(element('small', 'Showing the latest 200 events.'));
                 renderPage(); historyPanel.append(events);
             }

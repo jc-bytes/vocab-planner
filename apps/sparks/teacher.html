@@ -1094,10 +1094,7 @@
                 <div id="data-subjects-section" class="data-tab-content active" role="tabpanel" aria-labelledby="data-tab-subjects">
                     <section class="teacher-panel data-settings-panel">
                         <div class="teacher-panel-header">
-                            <div>
-                                <h3>Subjects</h3>
-                                <p>Create and organize subjects used by vocabulary sets.</p>
-                            </div>
+                            <h3>Subjects</h3>
                             <button id="save-subjects-btn" class="btn primary-btn">
                                 <i data-lucide="save"></i>
                                 Save Subjects
@@ -1125,20 +1122,17 @@
                 <div id="data-gamification-section" class="data-tab-content" role="tabpanel" aria-labelledby="data-tab-gamification" style="display: none;">
                     <section class="teacher-panel data-settings-panel">
                         <div class="teacher-panel-header">
-                            <div>
-                                <h3>Coin Settings</h3>
-                                <p>School-wide Arcade costs are managed by a school administrator.</p>
-                            </div>
+                            <h3>Coins &amp; Rewards</h3>
                             <button id="save-gamification-btn" disabled class="btn primary-btn">
                                 <i data-lucide="save"></i>
                                 Save Settings
                             </button>
                         </div>
-                        <div class="teacher-settings-grid">
+                        <div class="teacher-settings-grid teacher-settings-grid--compact">
                             <div class="form-group">
                                 <label for="global-exchange-rate">Game Cost (Coins/Min)</label>
                                 <input type="number" id="global-exchange-rate" disabled min="1" max="10000" value="10">
-                                <small>Cost to play games per minute.</small>
+                                <small>Coins spent per minute of Arcade play.</small>
                             </div>
                         </div>
                         <div id="gamification-save-status" class="teacher-inline-status"></div>

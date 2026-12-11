@@ -10,8 +10,11 @@ export function renderPlatformAdministration({ schoolsPanel, administratorsPanel
         return trigger;
     }
     function pagedTable(root, title, columns, records, rowFor, newLabel, create) {
+        const header = element('div', undefined, 'school-admin-invitation-header');
+        header.append(element('h3', title));
         const add = button(newLabel, () => create(add)); add.className = 'btn primary-btn';
-        registerPanelAction(root, add);
+        header.append(add);
+        root.append(header);
         const wrap = element('div', undefined, 'school-admin-table-wrap'); wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', `${title} table`);
         const table = element('table', undefined, 'school-admin-table school-admin-platform-table'); table.setAttribute('aria-label', title);
         const head = element('thead'), headings = element('tr'), body = element('tbody');
@@ -26,10 +29,12 @@ export function renderPlatformAdministration({ schoolsPanel, administratorsPanel
         controls.append(previous, next); footer.append(controls, count); root.append(footer);
         function render() {
             const start = page * 10, visible = records.slice(start, start + 10);
+            const multiPage = records.length > 10;
+            previous.hidden = !multiPage; next.hidden = !multiPage;
             body.replaceChildren(...visible.map(rowFor)); previous.disabled = page === 0; next.disabled = start + visible.length >= records.length;
             count.textContent = `${visible.length ? start + 1 : 0}–${start + visible.length} of ${records.length}`;
         }
-        if (!records.length) root.append(element('p', `No ${title.toLowerCase()}.`));
+        if (!records.length) root.append(element('p', `No ${title.toLowerCase()}.`, 'school-admin-empty'));
         render();
     }
     function popupForm(title, submit, build, opener) {
