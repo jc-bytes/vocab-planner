@@ -447,8 +447,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                 directory.setAttribute('aria-labelledby', `assignment-tab-${listTab}`);
                 const toolbar = node('div', undefined, 'assignment-review-toolbar');
                 const filters = node('div', undefined, 'teacher-library-filters');
-                if (selectedClass) filters.append(node('span', selectedClass.name, 'assignment-class-label'));
-                else {
+                if (!selectedClass) {
                     const filter = compactFilter(filters, 'Class', [['', 'All classes'], ...classes.map(c => [c.id, classLabel(c)])]); filter.value = classId || ''; filter.name = 'class';
                     filter.addEventListener('change', () => { listState.offset = 0; navigate({ mode: 'assignments', classId: filter.value || undefined, tab: listTab }); });
                 }
@@ -478,7 +477,6 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                 toolbar.append(actions); directory.append(toolbar);
                 let reviewCounts = new Map();
                 if (listTab === 'needs-review') {
-                    directory.append(node('p', 'Spark submissions awaiting teacher review. Vocabulary image evidence is available in Word Hunt.'));
                     root.append(directory);
                     reviewCounts = await loadAssignmentReviewQueue(repository, assignments.filter(a => classes.some(c => c.id === a.class_id)
                         && !a.withdrawn && assignmentStatus(a) !== 'Scheduled'), { signal: controller.signal });
@@ -525,6 +523,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                         bindFloatingActionMenu({ trigger, menu }); wrapper.append(row, trigger, menu); list.append(wrapper);
                     }
                     previous.disabled = listState.offset === 0; next.disabled = listState.offset + 10 >= visible.length;
+                    paging.hidden = visible.length <= 10;
                     count.textContent = `Assignments ${visible.length ? listState.offset+1 : 0}–${Math.min(listState.offset+10,visible.length)} of ${visible.length}`;
                 }
                 for (const control of [trimester,types,sort,search]) control.addEventListener(control === search ? 'input' : 'change', () => { listState.offset = 0; renderAssignments(); });

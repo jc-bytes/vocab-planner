@@ -13,7 +13,7 @@
 .classrooms .class-progress .class-directory-filters input:not([type="checkbox"]), .classrooms .class-progress .class-directory-filters select { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: .55rem .75rem; border: 1px solid var(--color-border-interactive, var(--color-border)); border-radius: .5rem; background-color: var(--color-surface); color: var(--color-text); font: inherit; font-size: .85rem; }
 .classrooms .class-progress .class-directory-filters select { padding-right: 2rem; }
 .class-progress .class-directory-filters input::placeholder { color: var(--color-text-muted); opacity: .75; }
-.classrooms .class-progress-filter-menu > button { min-height: 2.75rem; margin: 0; }
+.classrooms .class-progress-filter-menu > button { height: 2.75rem; min-height: 2.75rem; box-sizing: border-box; margin: 0; }
 .class-progress-filter-body:popover-open { display: grid; gap: .75rem; width: min(17rem, calc(100vw - 2rem)); margin: auto; padding: 1rem; border: 1px solid var(--color-border); border-radius: .65rem; color: var(--color-text); background: var(--color-surface-container-high, #222a3d); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .2); }
 .classrooms .class-progress label.class-progress-unfinished { display: flex; min-height: var(--touch-target, 2.75rem); align-items: center; gap: .6rem; font-size: .85rem; }
 .classrooms .class-progress input[type="checkbox"] { appearance: auto; width: 1rem; height: 1rem; min-height: 1rem; flex: 0 0 1rem; padding: 0; margin: 0; accent-color: var(--primary-color, #818cf8); }
@@ -71,8 +71,8 @@
 
 .class-progress-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem; }
 .class-progress-toolbar > .class-workspace-actions { margin-inline-start: auto; }
-.class-progress-toolbar > .class-workspace-actions > .btn { min-height: 2.75rem; margin: 0; }
-.classrooms .class-progress-toolbar .class-directory-filters { border: 0; padding-bottom: 0; }
+.class-progress-toolbar > .class-workspace-actions > .btn { height: 2.75rem; min-height: 2.75rem; box-sizing: border-box; margin: 0; }
+.classrooms .class-progress-toolbar .class-directory-filters { border: 0; padding-block: 0; }
 @media (min-width: 1200px) {
     .class-progress-toolbar:has(.class-progress-date[hidden]) { flex-wrap: nowrap; }
     .classrooms .class-progress-toolbar .class-directory-filters:has(.class-progress-date[hidden]) { flex-wrap: nowrap; }

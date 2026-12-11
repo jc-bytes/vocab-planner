@@ -125,14 +125,19 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
             cards.replaceChildren();
             for (const c of filtered.slice(offset, offset + 12)) {
                 const card = element('article', undefined, 'teacher-class-card');
+                const copy = element('div', undefined, 'teacher-class-card__body');
                 const title = element('h3', c.name);
                 const details = element('p', `${c.subject?.name || 'Subject'} · ${c.school_year}${c.archived ? ' · Archived' : ''}`);
-                const open = button('Open class', () => navigate({ classId: c.id, tab: 'work' }));
+                copy.append(title, details);
+                const open = button('', () => navigate({ classId: c.id, tab: 'work' }));
+                open.className = 'teacher-class-card__open';
                 open.setAttribute('aria-label', `Open class ${c.name}`);
-                card.append(title, details, open); cards.append(card);
+                open.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+                card.append(copy, open); cards.append(card);
             }
             if (!filtered.length) cards.append(element('p', classes.length ? 'No classes match these filters.' : 'Create your first class to begin.', 'teacher-empty-state'));
             previous.disabled = offset === 0; next.disabled = offset + 12 >= filtered.length;
+            paging.hidden = filtered.length <= 12;
             count.textContent = `Classes ${filtered.length ? offset + 1 : 0}–${Math.min(offset + 12, filtered.length)} of ${filtered.length}`;
         }
         for (const control of [search, subject, year, state]) control.addEventListener(control === search ? 'input' : 'change', () => { offset = 0; render(); });
@@ -455,7 +460,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         route = { ...context, classId, tab: ['students', 'completion'].includes(tab) ? tab : 'work' };
         root.classList.add('classrooms');
         root.classList.toggle('class-detail', Boolean(classId));
-        root.replaceChildren(element('h2', classId ? (route.tab === 'students' ? 'Students' : 'Classwork') : 'My classes', classId ? 'classrooms-page-title' : 'teacher-class-home-title'), status);
+        root.replaceChildren(element('h2', classId ? (route.tab === 'students' ? 'Students' : 'Classwork') : 'My classes', 'classrooms-page-title'), status);
         status.textContent = owner ? '' : 'Sign in to see your classes.';
         root.setAttribute('aria-busy', String(Boolean(owner)));
         if (!owner) return;

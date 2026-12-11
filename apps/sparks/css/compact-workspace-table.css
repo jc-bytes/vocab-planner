@@ -2,10 +2,11 @@
 .class-directory-toolbar, .class-directory-filters, .class-directory-footer { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .class-directory-toolbar, .class-directory-footer { justify-content: space-between; }
 .class-directory-filters { flex: 1 1 30rem; }
-.classrooms .class-directory-filters input, .classrooms .class-directory-filters select { min-height: var(--touch-target, 2.75rem); width: auto; margin: 0; padding: .4rem .65rem; font-size: .875rem; }
+.classrooms .class-directory-filters input, .classrooms .class-directory-filters select { box-sizing: border-box; height: var(--touch-target, 2.75rem); min-height: var(--touch-target, 2.75rem); width: auto; margin: 0; padding: .4rem .65rem; font-size: .875rem; }
 .class-directory-filters input { flex: 1 1 10rem; min-width: 0; max-width: 22rem; }
 .class-directory-filters select { flex: 0 1 auto; max-width: 100%; }
 .classrooms .class-directory button { margin: 0; min-height: var(--touch-target, 2.75rem); padding: .4rem .75rem; font-size: .875rem; }
+.classrooms .class-directory-toolbar .btn { height: var(--touch-target, 2.75rem); }
 .class-directory-scroll { max-width: 100%; overflow-x: auto; }
 .class-directory table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
 .class-directory th, .class-directory td { padding: .35rem .65rem; border-bottom: 1px solid var(--color-border); }
@@ -14,6 +15,8 @@
 .class-directory td:last-child { white-space: nowrap; }
 .class-directory-footer { font-size: .875rem; }
 .class-directory-footer > div { display: flex; gap: .5rem; }
+.class-directory-footer > div[hidden] { display: none; }
+.class-directory-footer:has(> div[hidden]) { justify-content: flex-end; }
 .classrooms > .inline-status:empty { display: none; }
 @media (max-width: 600px) {
     .class-directory-toolbar { align-items: stretch; }

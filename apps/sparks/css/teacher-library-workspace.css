@@ -188,7 +188,7 @@
 #teacher-sparks-view .teacher-library-topics-mode .teacher-library-control-row > .vocab-view-toggle { display: none; }
 
 :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) { --library-control-height: 36px; }
-html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view).active) { padding-top: 20px; }
+html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view).active) { padding-top: 24px; }
 :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .activity-workflow-tabs { gap: 8px; margin-bottom: 8px; }
 :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .activity-workflow-tabs .secondary-tab { min-height: var(--library-control-height); padding: 6px 12px; font-size: .875rem; }
 :is(#vocabulary-assign-panel, #teacher-spark-library-panel) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
