@@ -5,11 +5,49 @@ import { renderClassProgressReport, renderReportScope, reportElement as element 
 
 const pageSize = 15;
 
+function createShareIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [tag, attrs] of [
+        ['path', { d: 'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7' }],
+        ['polyline', { points: '16 6 12 2 8 6' }],
+        ['line', { x1: '12', y1: '2', x2: '12', y2: '15' }]
+    ]) {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        svg.append(node);
+    }
+    return svg;
+}
+
 export function createProgressReportPanel({ active, roster, repository, signal, isCurrent, getDates }) {
-    const panel = element('details');
-    panel.className = 'progress-report-panel';
-    panel.append(element('summary', 'Share a progress report'));
-    const unit = compactFilter(panel, 'Vocabulary unit', [['', 'All units']], 'Report vocabulary unit');
+    const trigger = element('button');
+    trigger.type = 'button';
+    trigger.className = 'btn secondary-btn progress-report-trigger';
+    trigger.append(createShareIcon(), element('span', 'Share report'));
+
+    const dialog = element('dialog');
+    dialog.className = 'class-workspace-dialog progress-report-dialog';
+    dialog.setAttribute('aria-label', 'Share progress report');
+    const header = element('div');
+    header.className = 'progress-report-dialog__header';
+    const heading = element('h3', 'Share progress report');
+    const closeBtn = element('button', '×');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn text-btn progress-report-dialog__close';
+    closeBtn.setAttribute('aria-label', 'Close progress report');
+    header.append(heading, closeBtn);
+
+    const controls = element('div');
+    controls.className = 'progress-report-controls';
+    const unit = compactFilter(controls, 'Vocabulary unit', [['', 'All units']], 'Report vocabulary unit');
     const scope = element('div'), message = element('p'), preview = element('div'), results = element('div');
     const copy = element('button', 'Copy report link');
     const manualLink = element('input');
@@ -17,13 +55,19 @@ export function createProgressReportPanel({ active, roster, repository, signal, 
     manualLink.hidden = true;
     manualLink.setAttribute('aria-label', 'Report link');
     copy.type = 'button';
-    copy.className = 'btn secondary-btn';
+    copy.className = 'btn primary-btn';
     copy.disabled = true;
+    controls.append(copy);
     const copyStatus = element('p');
+    copyStatus.className = 'progress-report-status';
     copyStatus.setAttribute('role', 'status');
+    message.className = 'progress-report-status';
     message.setAttribute('role', 'status');
     preview.className = 'progress-report-details';
-    panel.append(scope, copy, manualLink, copyStatus, message, results, preview);
+    const body = element('div');
+    body.className = 'progress-report-dialog__body';
+    body.append(controls, manualLink, copyStatus, scope, message, results, preview);
+    dialog.append(header, body);
     const students = [...roster].sort((a, b) => a.name.localeCompare(b.name) || a.studentId.localeCompare(b.studentId));
     let page = 0, read, link = '';
 
@@ -78,7 +122,7 @@ export function createProgressReportPanel({ active, roster, repository, signal, 
         results.replaceChildren();
         preview.replaceChildren();
         scope.replaceChildren();
-        if (!panel.open || signal.aborted || !isCurrent()) return;
+        if (!dialog.open || signal.aborted || !isCurrent()) return;
         const filters = { classId: active.id, ...getDates(), vocabularyId: unit.value || null };
         if (!validProgressRange(filters)) {
             message.textContent = 'Apply a valid date range to share a report.';
@@ -137,8 +181,19 @@ export function createProgressReportPanel({ active, roster, repository, signal, 
         }
     }
     copy.addEventListener('click', () => void copyLink());
-    signal.addEventListener('abort', () => read?.abort(), { once: true });
-    panel.addEventListener('toggle', () => void refresh(true));
+    const closeDialog = () => {
+        read?.abort();
+        if (dialog.open) dialog.close();
+        if (trigger.isConnected) trigger.focus();
+    };
+    trigger.addEventListener('click', () => {
+        if (!dialog.open) dialog.showModal();
+        void refresh(true);
+    });
+    closeBtn.addEventListener('click', closeDialog);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+    dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
+    signal.addEventListener('abort', () => { read?.abort(); if (dialog.open) dialog.close(); }, { once: true });
     unit.addEventListener('change', () => void refresh(true));
-    return { panel, refresh };
+    return { trigger, dialog, panel: dialog, refresh };
 }

@@ -53,9 +53,9 @@ try {
         });
     }, { filters, roster, reports: [rawReport(anna, true), rawReport(ben, false)] });
 
-    await teacher.locator('summary', { hasText: 'Share a progress report' }).press('Enter');
     await teacher.getByLabel('Month', { exact: true }).selectOption({ label: 'October' });
     await teacher.getByLabel('Activity', { exact: true }).selectOption(filters.activity);
+    await teacher.getByRole('button', { name: 'Share report', exact: true }).click();
     await teacher.getByLabel('Report vocabulary unit').selectOption(filters.vocabularyId);
     await teacher.getByRole('table', { name: 'Class report progress' }).getByRole('button', { name: 'Ana María Núñez' }).click();
     await teacher.getByRole('heading', { name: 'Ana María Núñez · 9A' }).waitFor();

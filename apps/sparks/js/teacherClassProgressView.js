@@ -61,9 +61,12 @@ export async function mountClassProgress({ root, active, roster, calendar, timeZ
         active, roster, repository, signal, isCurrent,
         getDates: () => ({ from: state.from, to: state.to, activity: state.activity || null })
     });
-    section.append(toolbar);
-    if (share) section.append(share.panel);
-    section.append(message, retry, scroll, footer, invitationsHost); root.append(section);
+    const metaBar = node('div', undefined, 'class-progress-meta-bar');
+    metaBar.append(message);
+    if (share) metaBar.append(share.trigger);
+    section.append(toolbar, metaBar, retry, scroll, footer, invitationsHost);
+    if (share) section.append(share.dialog);
+    root.append(section);
     const rosterRows = roster.map(student => ({ ...student, summary: null, presentation: progressPresentation(null) }));
     let rows = rosterRows, loading = false, available = false, request = 0, readController;
     const notify = () => { if (isCurrent()) onStateChange?.({ ...state }); };
