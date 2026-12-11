@@ -1,26 +1,44 @@
 import { $, createElement, escapeHtml } from './main.js';
 import { renderQuizQuestionCard } from './quizMakerQuestionCardRenderer.js';
 import Sortable from 'sortablejs';
+import { preserveQuizScrollPosition } from './quizMakerScrollPosition.js';
 
 class QuizMakerRenderMethods {
-    renderEditor() {
+    resizeQuizPreview() {
         const container = $('#quiz-questions-list');
+        if (!container?.parentElement) return;
+        const parentWidth = container.parentElement.clientWidth || container.parentElement.offsetWidth;
+        const documentWidth = 816;
+        const scale = Math.min(1, Math.max(.1, (parentWidth - 48) / documentWidth));
+        container.style.setProperty('--preview-scale', scale);
+        container.style.setProperty('--preview-width', `${documentWidth * scale}px`);
+    }
+
+    observeQuizPreview() {
+        if (typeof ResizeObserver !== 'function') return;
+        const canvas = $('#quiz-questions-list')?.parentElement;
+        if (!canvas) return;
+        this.previewResizeObserver?.disconnect();
+        this.previewResizeObserver = new ResizeObserver(() => {
+            if (!this.disposed) this.resizeQuizPreview();
+        });
+        this.previewResizeObserver.observe(canvas);
+    }
+
+    renderEditor() {
+        this.renderDocument({ editable: true });
+        this.renderSectionComposer();
+        this.notifyStateChange();
+    }
+
+    renderDocument({ editable = false } = {}) {
+        const container = $('#quiz-questions-list');
+        if (!container) return;
+        const restoreScrollPosition = preserveQuizScrollPosition(container);
         this.destroyQuestionSortables();
         container.innerHTML = '';
 
-        // Auto-scale preview
-        const parentWidth = container.parentElement.offsetWidth;
-        const docWidth = 816; // 8.5in
-        if (parentWidth < docWidth) {
-            const scale = (parentWidth - 40) / docWidth;
-            container.style.setProperty('--preview-scale', scale);
-            container.style.width = `${docWidth * scale}px`;
-        } else {
-            container.style.setProperty('--preview-scale', 1);
-            container.style.width = `${docWidth}px`;
-        }
-        container.style.maxWidth = 'none';
-        container.style.margin = '0 auto';
+        this.resizeQuizPreview();
 
         // Helper to create a new page
         const createPage = (pageIndex) => {
@@ -36,21 +54,20 @@ class QuizMakerRenderMethods {
         let currentPageIndex = 0;
         let currentPage = createPage(currentPageIndex);
 
-        // Helper to append and check overflow
-        const appendToPage = (element) => {
-            currentPage.appendChild(element);
-
-            // Check overflow (threshold ~960px for 10in usable height)
-            const contentHeight = Array.from(currentPage.children).reduce((acc, child) => {
-                const style = window.getComputedStyle(child);
-                return acc + child.offsetHeight + parseInt(style.marginTop) + parseInt(style.marginBottom);
-            }, 0);
-
-            if (contentHeight > 980) {
-                currentPage.removeChild(element);
+        const appendToPage = (...elements) => {
+            const occupied = currentPage.children.length > 0;
+            currentPage.append(...elements);
+            const pageBounds = currentPage.getBoundingClientRect();
+            const pageStyle = window.getComputedStyle(currentPage);
+            const scale = pageBounds.width / currentPage.offsetWidth;
+            const bottomInset = parseFloat(pageStyle.paddingBottom) + parseFloat(pageStyle.borderBottomWidth);
+            const contentBottom = pageBounds.top + (1056 - bottomInset) * scale;
+            const last = elements.at(-1);
+            if (occupied && last.getBoundingClientRect().bottom > contentBottom + 0.5) {
+                elements.forEach(element => element.remove());
                 currentPageIndex++;
                 currentPage = createPage(currentPageIndex);
-                currentPage.appendChild(element);
+                currentPage.append(...elements);
             }
         };
 
@@ -64,7 +81,7 @@ class QuizMakerRenderMethods {
                 <h3>${escapeHtml(this.meta.schoolName)}</h3>
                 <h3>${escapeHtml(this.meta.title)}</h3>
                 <div class="meta">
-                    Teacher: <span contenteditable="true" class="editable-field" id="teacher-name-field">${escapeHtml(this.meta.teacherName || 'Porfirio Rios')}</span>
+                    Teacher: <span id="teacher-name-field">${escapeHtml(this.meta.teacherName || 'Porfirio Rios')}</span>
                     • Grade: ${escapeHtml(this.meta.grade || '')}
                 </div>
             </div>
@@ -126,20 +143,6 @@ class QuizMakerRenderMethods {
         let partNumber = 1;
 
         questionsByType.forEach(section => {
-            if ((section.type === 'wordsearch' || section.type === 'crossword') && currentPage.children.length > 0) {
-                currentPageIndex++;
-                currentPage = createPage(currentPageIndex);
-            }
-
-            const currentContentHeight = Array.from(currentPage.children).reduce((acc, child) => {
-                const style = window.getComputedStyle(child);
-                return acc + child.offsetHeight + parseInt(style.marginTop) + parseInt(style.marginBottom);
-            }, 0);
-            if (currentContentHeight > 820) {
-                currentPageIndex++;
-                currentPage = createPage(currentPageIndex);
-            }
-
             // Add section header
             const sectionHeader = createElement('div', 'section-header');
             sectionHeader.style.cssText = `margin: 1.5rem 0 0.75rem 0; page-break-inside: avoid; break-inside: avoid; page-break-after: avoid;`;
@@ -149,8 +152,12 @@ class QuizMakerRenderMethods {
                 <h3 style="margin: 0 0 0.5rem 0; font-size: 12pt; font-weight: bold;">Part ${partNumber}: ${escapeHtml(section.title)}. ${escapeHtml(sectionPointsLabel)}</h3>
                 <p style="margin: 0; font-size: 12pt; font-style: italic;">${escapeHtml(section.instructions)}</p>
             `;
-            appendToPage(sectionHeader);
             partNumber++;
+            if (section.reading) {
+                const passage = createElement('div', 'quiz-spark-passage');
+                passage.textContent = section.reading;
+                appendToPage(sectionHeader, passage);
+            }
 
             // Add questions in this section
             section.questions.forEach((q, sectionIndex) => {
@@ -161,6 +168,7 @@ class QuizMakerRenderMethods {
                     canMoveDown: globalIndex < this.questions.length - 1
                 }); // Use 1-based section numbering
                 qCard.classList.add('doc-q-card');
+                if (!editable) qCard.querySelector('.quiz-question-reorder')?.remove();
                 qCard.dataset.globalIndex = globalIndex;
                 qCard.dataset.index = globalIndex;
                 qCard.querySelector('.quiz-question-move-up')?.addEventListener('click', () => {
@@ -169,16 +177,24 @@ class QuizMakerRenderMethods {
                 qCard.querySelector('.quiz-question-move-down')?.addEventListener('click', () => {
                     this.moveQuestion(globalIndex, 1, 'down');
                 });
+                qCard.querySelector('.quiz-question-regenerate')?.addEventListener('click', () => {
+                    this.regenerateQuizQuestion(q.id);
+                });
+                qCard.querySelector('.quiz-question-remove')?.addEventListener('click', () => {
+                    this.questions = this.questions.filter(question => question.id !== q.id);
+                    this.renderEditor();
+                    if (this.sparkChoicesLoaded) this.renderSparkChoices();
+                });
                 qCard.style.pageBreakInside = 'avoid';
                 qCard.style.breakInside = 'avoid';
-                appendToPage(qCard);
+                if (sectionIndex === 0 && !section.reading) appendToPage(sectionHeader, qCard);
+                else appendToPage(qCard);
             });
         });
 
-        this.setupQuestionSortables(container);
+        if (editable) this.setupQuestionSortables(container);
         this.updateTotalPoints();
-        this.renderSectionComposer();
-        this.notifyStateChange();
+        restoreScrollPosition();
     }
 
     groupQuestionsByType() {
@@ -199,20 +215,22 @@ class QuizMakerRenderMethods {
         let currentSection = null;
 
         this.questions.forEach(q => {
-            const qType = q.type;
+            const qType = q.sourceType === 'spark' ? q.sectionId : q.type;
             if (qType !== currentType) {
                 if (currentSection) {
                     sections.push(currentSection);
                 }
                 currentType = qType;
                 currentSection = {
-                    type: qType,
-                    title: typeMap[qType]?.title || 'Questions',
-                    instructions: typeMap[qType]?.instructions || 'Answer the following questions.',
+                    type: q.sourceType === 'spark' ? 'spark' : qType,
+                    title: q.sourceType === 'spark' ? `${q.sparkSource.title} · Grade ${q.sparkSource.grade}` : typeMap[qType]?.title || 'Questions',
+                    instructions: q.sourceType === 'spark' ? 'Answer the following questions about this Spark.' : typeMap[qType]?.instructions || 'Answer the following questions.',
+                    reading: q.sparkReading || '',
                     questions: [q]
                 };
             } else {
                 currentSection.questions.push(q);
+                if (!currentSection.reading && q.sparkReading) currentSection.reading = q.sparkReading;
             }
         });
 
@@ -308,7 +326,7 @@ class QuizMakerRenderMethods {
         const movedCard = document.querySelector(`#quiz-questions-list .doc-q-card[data-index="${targetIndex}"]`);
         const preferredButton = movedCard?.querySelector(`.quiz-question-move-${preferredControl}:not(:disabled)`);
         const fallbackButton = movedCard?.querySelector('.quiz-question-move-up:not(:disabled), .quiz-question-move-down:not(:disabled)');
-        (preferredButton || fallbackButton || movedCard?.querySelector('.quiz-question-drag-handle'))?.focus();
+        (preferredButton || fallbackButton || movedCard?.querySelector('.quiz-question-drag-handle'))?.focus({ preventScroll: true });
     }
 }
 

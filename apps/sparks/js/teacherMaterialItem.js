@@ -2,7 +2,7 @@ import { bindFloatingActionMenu } from './ui/floatingActionMenu.js';
 import { createElement } from './main.js';
 
 // Faces and action policies belong to the caller; this module owns their shared frame.
-export function createTeacherMaterialItem({ face, title, onPreview, onEdit, onAssign, onDelete, onReviewLocalCopy, contextLabel, deleteLabel = 'Delete' }) {
+export function createTeacherMaterialItem({ face, title, onPreview, onEdit, onAssign, onDelete, onReviewLocalCopy, onTopics, contextLabel, deleteLabel = 'Delete', previewLabel = 'Student preview' }) {
     const wrapper = createElement('article', 'teacher-material-item');
     wrapper.append(face);
     if (contextLabel) wrapper.append(createElement('small', 'teacher-material-context', contextLabel));
@@ -15,8 +15,9 @@ export function createTeacherMaterialItem({ face, title, onPreview, onEdit, onAs
         node.addEventListener('click', handler);
         menu.append(node);
     };
-    button('Student preview', 'preview-vocab-btn', onPreview);
+    button(previewLabel, 'preview-vocab-btn', onPreview);
     button('Edit', 'edit-vocab-btn', onEdit);
+    if (onTopics) button('Topics', 'material-topics-btn', onTopics);
     if (onReviewLocalCopy) button('Review local copy', 'review-local-copy-btn', onReviewLocalCopy);
     if (onAssign) button('Assign', 'assign-vocab-btn', onAssign);
     if (onDelete) button(deleteLabel, 'delete-vocab-btn', onDelete);

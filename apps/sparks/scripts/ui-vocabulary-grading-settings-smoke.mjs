@@ -25,7 +25,10 @@ try {
         window.renderGradeSettings();
     });
     assert.equal(await page.getByLabel('Grade this vocabulary', { exact: true }).isChecked(), false);
+    assert.equal(await page.locator('.vocabulary-grading-settings > p:not(.vocabulary-grading-status)').count(), 0);
+    assert.doesNotMatch(await page.locator('.vocabulary-grading-settings').textContent(), /Each verified completed|These settings apply to newly assigned/);
     assert.equal(await page.getByLabel('Base points', { exact: true }).isDisabled(), true);
+    await page.getByLabel('Base points', { exact: true }).waitFor({state:'visible'});
     await page.getByLabel('Grade this vocabulary', { exact: true }).check();
     await page.getByLabel('Base points', { exact: true }).fill('50');
     await page.getByLabel('Extra points per additional activity', { exact: true }).fill('2.5');
@@ -47,6 +50,12 @@ try {
     await page.locator('.vocab-editor-panel').screenshot({ path: '/tmp/sparks-vocabulary-grading-settings.png', animations: 'disabled' });
     await page.getByLabel('Grade this vocabulary', { exact: true }).uncheck();
     assert.equal(await page.evaluate(() => window.gradeSettingsManager.vocabSet.activitySettings.grading.enabled), false);
+    assert.equal(await page.getByLabel('Base points', { exact: true }).isVisible(), true);
+    assert.equal(await page.getByLabel('Base points', { exact: true }).isDisabled(), true);
+    await page.getByLabel('Grade this vocabulary', { exact: true }).check();
+    assert.equal(await page.getByLabel('Base points', {exact:true}).inputValue(), '50');
+    assert.equal(await page.getByLabel('Extra points per additional activity', {exact:true}).inputValue(), '2.5');
+    assert.equal(await page.getByLabel('Limit the final score to the base points', {exact:true}).isChecked(), true);
     // Detached controls cannot alter a different vocabulary draft.
     const guarded = await page.evaluate(() => {
         const old = document.querySelector('.vocabulary-grading-toggle input');

@@ -2,14 +2,24 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ensureViteServer } from './lib/local-vite-server.mjs';
+import { resolve } from 'node:path';
 const built=process.env.TEACHER_LOADING_DIST==='1';
-const manifest=built?JSON.parse(await readFile(new URL('../dist-desktop/.vite/manifest.json',import.meta.url),'utf8')):null;
+const output=process.env.TEACHER_LOADING_OUTPUT || 'dist-desktop';
+const manifest=built?JSON.parse(await readFile(resolve(output,'.vite/manifest.json'),'utf8')):null;
 const port=Number(process.env.UI_TEACHER_LOADING_PORT || (built?18252:18251)),baseUrl=`http://127.0.0.1:${port}`;
 let server,browser;
 try {
- server=await ensureViteServer({baseUrl,probePath:'/teacher.html',host:'127.0.0.1',port,...(built?{args:['vite','preview','--outDir','dist-desktop','--host','127.0.0.1','--port',String(port),'--strictPort']}: {})});
+ server=await ensureViteServer({baseUrl,probePath:'/teacher.html',host:'127.0.0.1',port,...(built?{args:['vite','preview','--outDir',output,'--host','127.0.0.1','--port',String(port),'--strictPort']}: {})});
  browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.addInitScript(()=>{if(localStorage.getItem('teacher_session_reserved')===null)localStorage.setItem('teacher_session_reserved','true');});
+ let releaseEntry;const entryGate=new Promise(resolve=>{releaseEntry=resolve;});
+ const entryPattern=built?`**/${manifest['teacher.html'].file}*`:'**/js/teacher.js*';
+ await page.route(entryPattern,async route=>{await entryGate;await route.fulfill({contentType:'text/javascript',body:''});});
+ await page.goto(`${baseUrl}/teacher.html#/teacher/students?class=fixture`,{waitUntil:'commit'});
+ await page.locator('#teacher-tab-shell[data-session-reserved="true"]').waitFor({state:'visible',timeout:5000});
+ assert.equal(await page.locator('#teacher-tab-shell').evaluate(element=>element.inert),true);
+ releaseEntry();await page.waitForLoadState('networkidle');await page.unroute(entryPattern);
  // Hold authentication by omitting the application entry, while running the real early shell.
  await page.route('**/teacher.html',async route=>{
   const response=await route.fetch();let html=await response.text();
@@ -23,10 +33,19 @@ try {
  await page.addInitScript(()=>{
   if(!localStorage.getItem('teacher_loading_fixture_started')){
    localStorage.setItem('teacher_loading_fixture_started','true');localStorage.setItem('teacher_session_reserved','true');
-   localStorage.setItem('teacher_sidebar_sections',JSON.stringify(['administration','platform','classes','overview','vocabulary','assignments','review','settings']));
+   localStorage.setItem('teacher_sidebar_sections',JSON.stringify(['administration','platform','classes','overview','vocabulary','students','settings']));
   }
  });
- const routes=[['administration','administration'],['platform','platform'],['classes','classes'],['classes?class=fixture&tab=students','students'],['classes?class=fixture&tab=work','classes'],['classes?class=fixture&tab=settings','classes'],['overview','overview'],['vocabulary?trimester=IIIT&month=october','vocabulary'],['sparks','vocabulary'],['assignments','assignments'],['review','assignments'],['assignments?assignment=fixture','assignments'],['review?assignment=fixture','assignments'],['settings','settings'],['students?class=fixture','students'],['students/student-fixture','students'],['vocabulary/editor/unit-fixture','vocabulary'],['sparks/editor/spark-fixture','vocabulary'],['quizzes/editor','vocabulary']];
+ // Legacy URLs keep their loading layout and highlight their current sidebar owner.
+ const routes=[
+  ['administration','administration'],['platform','platform'],['classes','classes'],
+  ['classes?class=fixture&tab=students','students'],['classes?class=fixture&tab=work','classes'],['classes?class=fixture&tab=settings','classes'],
+  ['overview','overview'],['vocabulary?trimester=IIIT&month=october','vocabulary'],['sparks','vocabulary'],
+  ['assignments','classes'],['review','classes'],['assignments?assignment=fixture','classes'],['review?assignment=fixture','classes'],
+  ['assignments?assignment=fixture&returnTo=students','students'],['review?assignment=fixture&returnTo=students','students'],
+  ['settings','settings'],['students?class=fixture','students'],['students/student-fixture','students'],
+  ['vocabulary/editor/unit-fixture','vocabulary'],['sparks/editor/spark-fixture','vocabulary'],['quizzes/editor','vocabulary']
+ ];
  for(const [route,section] of routes){
   await page.goto(`${baseUrl}/teacher.html#/teacher/${route}`);await page.reload();
   const skeleton=page.locator('#teacher-loading-view .teacher-route-loading');await skeleton.waitFor();
@@ -37,7 +56,7 @@ try {
   assert.equal(await page.locator('#teacher-tab-shell').evaluate(el=>el.inert),true);
   assert.equal(await page.locator('#teacher-cloud-status').getAttribute('data-state'),'pending');
   assert.equal(await skeleton.getAttribute('data-loading-page'),route.split('?')[0].split('/')[0]);
-  assert.equal(await page.locator(`#teacher-tabs [data-section="${section}"]`).getAttribute('aria-selected'),'true');
+  assert.deepEqual(await page.locator('#teacher-tabs [aria-selected="true"]').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.section)),[section],`${route} selects its current sidebar owner`);
   assert.equal(await page.locator('#teacher-loading-view .teacher-session-loading').count(),0);
   if(['assignments','review'].includes(route.split('?')[0])) {
    const section=route.includes('assignment=')?'results':route.split('?')[0];
@@ -104,5 +123,5 @@ try {
  release();await page.waitForLoadState('networkidle');
  assert.equal(await page.locator('#teacher-loading-view').innerText(),'Retry access');
  assert.deepEqual(errors,[]);
- console.log('Teacher refresh loading passed: 18 routes, assignment tables, class tabs, sidebar reservation, four widths, reduced motion, verified-session handoff, sign-out, collapsed sidebar, and stale-load protection.');
+ console.log(`Teacher refresh loading passed: ${routes.length} routes, assignment tables, class tabs, sidebar reservation, four widths, reduced motion, verified-session handoff, sign-out, collapsed sidebar, and stale-load protection.`);
 }finally{await browser?.close();server?.kill();}

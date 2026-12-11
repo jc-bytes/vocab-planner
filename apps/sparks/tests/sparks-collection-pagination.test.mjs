@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sparksRepository } from '../js/services/sparksRepository.js';
+import { sparksRepository, sparkPayload } from '../js/services/sparksRepository.js';
 import { supabaseService } from '../js/supabaseService.js';
 import { schoolContext } from '../js/services/schoolContext.js';
+
+test('structured grade sets require the updated backend schema before any write can succeed', () => {
+    const questions = [{ id: 'six', prompt: 'Explain your choice.', type: 'short_text' }];
+    const payload = sparkPayload({ gradeQuestions: { 6: questions } });
+    assert.equal(payload.grade_questions_version, 1);
+    assert.deepEqual(payload.grade_questions, { 6: questions });
+    assert.equal('grade_questions_version' in sparkPayload({ gradeQuestions: { 6: 'Legacy question' } }), false);
+});
 
 async function fixture(run, { cap = 123, count = true, beforePage = () => {}, afterInit = () => {} } = {}) {
     const originalInit = supabaseService.init, originalClient = supabaseService.getClient;

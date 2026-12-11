@@ -12,7 +12,8 @@ try {
  page.setDefaultTimeout(15000);
  const errors = [], writes = [];
  page.on('pageerror', error => errors.push(error.message));
- await page.route(/https?:\/\/[^/]+\/(?:rest|auth|storage|functions)\/v1\//, route => { writes.push(route.request().url()); return route.abort(); });
+ page.context().on('page', preview => preview.on('pageerror', error => errors.push(error.message)));
+ await page.context().route(/https?:\/\/[^/]+\/(?:rest|auth|storage|functions)\/v1\//, route => { writes.push(route.request().url()); return route.abort(); });
  const html = (await readFile(new URL('../teacher.html', import.meta.url), 'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
  await page.route('**/teacher.html', route => route.fulfill({ contentType: 'text/html', body: html }));
  await page.goto(`${baseUrl}/teacher.html`);
@@ -21,6 +22,7 @@ try {
   document.querySelector('.app-container').classList.add('teacher-authenticated');
   localStorage.setItem('teacher-preview-test-sentinel', 'unchanged');
   const { previewTeacherUnit } = await import('/js/teacherStudentPreview.js');
+  const { openTeacherUnitPreviewTab } = await import('/js/teacherUnitPreviewTab.js');
   const { mapVocabularyRow, vocabularyRepository } = await import('/js/services/vocabularyRepository.js');
   const material = { id: 'preview-unit', name: 'Messages', grade: '6', words: [
    { word: 'browser', definition: 'An app for opening websites.', example: 'I open a browser.' },
@@ -32,6 +34,7 @@ try {
   vocabularyRepository.get = async () => mapped;
   let opens = 0;
   window.openUnitPreview = () => previewTeacherUnit({}, mapped, opens++ === 0 ? 'cloud' : 'local');
+  window.openUnitPreviewTab = () => openTeacherUnitPreviewTab({}, mapped, 'local');
   await window.openUnitPreview();
  });
  const frame = page.frameLocator('.teacher-unit-preview-frame');
@@ -136,34 +139,49 @@ try {
  await frame.locator('#back-to-vocab').click();
  await page.locator('.teacher-unit-preview-frame').waitFor({ state: 'detached' });
  assert.equal(await page.evaluate(() => localStorage.getItem('teacher-preview-test-sentinel')), 'unchanged');
- await page.evaluate(async () => {
-  document.querySelector('#vocabulary-assign-panel').classList.add('hidden');
-  document.querySelector('#vocabulary-quizzes-panel').classList.remove('hidden');
-  const { previewTeacherQuiz } = await import('/js/teacherStudentPreview.js');
-  const { toClientTimestamp } = await import('/js/services/supabaseValues.js');
-  await previewTeacherQuiz({}, { createdAt: toClientTimestamp('2026-10-18T12:00:00Z'), id: 'preview-quiz', name: 'Messages quiz', grade: '6', words: [
-   { word: 'browser', definition: 'An app for opening websites.' },
-   { word: 'network', definition: 'Connected computers.' },
-   { word: 'packet', definition: 'A small piece of a message.' },
-   { word: 'website', definition: 'A group of web pages.' }
-  ] }, 'local');
- });
- await frame.locator('.quiz-container').waitFor();
+ const openPreviewTab = async () => {
+  const opened = page.context().waitForEvent('page');
+  await page.evaluate(() => window.openUnitPreviewTab());
+  const preview = await opened;
+  preview.setDefaultTimeout(15000);
+  await preview.addLocatorHandler(preview.getByRole('button', { name: 'Skip guide', exact: true }), async locator => locator.click());
+  await preview.locator('#activity-menu-view:not(.hidden)[aria-busy="false"] [data-activity=flashcards]').waitFor();
+  assert.equal(await preview.evaluate(() => window.opener), null);
+  assert.equal(await preview.evaluate(() => localStorage.getItem('teacher-preview-test-sentinel')), null);
+  assert.match(preview.url(), /student-preview\.html#preview=/);
+  return preview;
+ };
+ const teacherUrl = page.url();
+ const teacherViews = await page.locator('.teacher-main > .view.active').evaluateAll(views => views.map(view => view.id));
+ const preview = await openPreviewTab();
+ await preview.locator('[data-activity=flashcards]').click();
+ await preview.locator('#activity-view:not(.hidden).activity-type-flashcards[aria-busy="false"]').waitFor();
+ await preview.evaluate(() => window.teacherUnitPreview.activities.handleAutoSave({ score: 100, isComplete: true }));
+ await preview.locator('#close-activity-btn').click();
+ await preview.locator('[data-activity=quiz]:not(:disabled)').click();
+ await preview.locator('.quiz-container').waitFor();
  assert.equal(await page.getByRole('dialog').count(), 0);
  const definitions = { browser: 'An app for opening websites.', network: 'Connected computers.', packet: 'A small piece of a message.', website: 'A group of web pages.' };
  for (let index = 0; index < 4; index++) {
-  await frame.getByText(`Question ${index + 1} of 4`, { exact: true }).waitFor();
-  const question = await frame.locator('.quiz-container h2').innerText();
+  await preview.getByText(`Question ${index + 1} of 4`, { exact: true }).waitFor();
+  const question = await preview.locator('.quiz-container h2').innerText();
   const word = question.match(/"([^"]+)"/)[1];
-  await frame.getByRole('button', { name: definitions[word], exact: true }).click();
+  await preview.getByRole('button', { name: definitions[word], exact: true }).click();
  }
- await frame.getByText('Quiz Mastered!', { exact: true }).waitFor();
- await frame.locator('#restart-quiz').click();
- await frame.getByText('Question 1 of 4', { exact: true }).waitFor();
- await frame.locator('#back-to-menu-btn').click();
- await page.locator('.teacher-unit-preview-frame').waitFor({ state: 'detached' });
- assert.equal(await page.locator('#vocabulary-quizzes-panel').isVisible(), true);
+ await preview.getByText('Quiz Mastered!', { exact: true }).waitFor();
+ await preview.locator('#restart-quiz').click();
+ await preview.getByText('Question 1 of 4', { exact: true }).waitFor();
+ await preview.locator('#back-to-menu-btn').click();
+ await preview.locator('#activity-menu-view:not(.hidden)[aria-busy="false"]').waitFor();
+ await Promise.all([preview.waitForEvent('close'), preview.locator('#back-to-vocab').click()]);
+ assert.equal(page.url(), teacherUrl);
+ assert.deepEqual(await page.locator('.teacher-main > .view.active').evaluateAll(views => views.map(view => view.id)), teacherViews);
+ assert.equal(await page.locator('.teacher-unit-preview-frame').count(), 0);
+ assert.equal(await page.evaluate(() => localStorage.getItem('teacher-preview-test-sentinel')), 'unchanged');
+ const reopened = await openPreviewTab();
+ assert.equal(await reopened.evaluate(() => Object.keys(window.teacherUnitPreview.unitScores).length), 0);
+ await Promise.all([reopened.waitForEvent('close'), reopened.locator('#back-to-vocab').click()]);
 
  assert.deepEqual(writes, []); assert.deepEqual(errors, []);
- console.log('Student preview passed: real menu, Flashcards, completion/unlock, Matching, Word Hunt, Quiz scoring/replay, Back/Close, fresh reopen, private storage, no backend requests, desktop/mobile containment.');
+ console.log('Student preview passed: embedded activity compatibility; separate-tab vocabulary preview; real menu, Flashcards, completion/unlock, Matching, Word Hunt, Quiz scoring/replay; Back/Close; fresh reopen; private storage; no backend requests; desktop/mobile containment.');
 } finally { await browser.close(); server?.kill(); }

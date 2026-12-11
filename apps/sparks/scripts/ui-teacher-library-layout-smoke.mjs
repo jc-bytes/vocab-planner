@@ -42,6 +42,12 @@ try {
             beginTeacherNavigation() {}
             setTeacherSidebarCollapsed() {}
             handleRouteChange() {}
+            showQuizzesView() {
+                document.querySelectorAll('.teacher-main > .view').forEach(element => {
+                    element.classList.toggle('hidden', element.id !== 'teacher-quizzes-view');
+                    element.classList.toggle('active', element.id === 'teacher-quizzes-view');
+                });
+            }
             showTeacherSection(section) {
                 const id = section === 'sparks' ? 'teacher-sparks-view' : 'teacher-dashboard-view';
                 document.querySelectorAll('.teacher-main > .view').forEach(el => { el.classList.toggle('hidden', el.id !== id); el.classList.toggle('active', el.id === id); });
@@ -85,34 +91,37 @@ try {
         });
         await feature.show();
     });
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'Technology'}).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'Grade 7'}).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'3rd Trimester'}).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'October'}).click();
     await page.locator('#library-list .teacher-material-item').first().waitFor();
-    assert.match(await page.locator('#teacher-vocab-breadcrumb').innerText(), /Technology.*Grade 7.*3rd Trimester.*October/is);
+    const compactCards = await page.locator('#library-list .teacher-material-item > .student-vocab-card').evaluateAll(cards => cards.map(card => ({
+        ratio: getComputedStyle(card).aspectRatio, height: card.getBoundingClientRect().height
+    })));
+    assert.ok(compactCards.length && compactCards.every(card => card.ratio === 'auto' && card.height < 220), `Compact material cards: ${JSON.stringify(compactCards)}`);
+    assert.equal(await page.locator('#library-list [data-vocab-description]:visible').count(), 0, 'Library card descriptions stay hidden');
+    assert.equal(await page.locator('#vocabulary-tab-assign').evaluate(tab => tab.getBoundingClientRect().height), 36, 'Compact desktop tabs');
+    assert.equal(await page.locator('#library-list .teacher-material-item').first().evaluate(element => getComputedStyle(element).borderInlineStartColor),'rgb(103, 213, 245)','Vocabulary library uses the shared cyan accent');
+    assert.equal(await page.locator('#teacher-vocab-breadcrumb').isVisible(), false);
     await page.locator('#teacher-vocab-view-toggle [data-teacher-vocab-view-mode=rows]').click();
-    assert.match(await page.locator('#teacher-vocab-breadcrumb').innerText(), /October/i);
-    await page.locator('#teacher-vocab-breadcrumb button').filter({hasText:'Grade 7'}).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'3rd Trimester'}).waitFor();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'3rd Trimester'}).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'October'}).click();
     assert.equal(await page.getByText('Browse folders', {exact:true}).count(), 0);
     const materials = page.locator('#library-list .teacher-material-item');
     await materials.first().waitFor();
     assert.equal(await page.locator('#teacher-library-filters .teacher-library-clear').isVisible(), false);
-    assert.equal(await page.locator('#teacher-library-filters select:visible').count(), 0);
-    assert.ok(await page.locator('#teacher-vocab-breadcrumb').evaluate(el=>el.getBoundingClientRect().bottom <= document.querySelector('.teacher-library-control-row').getBoundingClientRect().top));
+    assert.equal(await page.locator('#teacher-library-filters select:visible').count(), 1);
     const toolbar = await page.locator('.teacher-library-control-row:visible').evaluate(el => {
         const controls=[...el.querySelectorAll('#teacher-vocab-view-toggle, .teacher-library-authoring-tools, .teacher-library-filters')];
+        for (const node of controls) {
+            if (Math.abs(node.getBoundingClientRect().height - 36) > 1) throw new Error(`Unexpected toolbar height: ${node.getBoundingClientRect().height}`);
+        }
+        const toggle = el.querySelector('#teacher-vocab-view-toggle').getBoundingClientRect();
+        for (const button of el.querySelectorAll('.vocab-view-toggle-btn')) {
+            const bounds = button.getBoundingClientRect();
+            if (bounds.top < toggle.top || bounds.bottom > toggle.bottom) throw new Error('View buttons overflow the compact toolbar');
+        }
         return controls.map(node=>Math.round(node.getBoundingClientRect().bottom));
     });
     assert.ok(Math.max(...toolbar)-Math.min(...toolbar)<=1, `Desktop controls must be one row: ${toolbar}`);
     assert.equal(await page.locator('#vocabulary-assign-panel h1.teacher-library-accessible-title').evaluate(el=>getComputedStyle(el).clipPath), 'inset(50%)');
-    assert.equal(await materials.count(), 1, 'Month shows its current materials');
+    assert.equal(await materials.count(), 3, 'Library shows current materials across grades and dates');
     await page.locator('#vocabulary-tab-assign').focus();
-    await page.keyboard.press('ArrowRight');
-    assert.equal(await page.locator('#vocabulary-tab-quizzes').getAttribute('aria-selected'), 'true');
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(() => document.activeElement?.getAttribute('aria-selected') === 'true' && document.querySelector('#teacher-sparks-view').classList.contains('active'));
     await page.locator('#teacher-sparks-view [data-content-destination=vocabulary]').click();
@@ -131,10 +140,10 @@ try {
     assert.equal(await page.locator('#library-list .student-vocab-unit-row').evaluate(el=>getComputedStyle(el).display), 'grid');
     assert.equal(await materials.count(), 1, 'View toggle preserves filtered results');
     await page.locator('#teacher-library-filters .teacher-library-clear').click();
-    await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-item').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-item').length === 3);
     await page.locator('#teacher-library-filters .teacher-library-filter-toggle').click();
     await page.locator('#teacher-library-filters .teacher-library-filter-panel').waitFor({state:'visible'});
-    await page.locator('#teacher-library-filters label').filter({hasText:'Grade'}).locator('select').selectOption('6');
+    await page.locator('#teacher-library-filters label').filter({hasText:'Grade'}).locator('select').selectOption('9');
     await page.locator('#teacher-library-filters .teacher-library-filter-panel').getByRole('button',{name:'Done'}).click();
     await page.getByText('No materials match these filters.', {exact:false}).waitFor();
     await page.locator('#teacher-library-filters .teacher-library-clear').click();
@@ -178,50 +187,17 @@ try {
         if ([1440,390].includes(width)) await page.screenshot({path:join(output,`library-${width}.png`),fullPage:true,animations:'disabled'});
     }
     await page.setViewportSize({width:1440,height:1050});
-    // Root-level rows list the same folder entries as cards, without losing breadcrumbs.
-    await page.locator('#teacher-vocab-breadcrumb button').filter({hasText:'Vocabulary'}).click();
     for (const mode of ['cards','rows']) {
         await page.locator(`[data-teacher-vocab-view-mode=${mode}]`).click();
-        assert.equal(await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').count(),1);
+        await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-item').length > 0);
+        assert.equal(await page.locator('#library-list .teacher-library-choice-card').count(),0);
         if(mode==='rows') assert.equal(await page.locator('#library-list .teacher-library-choice-card').count(),0);
         assert.equal(await page.locator('#teacher-vocab-breadcrumb').isVisible(), false);
     }
     await page.screenshot({path:join(output,'library-toolbar.png'),fullPage:true,animations:'disabled'});
     console.log('Vocabulary checks passed');
-    // The quiz picker shares folder navigation, filters and breadcrumbs, including empty results.
-    await page.evaluate(async () => {
-        const {installTeacherQuizBrowserMethods}=await import('/js/teacherQuizBrowserMethods.js');
-        const {createQuizVocabularyBrowserAdapter}=await import('/js/teacherQuizVocabularyBrowserAdapter.js');
-        class Quiz {
-            getOwnedStorageKey(key) { return `layout-fixture:${key}`; }
-            resetQuizDrilldown() { this.quizDrilldown={}; }
-            updateQuizRoute() {}
-            refreshIcons() {}
-        }
-        installTeacherQuizBrowserMethods(Quiz);
-        const quiz=window.quizOwner=new Quiz();
-        Object.assign(quiz,{storage:localStorage,quizDrilldown:{},quizLibraryItems:window.libraryOwner.libraryItems,vocabularyBrowser:createQuizVocabularyBrowserAdapter({ getSubjects: () => window.libraryOwner.getSubjects(), describeVocabulary: (vocab, type) => window.libraryOwner.describeTeacherVocabulary(vocab, type), describeVocabularyGrouping: vocab => window.libraryOwner.describeTeacherVocabularyGrouping(vocab) })});
-        window.libraryOwner.showTeacherSection('quizzes'); quiz.renderQuizVocabularyBrowser();
-    });
-    await page.locator('#quiz-vocab-picker :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'Technology'}).click();
-    await page.locator('#quiz-vocab-picker :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'Grade 7'}).click();
-    await page.locator('#quiz-vocab-picker :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'3rd Trimester'}).click();
-    await page.locator('#quiz-vocab-picker :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row):not(.quiz-vocab-row))').filter({hasText:'October'}).click();
-    await page.locator('#quiz-vocab-picker .teacher-vocab-pick-card').waitFor();
-    const quizFrame = page.locator('#quiz-vocab-picker .teacher-material-item').first();
-    assert.ok(await quizFrame.evaluate(item => item.getBoundingClientRect().height - item.firstElementChild.getBoundingClientRect().height <= 2.1));
-    await quizFrame.locator('.floating-action-menu-trigger').click();
-    await quizFrame.getByRole('menuitem', { name: 'Student preview', exact: true }).waitFor();
-    await quizFrame.getByRole('menuitem', { name: 'Build quiz', exact: true }).waitFor();
-    await page.keyboard.press('Escape');
-
-    await page.locator('#quiz-library-filters input').fill('missing');
-    await page.getByText('No vocabulary sets match these filters.',{exact:false}).waitFor();
-    assert.match(await page.locator('#quiz-vocab-breadcrumb').innerText(),/October/i);
-    await page.locator('#quiz-library-filters .teacher-library-clear').click();
-    await page.locator('#quiz-vocab-view-toggle [data-quiz-vocab-view-mode=rows]').click();
-    assert.equal(await page.locator('#quiz-vocab-picker .quiz-vocab-row:not(.student-vocab-row-header)').count(),1);
-    console.log('Quiz checks passed');
+    assert.equal(await page.locator('#tab-quizzes, #teacher-quizzes-view, #quiz-vocab-picker').count(), 0);
+    assert.equal(await page.locator('#vocab-editor-tab-quizzes').count(), 1);
     // Spark status filters never conflate saved materials and drafts.
     await page.evaluate(async () => {
         const {renderTeacherSparkBrowser}=await import('/js/teacherSparks/teacherSparkStudentLibrary.js');
@@ -235,6 +211,7 @@ try {
         window.libraryOwner.showTeacherSection('sparks'); await renderTeacherSparkBrowser(owner,document.querySelector('#spark-library-list'));
     });
     await page.locator('#spark-library-list .teacher-material-item').first().waitFor();
+    assert.equal(await page.locator('#spark-library-list .teacher-material-item').first().evaluate(element => getComputedStyle(element).borderInlineStartColor),'rgb(214, 163, 255)','Spark library uses the shared orchid accent');
     assert.equal(await page.locator('#spark-library-list .teacher-material-item').count(),2);
     await page.locator('#teacher-spark-library-panel .teacher-library-filter-toggle').click();
     await page.locator('#teacher-spark-library-panel .teacher-library-filter-panel').waitFor({state:'visible'});
@@ -242,14 +219,13 @@ try {
     await page.locator('#teacher-spark-library-panel .teacher-library-filter-panel').getByRole('button',{name:'Done'}).click();
     await page.waitForFunction(()=>document.querySelectorAll('#spark-library-list .teacher-material-item').length===1);
     await page.locator('#teacher-spark-library-panel input[type=search]').fill('missing');
-    await page.getByText('No Spark materials in this view.').waitFor();
+    await page.getByText('No Spark materials match these filters.').waitFor();
     assert.equal(await page.locator('#teacher-spark-library-panel input[type=search]').evaluate(el=>el===document.activeElement),true);
     await page.locator('#teacher-spark-library-panel .teacher-library-clear').click();
     await page.locator('#spark-library-list .teacher-material-item').first().waitFor();
-    for (const section of ['quizzes','sparks']) {
+    for (const section of ['sparks']) {
         await page.evaluate(section => window.libraryOwner.showTeacherSection(section), section);
-        const panel = section === 'quizzes' ? '#vocabulary-quizzes-panel' : '#teacher-spark-library-panel';
-        if (section === 'quizzes') await page.locator('#quiz-vocab-view-toggle [data-quiz-vocab-view-mode=cards]').click();
+        const panel = '#teacher-spark-library-panel';
         for (const viewport of [1440, 768, 390, 320]) {
             await page.setViewportSize({width:viewport,height:1050});
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${section} overflow at ${viewport}`);
@@ -257,7 +233,7 @@ try {
                 const aligned = await page.locator(`${panel} .teacher-library-control-row`).evaluate(row => {
                     const controls = [...row.querySelectorAll('input[type=search], .teacher-library-filter-toggle, .vocab-view-toggle, .teacher-library-authoring-tools > button')];
                     const bounds = controls.map(control => control.getBoundingClientRect());
-                    return bounds.every(bound => Math.abs(bound.height - 48) < 1 && Math.abs(bound.bottom - bounds[0].bottom) < 1);
+                    return bounds.every(bound => Math.abs(bound.height - 36) < 1 && Math.abs(bound.bottom - bounds[0].bottom) < 1);
                 });
                 assert.equal(aligned, true, `${section} toolbar alignment`);
             }
@@ -265,6 +241,45 @@ try {
         }
     }
     console.log('Spark checks passed');
+    for (const {section, mode} of [{section:'vocabulary', mode:'cards'}, {section:'vocabulary', mode:'rows'}, {section:'sparks'}]) {
+        await page.evaluate(section => window.libraryOwner.showTeacherSection(section), section);
+        if (mode) await page.locator(`[data-teacher-vocab-view-mode=${mode}]`).click();
+        const view = section === 'vocabulary' ? '#teacher-dashboard-view' : '#teacher-sparks-view';
+        const list = section === 'vocabulary' ? '#library-list' : '#spark-library-list';
+        await page.locator(`${list} .teacher-material-item`).first().waitFor();
+        for (const viewport of [{width:1440,height:700}, {width:390,height:700}, {width:320,height:568}]) {
+            await page.setViewportSize(viewport);
+            const scrolling = await page.evaluate(({view, list}) => {
+                const host = document.querySelector(list);
+                const scroller = list === '#library-list' ? host.closest('.library-section') : host;
+                const material = host.querySelector('.teacher-material-item');
+                const parent = material.parentElement;
+                const copies = Array.from({length:60}, () => material.cloneNode(true));
+                parent.append(...copies);
+                const fixed = [...document.querySelectorAll(`${view} > .activity-workflow-tabs, ${view} .teacher-library-control-row, ${view} .teacher-library-result-count`)];
+                scroller.scrollTop = 0;
+                const before = fixed.map(element => element.getBoundingClientRect().top);
+                const materialBefore = material.getBoundingClientRect().top;
+                scroller.scrollTop = 250;
+                const result = {
+                    height: scroller.clientHeight,
+                    geometry: [document.querySelector('.app-container'), document.querySelector('main.teacher-main'), document.querySelector(view), host.closest('.teacher-student-library'), ...fixed].map(element => ({height:element.clientHeight, display:getComputedStyle(element).display, rows:getComputedStyle(element).gridTemplateRows})),
+                    scrolled: scroller.scrollTop,
+                    fixed: fixed.every((element, index) => Math.abs(element.getBoundingClientRect().top - before[index]) < 1),
+                    moved: material.getBoundingClientRect().top < materialBefore,
+                    outerScroll: document.querySelector('main.teacher-main').scrollTop,
+                    bodyScroll: document.scrollingElement.scrollTop,
+                    contained: scroller.getBoundingClientRect().bottom <= innerHeight
+                };
+                copies.forEach(copy => copy.remove());
+                scroller.scrollTop = 0;
+                return result;
+            }, {view, list});
+            assert.ok(scrolling.height > 80 && scrolling.scrolled > 0 && scrolling.fixed && scrolling.moved && scrolling.contained, `${section} internal scrolling at ${viewport.width}: ${JSON.stringify(scrolling)}`);
+            assert.equal(scrolling.outerScroll, 0);
+            assert.equal(scrolling.bodyScroll, 0);
+        }
+    }
     // Use the actual loading/error components to prove recoverability.
     const retry = await page.evaluate(async () => {
         const {showLibraryLoading,renderLibraryEmpty}=await import('/js/teacherLibraryControls.js');

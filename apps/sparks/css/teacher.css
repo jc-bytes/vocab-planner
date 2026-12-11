@@ -391,21 +391,31 @@ body {
 }
 
 .vocab-editor-heading {
-    --page-header-description-size: 0.86rem;
-    --page-header-description-weight: var(--font-weight-bold);
-    --page-header-description-line-height: normal;
-    align-items: flex-start;
-    margin-bottom: 0.7rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
 }
 
 .vocab-editor-title {
-    margin: 0.35rem 0 0;
+    margin: 0;
+    min-width: 0;
+    font-size: 1.05rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
+.vocab-editor-context { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#teacher-editor-view #back-to-dashboard { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; min-height: 36px; padding: 6px; margin: 0; }
+
 .vocab-editor-heading .teacher-toolbar {
-    padding-top: 1.55rem;
-    gap: 0.5rem;
+    padding-top: 0;
+    gap: 6px;
+    min-width: 0;
 }
+
+#teacher-editor-view .teacher-toolbar > .btn { width: auto; max-width: 100%; flex: 0 1 auto; }
 
 .vocab-editor-heading .teacher-toolbar .btn,
 .vocab-editor-heading .toolbar-menu-trigger {
@@ -536,22 +546,12 @@ body {
     height: 1rem;
 }
 
-.vocab-editor-subtitle {
-    max-width: 620px;
-    margin-top: 0.2rem;
-    color: var(--text-muted);
-}
-
-.vocab-editor-subtitle:empty {
-    display: none;
-}
-
 .vocab-editor-summary {
     display: flex;
     align-items: stretch;
     flex-wrap: wrap;
     gap: 0.35rem;
-    margin-bottom: 0.7rem;
+    margin-bottom: 8px;
 }
 
 .vocab-editor-stat {
@@ -560,20 +560,19 @@ body {
     align-items: baseline;
     gap: 0.35rem;
     min-width: 0;
-    min-height: 2rem;
-    padding: 0.28rem 0.55rem;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.025);
+    padding: 2px 8px;
+    border-inline-end: 1px solid var(--border-color);
 }
 
 .vocab-editor-stat span {
     color: var(--text-muted);
     font-size: var(--type-caption-size);
     font-weight: var(--type-caption-weight);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: normal;
 }
+
+.vocab-editor-stat:first-child { padding-inline-start: 0; }
+.vocab-editor-stat:last-child { border-inline-end: 0; }
 
 .vocab-editor-stat strong {
     min-width: 0;
@@ -586,28 +585,73 @@ body {
 
 .vocab-data-readiness {
     display: grid;
-    gap: 0.35rem;
-    margin-top: 0.45rem;
+    gap: 8px;
 }
 
-.vocab-data-readiness:empty {
-    display: none;
+.vocab-issues { position: relative; margin-inline-start: auto; align-self: center; }
+#vocab-issues-button { min-height: 32px; gap: 6px; color: #fde68a; white-space: nowrap; }
+.vocab-issues-panel {
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto auto;
+    z-index: 50;
+    width: min(380px, calc(100vw - 48px));
+    max-height: min(440px, var(--vocab-issues-available-height, calc(100dvh - 230px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--color-background);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .3);
 }
+.vocab-issues-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.vocab-issues-panel h3 { margin: 0; font-size: .9rem; }
+.vocab-issues-panel > header .btn { min-height: 36px; padding: 6px; }
 
 .vocab-data-issue {
     margin: 0;
-    padding: 0.45rem 0.6rem;
-    border: 1px solid rgba(251, 191, 36, 0.32);
-    border-radius: var(--radius-sm);
-    background: rgba(120, 53, 15, 0.2);
-    color: #fde68a;
+    padding: 8px 0;
+    border-top: 1px solid var(--border-color);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-line-height);
+}
+.vocab-data-issue h4 { margin: 0 0 4px; font-size: .85rem; }
+.vocab-data-issue p { margin: 0 0 4px; color: var(--text-muted); }
+.vocab-data-issue .btn { min-height: 36px; padding: 4px 0; color: #67d5f5; }
+@media (max-width: 700px), (pointer: coarse) {
+    #vocab-issues-button, .vocab-issues-panel .btn { min-height: 44px; }
+}
+@media (max-width: 700px) {
+    .vocab-editor-summary { flex-wrap: nowrap; gap: 0; }
+    .vocab-editor-stat { padding-inline: 4px; gap: 3px; }
+    .vocab-editor-stat:nth-child(2) > span { display: none; }
+    #vocab-issues-button { padding-inline: 6px; font-size: .75rem; }
+    .vocab-issues-panel {
+        position: fixed;
+        inset: auto 16px 16px auto;
+        width: min(380px, calc(100vw - 32px));
+        max-height: min(440px, calc(100dvh - 100px));
+    }
 }
 
 .vocab-editor-workspace {
     display: block;
 }
+
+#teacher-editor-view.active { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.vocab-quizzes-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.vocab-quizzes-toolbar > span, .vocab-quizzes-empty, .vocab-quiz-row span { color: var(--text-muted); font-size: .8rem; }
+.vocab-quiz-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+.vocab-quiz-info { display: grid; flex: 1; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.vocab-quiz-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.vocab-quiz-actions > .btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+@media (max-width: 600px) {
+    .vocab-quiz-row { flex-wrap: wrap; }
+    .vocab-quiz-info { flex-basis: 100%; }
+    .vocab-quiz-actions { margin-left: auto; }
+}
+#teacher-editor-view > :is(.vocab-editor-heading, .vocab-editor-summary, .vocab-editor-tabs) { flex: 0 0 auto; }
+#teacher-editor-view > .vocab-editor-workspace { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding: 4px; margin: -4px; }
 
 .vocab-editor-tab-panel,
 .vocab-words-panel {
@@ -618,9 +662,9 @@ body {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    margin: 0 0 0.85rem;
+    margin: 0 0 12px;
     overflow-x: auto;
-    padding: 0 0 0.45rem;
+    padding: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     scrollbar-gutter: stable;
 }
@@ -630,15 +674,16 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    min-height: 2.35rem;
-    padding: 0 0.85rem;
+    min-height: 36px;
+    padding: 6px 12px;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: var(--text-muted);
     font: inherit;
-    font-size: 0.9rem;
-    font-weight: 900;
+    font-size: .875rem;
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
 }
@@ -654,9 +699,9 @@ body {
 }
 
 .vocab-editor-tab.active {
-    color: #ffffff;
-    background: rgba(99, 102, 241, 0.22);
-    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.14);
+    color: var(--color-work-vocabulary);
+    background: transparent;
+    border-bottom-color: currentColor;
 }
 
 .vocab-editor-tab-panel {
@@ -709,8 +754,8 @@ body {
 
 .vocab-details-grid {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 0.65rem 0.75rem;
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+    gap: 10px;
     align-items: end;
 }
 
@@ -724,24 +769,32 @@ body {
     grid-column: 1 / -1;
 }
 
-.vocab-field-subject {
-    grid-column: span 6;
-}
-
+.vocab-field-subject,
 .vocab-field-grades,
-.vocab-field-week {
-    grid-column: span 3;
-}
-
+.vocab-field-week,
 .vocab-field-date,
 .vocab-field-trimester,
 .vocab-field-month {
-    grid-column: span 4;
+    grid-column: auto;
 }
 
 .vocab-field-desc textarea {
-    min-height: 4.3rem;
+    min-height: 60px;
+    height: 60px;
+    resize: vertical;
 }
+
+@media (max-width: 850px), (pointer: coarse) {
+    #teacher-editor-view .vocab-details-grid .form-group :is(input:not([type="hidden"]), select),
+    #teacher-editor-view :is(.vocab-editor-tab, .teacher-toolbar .btn, .teacher-toolbar .toolbar-menu-trigger, #back-to-dashboard) { min-height: 44px; }
+    #teacher-editor-view .vocab-details-grid .form-group :is(input:not([type="hidden"]), select) { height: 44px; }
+    #teacher-editor-view #back-to-dashboard { width: 44px; }
+}
+
+#teacher-editor-view .vocab-details-grid label { margin-bottom: 4px; font-size: .8rem; }
+#teacher-editor-view .vocab-details-grid :is(input:not([type="hidden"]), select) { min-height: 36px; height: 36px; padding-block: 6px; font-size: .875rem; }
+#teacher-editor-view .vocab-details-grid textarea { padding: 8px 12px; font-size: .875rem; }
+html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> #teacher-editor-view.active) { padding-top: 20px; }
 
 .vocab-editor-config-grid {
     display: grid;
@@ -753,6 +806,17 @@ body {
 .vocab-config-activities-panel {
     overflow: hidden;
 }
+
+#vocab-editor-panel-config .vocab-config-activities-panel,
+#teacher-editor-view .vocab-words-panel { padding: 0; border: 0; background: transparent; }
+#activity-preset-controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+#activity-preset-controls > p { margin: 0; font-size: .875rem; line-height: 1.4; }
+.activity-preset-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+#teacher-editor-view .activity-preset-choices .btn { width: auto; min-height: 36px; padding: 6px 12px; border-radius: 8px; font-size: .8rem; }
+#teacher-editor-view .activity-advanced-settings { border-top: 1px solid var(--border-color); }
+#teacher-editor-view .activity-advanced-settings > h3 { margin: 0; padding-block: 8px; font-size: .875rem; font-weight: 600; }
+#teacher-editor-view .activity-flow-choice { min-width: 940px; gap: 6px; padding: 4px 8px; }
+#teacher-editor-view .vocab-activity-config-header { gap: 6px; padding-inline: 8px; }
 
 .vocab-config-rewards-panel .vocab-editor-panel-header {
     margin-bottom: 0.75rem;
@@ -933,18 +997,22 @@ body {
 
 .vocab-words-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 8px;
+    margin-bottom: 8px;
 }
+
+.vocab-words-header > div { min-width: 0; }
+#vocab-words-summary { margin: 0; font-size: .8rem; }
 
 .vocab-words-tools {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.55rem;
-    flex: 0 1 430px;
-    min-width: min(100%, 320px);
+    gap: 8px;
+    flex: 0 1 360px;
+    min-width: 0;
 }
 
 .vocab-word-filter-label {
@@ -966,23 +1034,69 @@ body {
 }
 
 .vocab-word-filter-label input {
-    min-height: 2.45rem;
+    min-height: 36px;
     padding-left: 2rem;
     font-size: 0.92rem;
 }
 
 .vocab-words-tools .btn {
     flex: 0 0 auto;
-    min-height: 2.45rem;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: .8rem;
 }
+
+#teacher-editor-view .vocab-words-tools .accent-btn { color: var(--color-work-vocabulary); background: color-mix(in srgb, var(--color-work-vocabulary) 14%, transparent); border: 1px solid color-mix(in srgb, var(--color-work-vocabulary) 35%, var(--border-color)); border-radius: 8px; box-shadow: none; }
 
 #teacher-editor-view .words-grid {
     grid-template-columns: 1fr;
     gap: 0;
-    margin-top: 0.85rem;
+    margin-top: 8px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: var(--radius-md);
     overflow: hidden;
+}
+
+#teacher-editor-view .vocab-editor-workspace:has(> #vocab-editor-panel-words.active #word-modal:not(.hidden)) { overflow: hidden; }
+#vocab-editor-panel-words.active:has(#word-modal:not(.hidden)) { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#vocab-editor-panel-words.active:has(#word-modal:not(.hidden)) > .vocab-words-header { flex: 0 0 auto; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); gap: 12px; flex: 1 1 0; min-height: 0; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) > #words-container { min-height: 0; margin-top: 0; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) .word-card { grid-template-columns: minmax(0, 1fr) auto; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) .word-card .word-header { grid-column: 1; grid-row: 1; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) .word-card .actions { grid-column: 2; grid-row: 1; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) .word-card .word-definition { grid-column: 1 / -1; grid-row: 2; }
+#teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) .word-hunt-card-toggle { grid-column: 1 / -1; grid-row: 3; }
+#teacher-editor-view .word-card.is-editing { background: color-mix(in srgb, var(--color-work-vocabulary) 12%, transparent); }
+#word-modal.word-editor-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--color-control-background); overflow: hidden; }
+.word-editor-header, .word-editor-footer { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 8px 10px; }
+.word-editor-header { justify-content: space-between; border-bottom: 1px solid var(--border-color); }
+.word-editor-header h3 { margin: 0; font-size: 1rem; }
+.word-editor-footer { justify-content: flex-end; border-top: 1px solid var(--border-color); }
+.word-editor-body { flex: 1 1 0; min-height: 0; padding: 10px; overflow-y: auto; overscroll-behavior: contain; }
+.word-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
+#word-modal .form-group { min-width: 0; margin: 0; }
+.word-editor-wide { grid-column: 1 / -1; }
+#word-modal label { margin-bottom: 4px; font-size: .8rem; }
+#word-modal :is(input:not([type="checkbox"]), select, textarea) { min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: .875rem; }
+#word-modal select { padding-inline-end: 32px; }
+#word-modal textarea { height: 56px; min-height: 56px; resize: vertical; }
+#word-modal .word-hunt-modal-toggle { min-height: 36px; margin: 0; gap: 8px; }
+#word-modal input[type="checkbox"] { appearance: auto; width: 16px; height: 16px; min-height: 16px; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--color-work-vocabulary); }
+#word-modal .btn { width: auto; min-height: 36px; margin: 0; padding: 6px 12px; border-radius: 8px; font-size: .8rem; }
+#word-modal .word-editor-header .btn { width: 36px; padding: 6px; }
+#word-editor-error { margin: 0 0 10px; padding: 8px; border: 1px solid var(--color-danger); border-radius: 6px; font-size: .8rem; }
+#word-editor-error:empty { display: none; }
+@media (max-width: 1000px) {
+    #teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) { grid-template-columns: minmax(0, 1fr); }
+    #teacher-editor-view .vocab-word-workspace:has(> .word-editor-panel:not(.hidden)) > #words-container,
+    #teacher-editor-view:has(#vocab-editor-panel-words.active #word-modal:not(.hidden)) .vocab-words-header,
+    #teacher-editor-view:has(#vocab-editor-panel-words.active #word-modal:not(.hidden)) > .vocab-editor-summary > .vocab-editor-stat,
+    #teacher-editor-view:has(#vocab-editor-panel-words.active #word-modal:not(.hidden)) .vocab-editor-heading .teacher-toolbar { display: none; }
+}
+@media (max-width: 700px), (pointer: coarse) {
+    #word-modal :is(input:not([type="checkbox"]), select, .btn, .word-hunt-modal-toggle) { min-height: 44px; }
+    #word-modal .word-editor-header .btn { width: 44px; }
 }
 
 .teacher-vocab-library-header {
@@ -3596,10 +3710,10 @@ body {
 
 #teacher-editor-view .word-card {
     display: grid;
-    grid-template-columns: minmax(150px, 0.32fr) minmax(260px, 1fr) auto auto;
+    grid-template-columns: minmax(110px, 0.32fr) minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 0.65rem 0.9rem;
-    padding: 0.72rem 0.9rem;
+    gap: 4px 12px;
+    padding: 4px 8px;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 0;
@@ -3607,7 +3721,7 @@ body {
 }
 
 #teacher-editor-view .word-card.word-hunt-controls-hidden {
-    grid-template-columns: minmax(150px, 0.32fr) minmax(260px, 1fr) auto;
+    grid-template-columns: minmax(110px, 0.32fr) minmax(0, 1fr) auto;
 }
 
 #teacher-editor-view .word-card .word-header {
@@ -3620,7 +3734,7 @@ body {
 #teacher-editor-view .word-card h3 {
     min-width: 0;
     margin: 0;
-    font-size: 0.98rem;
+    font-size: .875rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
 }
@@ -3628,8 +3742,10 @@ body {
 #teacher-editor-view .word-card p {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.9rem;
+    font-size: .875rem;
     line-height: 1.35;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 #teacher-editor-view .word-card:last-child {
@@ -3648,13 +3764,33 @@ body {
 }
 
 #teacher-editor-view .word-card .actions .btn {
-    width: 2rem;
-    min-height: 2rem;
+    width: 36px;
+    min-height: 36px;
     padding: 0;
 }
 
 #teacher-editor-view .word-card .delete-btn {
     color: var(--danger-color);
+}
+
+#teacher-editor-view .word-hunt-card-toggle { margin: 0; min-height: 36px; font-size: .8rem; }
+#teacher-editor-view .word-hunt-selection-summary { padding: 8px; gap: 8px; }
+
+@media (max-width: 700px), (pointer: coarse) {
+    #teacher-editor-view :is(.activity-preset-choices .btn, .activity-flow-choice select, .activity-flow-choice input, .vocab-words-tools .btn, .vocab-word-filter-label input, .word-hunt-card-toggle, .word-hunt-selection-summary .btn, .word-card .actions .btn) { min-height: 44px; }
+    #teacher-editor-view .word-card .actions .btn { width: 44px; }
+}
+
+@media (max-width: 700px) {
+    #teacher-editor-view .vocab-editor-heading { gap: 6px; margin-bottom: 4px; }
+    #teacher-editor-view > .vocab-editor-summary { margin-bottom: 4px; }
+    #teacher-editor-view > .vocab-editor-tabs { margin-bottom: 4px; }
+    #teacher-editor-view .vocab-editor-heading .teacher-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #teacher-editor-view .vocab-editor-heading .teacher-toolbar > .btn { min-width: 0; white-space: normal; padding-inline: 6px; line-height: 1.3; }
+    #teacher-editor-view .vocab-editor-heading .teacher-toolbar > .split-action { align-self: stretch; }
+    #teacher-editor-view .vocab-editor-heading .split-action-main { flex: 1 1 auto; }
+    #teacher-editor-view .activity-preset-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    #teacher-editor-view .activity-preset-choices .btn { width: 100%; padding-inline: 6px; white-space: normal; line-height: 1.3; }
 }
 
 .word-card h3 {
@@ -3933,6 +4069,18 @@ body {
 }
 
 /* Utilities */
+.teacher-main:has(> .teacher-page-loading) { position: relative; }
+.teacher-main > .view[data-page-loading="true"],
+.teacher-main > .view[data-page-loading="true"] * { visibility: hidden !important; }
+.teacher-page-loading { position: absolute; inset: 0; padding: inherit; overflow: hidden; }
+.teacher-tab-shell { animation: teacher-navigation-enter 180ms ease-out; }
+.teacher-session-restoring .teacher-tab { animation: teacher-navigation-pending 1.5s ease-in-out infinite; }
+@keyframes teacher-navigation-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes teacher-navigation-pending { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .teacher-tab-shell, .teacher-session-restoring .teacher-tab { animation: none; }
+}
+
 .hidden {
     display: none !important;
 }
@@ -4595,12 +4743,12 @@ button.activity-card {
 
     .vocab-editor-heading .teacher-toolbar .toolbar-menu,
     .vocab-editor-heading .teacher-toolbar .split-action {
-        flex: 1 1 180px;
+        flex: 0 0 auto;
     }
 
     .vocab-editor-heading .teacher-toolbar .toolbar-menu-trigger,
     .vocab-editor-heading .teacher-toolbar .split-action-main {
-        width: 100%;
+        width: auto;
     }
 
     .vocab-editor-heading .toolbar-menu-panel {
@@ -4613,18 +4761,17 @@ button.activity-card {
     }
 
     .vocab-editor-stat {
-        flex: 1 1 150px;
+        flex: 0 1 auto;
     }
 
     .vocab-editor-field-grid,
-    .vocab-details-grid,
     .vocab-count-grid {
         grid-template-columns: 1fr;
     }
 
-    .vocab-details-grid .form-group {
-        grid-column: 1 / -1;
-    }
+    .vocab-editor-heading { grid-template-columns: minmax(0, 1fr); }
+    .vocab-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vocab-details-grid .vocab-field-subject { grid-column: 1 / -1; }
 
     .vocab-words-header {
         align-items: stretch;
@@ -4633,13 +4780,17 @@ button.activity-card {
 
     .vocab-words-tools {
         align-items: stretch;
-        flex-direction: column;
+        flex-direction: row;
+        flex-wrap: wrap;
         flex-basis: auto;
+        width: 100%;
     }
 
     .vocab-words-tools .btn {
-        width: 100%;
+        width: auto;
     }
+
+    .vocab-word-filter-label { flex: 1 1 100px; }
 
     .vocab-editor-tabs {
         align-items: stretch;
@@ -4647,25 +4798,27 @@ button.activity-card {
     }
 
     .vocab-editor-tab {
-        flex: 1 1 0;
-        min-width: 112px;
+        flex: 0 0 auto;
+        min-width: 0;
     }
 
-    #teacher-editor-view .word-card {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.65rem;
-        padding: 1rem;
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-radius: var(--radius-md);
+    #teacher-editor-view .word-card,
+    #teacher-editor-view .word-card.word-hunt-controls-hidden {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 8px;
+        padding: 8px;
     }
 
     #teacher-editor-view .word-card .word-header,
     #teacher-editor-view .word-card .word-definition,
     #teacher-editor-view .word-image-path,
-    #teacher-editor-view .word-card .actions,
     #teacher-editor-view .word-hunt-card-toggle {
         grid-column: 1 / -1;
     }
+
+    #teacher-editor-view .word-card .word-header { grid-column: 1; grid-row: 1; }
+    #teacher-editor-view .word-card .word-definition { grid-row: 2; }
+    #teacher-editor-view .word-card .actions { grid-column: 2; grid-row: 1; }
 
     #teacher-editor-view .word-card p {
         max-width: 100%;
@@ -4673,7 +4826,7 @@ button.activity-card {
     }
 
     #teacher-editor-view .word-card .actions {
-        justify-self: start;
+        justify-self: end;
     }
 
     #teacher-editor-view .word-card .actions .btn {
@@ -5084,7 +5237,7 @@ button.activity-card {
         --teacher-shell-chrome-bg: #081225;
         --teacher-sidebar-transition-duration: 280ms;
         --teacher-sidebar-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
-        display: block;
+        display: flow-root;
         box-sizing: border-box;
         width: 100%;
         max-width: none;
@@ -5306,7 +5459,10 @@ button.activity-card {
         box-sizing: border-box;
         width: auto;
         max-width: none;
-        min-height: calc(100svh - var(--teacher-shell-topbar-height) - var(--teacher-shell-frame-gap));
+        height: calc(100svh - var(--teacher-shell-topbar-height) - var(--teacher-shell-frame-gap));
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
         margin-top: var(--teacher-shell-topbar-height);
         margin-right: var(--teacher-shell-frame-gap);
         margin-bottom: var(--teacher-shell-frame-gap);
@@ -5569,7 +5725,7 @@ button.activity-card {
 
 /* Header controls must be styled before lazy workspace modules load. */
 /* Keep the native select for keyboard and platform picker behavior. */
-.teacher-class-switcher { position: relative; display: grid; grid-template-columns: 1.15rem minmax(0, 1fr) .85rem; align-items: center; gap: .65rem; box-sizing: border-box; width: 100%; max-width: 22rem; min-width: 0; min-height: 40px; margin: 0; padding: .3rem .75rem; border: 1px solid var(--color-border); border-radius: .65rem; background: var(--color-control-background, #101a30); color: var(--color-text); cursor: pointer; }
+.teacher-class-switcher { position: relative; display: grid; grid-template-columns: 1.15rem minmax(0, 1fr) .85rem; align-items: center; gap: .65rem; box-sizing: border-box; width: 100%; max-width: 22rem; min-width: 0; min-height: 44px; margin: 0; padding: .3rem .75rem; border: 1px solid var(--color-border); border-radius: .65rem; background: var(--color-control-background, #101a30); color: var(--color-text); cursor: pointer; }
 .teacher-class-switcher[hidden] { display: none; }
 .teacher-class-switcher:hover { border-color: var(--color-interactive, #adc6ff); }
 .teacher-class-switcher:focus-within { outline: 2px solid var(--color-focus, #adc6ff); outline-offset: 2px; }
@@ -5581,12 +5737,15 @@ button.activity-card {
 .teacher-class-switcher select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; opacity: 0; cursor: pointer; }
 html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .teacher-top-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; }
 .teacher-top-bar-copy { grid-column: 1; }
-.teacher-class-controls { grid-column: 2; display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.teacher-class-controls.classrooms { grid-column: 2; display: flex; align-items: center; gap: .35rem; min-width: 0; margin-inline: 0; }
 .teacher-top-bar-school { grid-column: 3; justify-self: end; max-width: 100%; margin-left: 0; font-size: .75rem; color: var(--color-text-muted, #aab6d0); }
+@media (601px <= width <= 1120px) {
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .teacher-top-bar { box-sizing: border-box; min-height: 64px; }
+}
 @media (max-width: 600px) {
     html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .teacher-top-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: .5rem; }
     .teacher-top-bar-school { grid-column: 2; }
-    .teacher-class-controls { grid-column: 1 / -1; grid-row: 2; }
+    .teacher-class-controls.classrooms { grid-column: 1 / -1; grid-row: 2; }
     .teacher-class-controls:has(> label[hidden]) { display: none; }
-    .teacher-class-switcher { max-width: none; min-height: 44px; }
+    .teacher-class-switcher { max-width: none; }
 }

@@ -2,10 +2,15 @@ import { installTeacherQuizBrowserMethods } from './teacherQuizBrowserMethods.js
 import { installTeacherQuizCoreMethods } from './teacherQuizCoreMethods.js';
 import { QUIZ_VOCABULARY_BROWSER_CAPABILITIES } from './teacherQuizVocabularyBrowserAdapter.js';
 import { loadVocabularyFile } from './services/vocabularyApi.js';
+import { teacherQuizDraftMethods } from './teacherQuizDraftMethods.js';
+import { QuizDraftCloudStore } from './teacherQuizCloudStore.js';
+import { quizDraftsRepository } from './services/quizDraftsRepository.js';
+import { sparksRepository } from './services/sparksRepository.js';
 
 class TeacherQuizFeatureContext {}
 installTeacherQuizCoreMethods(TeacherQuizFeatureContext);
 installTeacherQuizBrowserMethods(TeacherQuizFeatureContext);
+Object.assign(TeacherQuizFeatureContext.prototype, teacherQuizDraftMethods);
 
 export function createTeacherQuizFeature(dependencies = {}) {
     const context = new TeacherQuizFeatureContext();
@@ -34,6 +39,7 @@ export function createTeacherQuizFeature(dependencies = {}) {
         feedback: dependencies.feedback,
         storage: dependencies.storage || localStorage,
         getOwnedStorageKey: dependencies.getOwnedStorageKey,
+        loadSparks: dependencies.loadSparks || (() => sparksRepository.list()),
         loadVocabularyFile: dependencies.loadVocabularyFile || loadVocabularyFile,
         loadQuizMaker: dependencies.loadQuizMaker || (() => import('./quizMaker.js?v=docx-logo-20260530'))
     });
@@ -49,7 +55,13 @@ export function createTeacherQuizFeature(dependencies = {}) {
     context.quizMaker = null;
     context.quizMakerVocabKey = null;
     context.quizEditorOpen = false;
-    context.quizReturnView = 'quizzes';
+    context.quizReturnView = 'editor';
+    const storageOwner = context.getOwnedStorageKey('quiz-owner');
+    context.isQuizOwnerCurrent = () => !context.destroyed && context.getOwnedStorageKey('quiz-owner') === storageOwner;
+    context.quizCloudStore = new QuizDraftCloudStore({ storage: context.storage, getOwnedStorageKey: context.getOwnedStorageKey,
+        repository: dependencies.quizDraftsRepository || quizDraftsRepository,
+        isCurrent: context.isQuizOwnerCurrent,
+        onStatus: (status, id) => context.updateQuizSaveStatus(status, id) });
 
     return Object.freeze({
         show(options = {}) {
@@ -60,6 +72,9 @@ export function createTeacherQuizFeature(dependencies = {}) {
         },
         open(options = {}) {
             return context.openQuizMaker(options);
+        },
+        list() {
+            return context.showVocabularyQuizzes();
         },
         destroy() {
             context.destroyQuizFeature();

@@ -5,6 +5,7 @@ import { showLibraryLoading } from './teacherLibraryControls.js';
 import { renderLibraryViewToggle } from './learningLibraryView.js';
 import { $, createElement } from './main.js';
 import { requestWithTimeout } from './services/requestReliability.js';
+import { loadLibraryTopics } from './services/libraryTopicsRepository.js';
 
 export function createTeacherVocabularyBrowserFeature(dependencies) {
     let active = false, destroyed = false, generation = 0, currentScope = () => false, hasLoaded = false;
@@ -45,17 +46,16 @@ export function createTeacherVocabularyBrowserFeature(dependencies) {
     Object.assign(context, {
 getTeacherVocabularyViewMode(drilldown = this.libraryDrilldown || {}) {
         const depth = this.getTeacherVocabularyViewDepth(drilldown);
-        const savedMode = this.teacherVocabularyViewModes?.[depth];
+        const savedMode = this.teacherVocabularyViewModes?.library ?? this.teacherVocabularyViewModes?.root ?? this.teacherVocabularyViewModes?.[depth];
         return savedMode === 'rows' || savedMode === 'cards'
             ? savedMode
             : this.getDefaultTeacherVocabularyViewMode(depth);
     },
 setTeacherVocabularyViewMode(mode) {
         if (!this.isBrowserCurrent()) return;
-        const depth = this.getTeacherVocabularyViewDepth();
         this.teacherVocabularyViewModes = {
             ...(this.teacherVocabularyViewModes || {}),
-            [depth]: mode === 'rows' ? 'rows' : 'cards'
+            library: mode === 'rows' ? 'rows' : 'cards'
         };
         try { localStorage.setItem('teacher_vocabulary_view_modes', JSON.stringify(this.teacherVocabularyViewModes)); }
         catch { /* The in-memory choice still applies when preference storage is unavailable. */ }
@@ -96,12 +96,16 @@ renderTeacherVocabularyViewControls() {
             if (!keepContent) showLibraryLoading(list, 'Loading vocabulary materials...');
             list.setAttribute('aria-busy', 'true');
             try {
-                const { items, stale, localCopyIds = [] } = await requestWithTimeout(() => dependencies.loadCatalog({ forceRefresh: options.forceRefresh === true }),
+                const [catalog, topics] = await requestWithTimeout(() => Promise.all([
+                    dependencies.loadCatalog({ forceRefresh: options.forceRefresh === true }), loadLibraryTopics()
+                ]),
                     { timeoutMs: options.timeoutMs || 10000, label: 'Loading vocabulary materials' });
+                const { items, stale, localCopyIds = [] } = catalog;
                 if (!current() || stale || !list.isConnected) return;
                 list.removeAttribute('aria-busy');
                 hasLoaded = true;
                 context.libraryItems = items;
+                context.libraryTopicState = topics;
                 context.localCopyIds = new Set(localCopyIds);
                 context.renderLibraryBrowser(list);
                 context.refreshIcons();

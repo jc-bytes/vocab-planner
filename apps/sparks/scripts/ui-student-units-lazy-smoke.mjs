@@ -69,6 +69,10 @@ try {
         });
         await page.goto(`${baseUrl}/student.html#/units`, { waitUntil: 'domcontentloaded' });
         await waiting;
+        assert.equal(await page.locator('#vocab-selection-view .section-header').isVisible(), false);
+        assert.equal(await page.locator('#vocab-list .student-page-skeleton').isVisible(), true);
+        assert.equal(await page.locator('#student-tab-shell').isVisible(), true);
+        assert.equal(await page.locator('#student-tab-shell').evaluate(element => element.inert), false);
         await page.evaluate(() => studentApp.navigateTo({ view: 'arcade' }));
         await page.locator('#arcade-view.active').waitFor();
         release(); await page.waitForLoadState('networkidle');

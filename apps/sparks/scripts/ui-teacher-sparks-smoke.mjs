@@ -33,6 +33,8 @@ try {
         } else await route.abort();
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.addStyleTag({url:`${baseUrl}/css/theme.css`});
+    await page.addStyleTag({url:`${baseUrl}/css/teacher-library-workspace.css`});
     const initial = await page.evaluate(async () => {
         try {
         document.body.innerHTML = `
@@ -46,8 +48,8 @@ try {
                             <input id="spark-id"><select id="spark-type"><option value="cool_fact">Cool fact</option></select>
                             <input id="spark-title-input"><textarea id="spark-text-input"></textarea><textarea id="spark-why-input"></textarea>
                             <select id="spark-check-mode-input"><option value="reading_only">Reading only</option><option value="optional">Optional</option></select>
-                            <textarea id="spark-question-input"></textarea>
-                            ${[6, 7, 8, 9].map(grade => `<input id="spark-grade-question-${grade}-input"><input id="spark-target-grade-${grade}-input" type="checkbox" value="${grade}">`).join('')}
+                            ${[6, 7, 8, 9].map(grade => `<input data-spark-question-grade="${grade}" type="checkbox"><input id="spark-target-grade-${grade}-input" type="checkbox" value="${grade}">`).join('')}
+                            <div id="spark-question-grade-tabs"></div><h4 id="spark-current-grade-heading"></h4>
                             <input id="spark-source-title-input"><input id="spark-source-url-input"><input id="spark-scheduled-date-input" type="date">
                             <input id="spark-status-input" value="draft">
                             <div id="spark-question-builder-group"><div id="spark-question-builder"></div><button id="add-spark-question-btn" type="button">Add question</button></div>
@@ -140,10 +142,41 @@ try {
     await page.locator('#add-spark-btn').click();
     await page.locator('#spark-title-input').fill('Architecture smoke Spark');
     await page.locator('#spark-text-input').fill('This verifies the explicit lazy feature workflow.');
-    await page.locator('#spark-check-mode-input').selectOption('reading_only');
+    await page.locator('#spark-check-mode-input').selectOption('optional');
+    if (await page.locator('[data-spark-question-grade]:checked').count() !== 0) throw new Error('New Sparks must not require question sets for every suggested grade.');
+    await page.locator('[data-spark-question-grade="6"]').check();
+    await page.locator('#add-spark-question-btn').click();
+    await page.getByLabel('Question 1 prompt', { exact: true }).fill('Explain your sixth grade example.');
+    await page.getByLabel('Question 1 type', { exact: true }).selectOption('multiple_choice');
+    await page.getByLabel('Question 1 option 1', { exact: true }).fill('First choice');
+    await page.getByLabel('Question 1 option 2', { exact: true }).fill('Second choice');
+    await page.getByLabel('Mark option 2 correct', { exact: true }).check();
+    await page.locator('[data-spark-question-grade="7"]').check();
+    await page.locator('#add-spark-question-btn').click();
+    await page.locator('[data-spark-question-grade="7"]').uncheck();
+    await page.locator('[data-spark-question-grade="9"]').check();
+    await page.locator('#add-spark-question-btn').click();
+    await page.locator('#save-spark-draft-btn').click();
+    await page.waitForFunction(() => document.querySelector('#spark-modal-status').textContent.includes('Grade 9:'));
+    if (await page.evaluate(() => window.teacherSparksSmoke.counts().saveCalls) !== 0) throw new Error('An unfinished selected grade must not save.');
+    await page.getByLabel('Question 1 prompt', { exact: true }).fill('Explain your ninth grade decision.');
+    await page.getByRole('tab', { name: 'Grade 6', exact: true }).click();
+    if (await page.getByLabel('Question 1 type', { exact: true }).inputValue() !== 'multiple_choice') throw new Error('Switching grades lost the question type.');
+    for (let questionNumber = 2; questionNumber <= 8; questionNumber += 1) {
+        await page.locator('#add-spark-question-btn').click();
+        await page.getByLabel(`Question ${questionNumber} prompt`, { exact: true }).fill(`Explain sixth grade idea ${questionNumber}.`);
+    }
+    if (await page.locator('#add-spark-question-btn').isDisabled()) throw new Error('Adding questions must not have a count limit.');
+    await page.getByRole('tab', { name: 'Grade 9', exact: true }).click();
+    await page.getByRole('tab', { name: 'Grade 6', exact: true }).click();
+    if (await page.locator('.spark-question-editor').count() !== 8) throw new Error('Grade switching truncated the question set.');
     await page.locator('#spark-target-grade-6-input').check();
     await page.locator('#save-spark-draft-btn').click();
     await page.waitForFunction(() => window.teacherSparksSmoke.counts().saveCalls === 1);
+    const saved = await page.evaluate(() => window.teacherSparksSmoke.rows[0]);
+    if (saved.gradeQuestions['6'].length !== 8) throw new Error('Saving truncated the question set.');
+    if (Object.keys(saved.gradeQuestions).join() !== '6,9' || saved.gradeQuestions['6'][0].correctOption !== 1 || saved.gradeQuestions['9'][0].type !== 'short_text') throw new Error('Save must retain only selected grade sets and their separate question types.');
+    if (saved.targetGrades.length !== 4) throw new Error('Question grades must not restrict suggested assignment grades.');
     await page.locator('#teacher-spark-editor-view').waitFor({ state: 'hidden' });
     if (await page.locator('[data-spark-action=assign]').count() !== 0) throw new Error('A school member without teacher authority could assign a Spark.');
     await page.evaluate(async () => {
@@ -152,7 +185,9 @@ try {
         await schoolContext.load('teacher-smoke');
         await window.teacherSparksSmoke.manager.showSparksView();
     });
-    await page.locator('.teacher-material-item').filter({ has: page.locator('[data-spark-action=assign]') }).first().locator('.floating-action-menu-trigger').click();
+    const material = page.locator('.teacher-material-item').filter({ has: page.locator('[data-spark-action=assign]') }).first();
+    if (await material.evaluate(element => getComputedStyle(element).borderInlineStartColor) !== 'rgb(214, 163, 255)') throw new Error('Spark library must use the shared orchid accent.');
+    await material.locator('.floating-action-menu-trigger').click();
     await page.locator('[data-spark-action=assign]').first().click();
     await page.waitForFunction(() => window.sparkPublishedContext?.kind === 'spark' && window.sparkPublishedContext?.materialId);
     await page.evaluate(() => window.teacherSparksSmoke.manager.showSparkEditor({ materialId: window.sparkPublishedContext.materialId }));

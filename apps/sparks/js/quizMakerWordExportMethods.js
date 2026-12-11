@@ -276,6 +276,7 @@ function documentChildren(quizMaker, logoBuffer = null) {
             { bold: true, before: 260, after: 80 }
         ));
         children.push(paragraph(section.instructions, { italic: true, after: 160 }));
+        if (section.reading) section.reading.split(/\n\s*\n/).forEach(text => children.push(paragraph(text, { after: 120 })));
         (section.questions || []).forEach((question, questionIndex) => {
             children.push(...questionBlocks(question, questionIndex + 1));
         });
@@ -325,10 +326,8 @@ export async function buildQuizWordDocumentBlob(quizMaker, logoBuffer = null) {
 class QuizMakerWordExportMethods {
     async exportAsWord() {
         if (this.disposed) return false;
+        this.flushSectionUpdates();
         const lifecycleGeneration = this.lifecycleGeneration;
-        if (!this.questions.length) {
-            this.generateQuizFromSections();
-        }
 
         try {
             this.updateTotalPoints();

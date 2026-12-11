@@ -348,6 +348,7 @@ export class StudentShell {
             if (preserveLoadingLayout) {
                 shell.inert = true;
                 shell.setAttribute('aria-hidden', 'true');
+                return;
             } else {
                 delete shell.dataset.sessionReserved;
                 shell.inert = false;

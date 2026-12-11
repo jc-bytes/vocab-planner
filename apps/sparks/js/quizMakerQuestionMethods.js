@@ -1,43 +1,50 @@
 import { createUniqueId, shuffled } from './randomUtils.js';
+import { getQuizWords, getQuizRelations, getQuizQuestionSourceWords, quizWordKey } from './quizMakerCapacity.js';
 
 class QuizMakerQuestionMethods {
     addQuestions(type, count, basePoints = 1, options = {}) {
         const newQuestions = this.generateQuestions(type, count, basePoints, options);
+        if (options.id) newQuestions.forEach(question => { question.sectionId = options.id; });
         this.questions = [...this.questions, ...newQuestions];
     }
 
     generateQuestions(type, count, basePoints = 1, options = {}) {
-        const words = this.vocabSet.words.filter(w => w.word && w.definition);
-        if (words.length === 0) {
-            alert('No valid words in this vocabulary set.');
-            return [];
-        }
+        const allWords = getQuizWords(this.vocabSet, type);
+        const used = new Set((this.questions || []).filter(question => (question.sourceType || (question.type === 'matching_section' ? 'matching' : question.type)) === type)
+            .flatMap(question => getQuizQuestionSourceWords(question, allWords)).map(quizWordKey));
+        const previous = new Set((options.previousSourceWords || []).map(quizWordKey));
+        const words = shuffled(allWords.filter(word => !used.has(quizWordKey(word.word))))
+            .sort((first, second) => Number(previous.has(quizWordKey(first.word))) - Number(previous.has(quizWordKey(second.word))));
+        const puzzleLimit = type === 'wordsearch' ? 15 : type === 'crossword' ? 8 : words.length;
+        count = Math.min(Math.max(0, Number.parseInt(count, 10) || 0), words.length, puzzleLimit);
+        if (count === 0) return [];
 
         const generated = [];
         for (let i = 0; i < count; i++) {
-            const w = words[Math.floor(Math.random() * words.length)];
+            const w = words[i];
             const id = createUniqueId('quiz-question-');
 
-            let q = { id, type, points: basePoints };
+            let q = { id, type, points: basePoints, sourceType: type, sourceWords: [w.word] };
 
             if (type === 'mc') {
-                const distractors = this.getDistractors(w, words, 3);
+                const distractors = this.getDistractors(w, allWords, 3);
                 const options = shuffled([w.word, ...distractors]);
                 q.prompt = w.definition;
                 q.options = options;
                 q.answer = w.word;
                 q.points = basePoints;
             } else if (type === 'sata') {
-                const choiceCount = Math.max(3, parseInt(options.choices) || 5);
+                const choiceCount = Math.min(8, allWords.length, Math.max(3, parseInt(options.choices) || 5));
                 const correctCount = Math.min(choiceCount - 1, Math.max(2, parseInt(options.correct) || 2));
-                const correctWords = shuffled(words).slice(0, correctCount);
-                const wrongWords = shuffled(words.filter(item => !correctWords.includes(item))).slice(0, choiceCount - correctCount);
+                const start = allWords.findIndex(item => item.word === w.word);
+                const correctWords = Array.from({ length: correctCount }, (_, offset) => allWords[(start + offset) % allWords.length]);
+                const wrongWords = shuffled(allWords.filter(item => !correctWords.includes(item))).slice(0, choiceCount - correctCount);
                 const correctOptions = correctWords.map(item => ({
                     text: `${item.word} means "${item.definition}".`,
                     correct: true
                 }));
                 const wrongOptions = wrongWords.map(item => {
-                    const wrongDefinition = shuffled(words.filter(other => other.word !== item.word))[0]?.definition || item.definition;
+                    const wrongDefinition = shuffled(allWords.filter(other => other.definition !== item.definition))[0].definition;
                     return {
                         text: `${item.word} means "${wrongDefinition}".`,
                         correct: false
@@ -48,14 +55,11 @@ class QuizMakerQuestionMethods {
                 q.answer = q.options.filter(option => option.correct).map(option => option.text);
                 q.points = basePoints;
             } else if (type === 'tf') {
-                const isTrue = Math.random() > 0.5;
+                const wrongWords = allWords.filter(other => quizWordKey(other.definition) !== quizWordKey(w.definition));
+                const isTrue = wrongWords.length === 0 || Math.random() > 0.5;
                 let text = `${w.word} means "${w.definition}".`;
                 if (!isTrue) {
-                    const wrong = this.getDistractors(w, words, 1)[0];
-                    text = `${w.word} means "${wrong}".`; // wrong is just the word string from getDistractors? No, need definition.
-                    // Fix getDistractors to return objects or handle this better.
-                    // Let's redo getDistractors to return word objects.
-                    const wrongWord = words.find(o => o.word !== w.word) || w;
+                    const wrongWord = shuffled(wrongWords)[0];
                     text = `${w.word} means "${wrongWord.definition}".`;
                 }
                 q.prompt = text;
@@ -77,7 +81,9 @@ class QuizMakerQuestionMethods {
                 q = {
                     id,
                     type: 'matching_section',
-                    points: (basePoints || 1) * pairs.length,
+                    sourceType: type,
+                    sourceWords: selectedWords.map(word => word.word),
+                    points: basePoints * pairs.length,
                     pairs: pairs,
                     prompt: 'Match the terms with their definitions.'
                 };
@@ -89,16 +95,13 @@ class QuizMakerQuestionMethods {
                 q.answer = w.definition;
                 q.points = basePoints;
             } else if (type === 'synonym') {
-                // Synonym/Antonym MC question
-                const isSynonym = Math.random() > 0.5;
-                const distractors = this.getDistractors(w, words, 3);
-                const options = shuffled([w.word, ...distractors]);
-                q.prompt = isSynonym ?
-                    `Which word is a SYNONYM (similar meaning) of "${w.definition}"?` :
-                    `Which word is an ANTONYM (opposite meaning) of "${w.definition}"?`;
-                q.options = options;
-                q.answer = w.word;
-                q.type = 'synonym'; // Render like MC but keep its own section
+                const relations = getQuizRelations(w);
+                const relation = shuffled(relations)[0];
+                const excluded = new Set([quizWordKey(w.word), ...relations.map(item => quizWordKey(item.answer))]);
+                const distractors = shuffled(getQuizWords(this.vocabSet).filter(item => !excluded.has(quizWordKey(item.word)))).slice(0, 3).map(item => item.word);
+                q.prompt = `Which word is ${relation.kind === 'SYNONYM' ? 'a SYNONYM (similar meaning)' : 'an ANTONYM (opposite meaning)'} of "${w.word}"?`;
+                q.options = shuffled([relation.answer, ...distractors]);
+                q.answer = relation.answer;
                 q.points = basePoints;
             } else if (type === 'wordsearch') {
                 // Word Search - create one puzzle with multiple words
@@ -109,6 +112,8 @@ class QuizMakerQuestionMethods {
                 q = {
                     id,
                     type: 'wordsearch',
+                    sourceType: type,
+                    sourceWords: puzzleData.words,
                     points: basePoints,
                     grid: puzzleData.grid,
                     words: puzzleData.words,
@@ -125,6 +130,8 @@ class QuizMakerQuestionMethods {
                 q = {
                     id,
                     type: 'crossword',
+                    sourceType: type,
+                    sourceWords: [...puzzleData.clues.across, ...puzzleData.clues.down].map(clue => clue.answer),
                     points: basePoints,
                     grid: puzzleData.grid,
                     clues: puzzleData.clues,

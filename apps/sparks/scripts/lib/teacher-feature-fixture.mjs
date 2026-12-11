@@ -18,19 +18,19 @@ export async function installTeacherFeatureFixture(page) {
         const url = new URL(route.request().url()), name = url.pathname.split('/').at(-1);
         calls.push(name); let data = [];
         if (url.pathname.startsWith('/auth/v1/')) data = name === 'user' ? user : { user };
-        else if (name === 'my_school_access_v1') data = { platformAdmin: false, schools: [{ id: ids.school, name: 'Fixture school', active: true, roles: ['teacher', 'school_admin'] }] };
-        else if (name === 'profiles') data = { user_id: url.searchParams.get('user_id')?.includes(ids.student) ? ids.student : ids.teacher,
+        else if (name === 'my_school_access_v1' || name === 'v2_my_school_access') data = { platformAdmin: false, schools: [{ id: ids.school, name: 'Fixture school', active: true, roles: ['teacher', 'school_admin'] }] };
+        else if (name === 'profiles' || name === 'v_profiles') data = { user_id: url.searchParams.get('user_id')?.includes(ids.student) ? ids.student : ids.teacher,
             role: 'teacher', first_name: 'Fixture', last_name: 'Student', email: 'student@fixture.invalid' };
-        else if (name === 'teacher_subjects') data = Number(url.searchParams.get('offset')) > 0 ? [] : [{ id: ids.subject, name: 'Technology', color: '#2563eb', sort_order: 10, active: true }];
-        else if (name === 'get_school_settings_v1') data = {};
-        else if (name === 'list_teaching_classes_v1') data = [{ id: ids.class, name: '6A', school_year: 2026, canTeach: true, subject: { id: ids.subject, name: 'Technology' } }];
-        else if (name === 'class_roster_v1') data = [{ studentId: ids.student, name: 'Fixture Student', email: 'student@fixture.invalid', grade: '6', section: 'A' }];
-        else if (name === 'list_student_identity_roster_school_v1') data = roster;
-        else if (name === 'list_student_progress_summaries_school_v1') data = { items: roster, total: 1, limit: 100, offset: 0 };
-        else if (name === 'list_student_roster_filters_school_v1') data = { grades: ['6'], classes: [{ grade: '6', section: 'A' }] };
-        else if (name === 'get_student_progress_school_v3') data = roster[0];
-        else if (name === 'teacher_student_insight_v1') data = { assignments: [] };
-        await route.fulfill({ status: 200, json: data, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': '0-0/1' } });
+        else if (name === 'teacher_subjects' || name === 'v_teacher_subjects') data = Number(url.searchParams.get('offset')) > 0 ? [] : [{ id: ids.subject, name: 'Technology', color: '#2563eb', sort_order: 10, active: true }];
+        else if (name === 'get_school_settings_v1' || name === 'v2_get_school_settings') data = {};
+        else if (name === 'list_teaching_classes_v1' || name === 'v2_list_teaching_classes') data = [{ id: ids.class, name: '6A', school_year: 2026, canTeach: true, subject: { id: ids.subject, name: 'Technology' } }];
+        else if (name === 'class_roster_v1' || name === 'v2_class_roster') data = [{ studentId: ids.student, name: 'Fixture Student', email: 'student@fixture.invalid', grade: '6', section: 'A' }];
+        else if (name === 'list_student_identity_roster_school_v1' || name === 'v2_list_student_identity_roster') data = roster;
+        else if (name === 'list_student_progress_summaries_school_v1' || name === 'v2_list_student_progress_summaries') data = { items: roster, total: 1, limit: 100, offset: 0 };
+        else if (name === 'list_student_roster_filters_school_v1' || name === 'v2_list_student_roster_filters') data = { grades: ['6'], classes: [{ grade: '6', section: 'A' }] };
+        else if (name === 'get_student_progress_school_v3' || name === 'v2_get_student_progress_school') data = roster[0];
+        else if (name === 'teacher_student_insight_v1' || name === 'v2_teacher_student_insight') data = { assignments: [] };
+        await route.fulfill({ status: 200, json: data, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-expose-headers': 'content-range', 'content-range': '0-0/1' } });
     });
     return { errors, calls };
 }

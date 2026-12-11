@@ -78,7 +78,8 @@ export class StudentActivityProgressFlow extends StudentActivityFlowConfig {
 
     isActivityComplete(activityType) {
         const scoreData = this.sm.unitScores?.[activityType];
-        return this.isActivityScoreComplete(scoreData);
+        return this.isActivityScoreComplete(scoreData)
+            || Boolean(this.sm.currentVocab?.replacementCredits?.some(credit => credit.activityType === activityType));
     }
 
     isActivityScoreComplete(scoreData) {
@@ -103,9 +104,11 @@ export class StudentActivityProgressFlow extends StudentActivityFlowConfig {
         const scores = this.getUnitScores(vocab);
         const completed = flow.required.filter(activityType => (
             this.isActivityScoreComplete(scores[activityType])
+                || vocab.replacementCredits?.some(credit => credit.activityType === activityType)
         )).length;
         const nextActivityType = flow.required.find(activityType => (
             !this.isActivityScoreComplete(scores[activityType])
+                && !vocab.replacementCredits?.some(credit => credit.activityType === activityType)
         )) || null;
 
         return {

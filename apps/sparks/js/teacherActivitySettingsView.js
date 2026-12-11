@@ -12,14 +12,17 @@ export function renderActivitySettings() {
         if (presets) {
             presets.replaceChildren();
             const summary = createElement('p');
-            summary.textContent = `Required: ${flow.required.map(id => VOCAB_ACTIVITY_OPTIONS.find(a => a.id === id)?.label || id).join(', ')}. ${flow.additional.length} optional activities.`;
+            summary.textContent = `Required: ${flow.required.map(id => VOCAB_ACTIVITY_OPTIONS.find(a => a.id === id)?.label || id).join(', ')} · ${flow.additional.length} optional`;
             presets.append(summary);
-            for (const [preset, label] of [['practice', 'Use Flashcards + Matching'], ['evidence', 'Use Flashcards + Word Hunt']]) {
+            const choices = createElement('div', 'activity-preset-choices');
+            for (const [preset, label] of [['practice', 'Flashcards + Matching'], ['evidence', 'Flashcards + Word Hunt']]) {
                 const button = createElement('button', 'btn secondary-btn');
                 button.type = 'button'; button.textContent = label;
+                button.setAttribute('aria-label', `Use ${label}`);
                 button.addEventListener('click', () => applyActivityPreset(this, preset));
-                presets.append(button);
+                choices.append(button);
             }
+            presets.append(choices);
         }
         renderVocabularyGradingSettings(this);
         container.innerHTML = '';

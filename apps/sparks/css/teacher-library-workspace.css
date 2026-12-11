@@ -1,14 +1,22 @@
 /* Teacher actions around the shared student library components. */
+.teacher-site [data-work-type="vocabulary"], #teacher-dashboard-view { --work-type-color:var(--color-work-vocabulary); }
+.teacher-site [data-work-type="spark"], #teacher-sparks-view { --work-type-color:var(--color-work-spark); }
+.activity-workflow-tabs :is([data-vocabulary-tab="assign"],[data-content-destination="vocabulary"]) { --work-type-color:var(--color-work-vocabulary); }
+.activity-workflow-tabs :is([aria-controls="teacher-sparks-view"],[data-content-destination="sparks"]) { --work-type-color:var(--color-work-spark); }
+.assignment-library-item[data-work-type] > .student-vocab-row { border-inline-start:3px solid var(--work-type-color); }
+.teacher-work-type-label { color:var(--work-type-color); }
+.assignment-detail-heading[data-work-type] > h3 { border-inline-start:3px solid var(--work-type-color); padding-inline-start:.65rem; }
+.student-insight-assignment[data-work-type] { border-inline-start:3px solid var(--work-type-color); }
 .teacher-library-accessible-title { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .teacher-student-library { --color-primary: #adc6ff; --color-secondary: #ddb7ff; --color-on-surface: #dae2fd; --color-on-surface-variant: #c2c6d6; --student-type-card-title-size: 1.125rem; }
 :is(#teacher-vocab-breadcrumb, .teacher-library-location) { margin-top: 16px; min-width: 0; width: 100%; }
 :is(#teacher-vocab-breadcrumb, .teacher-library-location)[hidden] { display: none; }
 :is(#teacher-vocab-breadcrumb, .teacher-library-location) .teacher-library-breadcrumb { flex-wrap: wrap; overflow: visible; white-space: normal; }
-#teacher-dashboard-view, #teacher-sparks-view { min-width: 0; }
-:is(#teacher-dashboard-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs { gap: 12px; margin-bottom: 24px; padding-bottom: 0; border-bottom-width: 1px; }
-:is(#teacher-dashboard-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab { margin-bottom: -1px; padding: 12px 16px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; box-shadow: none; }
-:is(#teacher-dashboard-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab:hover { background: transparent; color: var(--color-text); border-bottom-color: var(--color-border); }
-:is(#teacher-dashboard-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab[aria-selected="true"] { background: transparent; color: var(--color-text); border-bottom-color: var(--color-interactive); }
+#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view { min-width: 0; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs { gap: 12px; margin-bottom: 24px; padding-bottom: 0; border-bottom-width: 1px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab { margin-bottom: -1px; padding: 12px 16px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; box-shadow: none; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab:hover { background: transparent; color: var(--color-text); border-bottom-color: var(--color-border); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view, #teacher-assignments-view) .activity-workflow-tabs .secondary-tab[aria-selected="true"] { background: transparent; color: var(--color-text); border-bottom-color: var(--color-interactive); }
 
 .teacher-library-control-row { display: flex; align-items: center; gap: 16px; margin-block: 20px; min-height: 48px; }
 .teacher-library-filters { display: flex; align-items: center; gap: 10px; min-width: 0; margin-block: 16px; }
@@ -19,9 +27,9 @@
 .teacher-library-filters > .teacher-library-clear { padding-inline: 8px; color: var(--color-primary); }
 .teacher-library-filters > .teacher-library-clear[hidden] { display: none; }
 .teacher-library-control-row > .vocab-view-toggle { order: 2; flex: 0 0 auto; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { box-sizing: border-box; height: 48px; min-height: 48px; margin: 0; padding: 1px; align-self: center; display: inline-flex; width: 184px; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 8px; height: 44px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: inherit; font-size: .875rem; font-weight: 600; flex: 1; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn.is-active { background: rgba(173,198,255,.2); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { box-sizing: border-box; height: 48px; min-height: 48px; margin: 0; padding: 1px; align-self: center; display: inline-flex; width: 184px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 8px; height: 44px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; font: inherit; font-size: .875rem; font-weight: 600; flex: 1; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn.is-active { background: rgba(173,198,255,.2); }
 .teacher-student-library .vocab-view-toggle-btn svg { width: 18px; height: 18px; }
 .teacher-library-authoring-tools { display: flex; align-items: center; order: 3; flex: 0 0 auto; }
 :is(#teacher-library-create-btn, .teacher-library-create-button) { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 8px; width: 130px; height: 48px; min-height: 48px; padding: 0 18px; border-radius: 10px; background: var(--color-interactive-hover); color: var(--color-on-interactive); font-size: .875rem; font-weight: 700; }
@@ -43,34 +51,56 @@
 .teacher-library-skeleton > div { border: 1px solid var(--border-color); border-radius: 12px; background: var(--color-control-background); }
 .teacher-student-library .teacher-assignment-grid, #quiz-vocab-picker .teacher-assignment-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,260px),1fr)); gap: 20px; }
 /* Frame the preview and its sibling controls together without nesting buttons. */
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item {
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item {
     position: relative; min-width: 0; max-width: 100%; box-sizing: border-box; gap: 0;
     border: 1px solid rgba(173,198,255,.2); border-top-color: rgba(173,198,255,.38);
     border-radius: 18px;
     background: linear-gradient(155deg,rgba(173,198,255,.075),transparent 52%),rgba(26,24,72,.9);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.05),0 22px 54px -42px rgba(0,0,0,.94);
 }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item:has(> .is-summative) { border-top-color: rgba(255,183,134,.48); }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > :is(.student-vocab-card, .student-vocab-row, .teacher-vocab-pick-card) {
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item:has(> .is-summative) { border-top-color: rgba(255,183,134,.48); }
+:is(#teacher-dashboard-view,#teacher-sparks-view) .teacher-material-item { border-inline-start:3px solid var(--work-type-color); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > :is(.student-vocab-card, .student-vocab-row, .teacher-vocab-pick-card) {
     width: 100%; min-width: 0; border: 0; background: transparent; box-shadow: none;
     border-radius: 17px; transform: none; backdrop-filter: none;
 }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > :is(.student-vocab-card, .student-vocab-row, .teacher-vocab-pick-card):hover { background: rgba(173,198,255,.055); }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > .teacher-material-actions {
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > :is(.student-vocab-card, .student-vocab-row, .teacher-vocab-pick-card):hover { background: rgba(173,198,255,.055); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > .teacher-material-actions {
     position: absolute; right: 8px; bottom: 8px; margin: 0; padding: 0; border: 0; background: transparent; gap: 0;
 }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-actions > .btn {
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-actions > .btn {
     width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent;
 }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > .student-vocab-card .student-vocab-required-progress { padding-right: 36px; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > .teacher-material-context { padding: 0 52px 12px 18px; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-row {
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > .student-vocab-card .student-vocab-required-progress { padding-right: 36px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .trimester-vocab-grid { gap: 10px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > .student-vocab-card {
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 12px;
+    border-radius: 12px;
+}
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item:not(.teacher-material-row) { border-radius: 13px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-card-head { margin-bottom: 8px; gap: 8px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-card .student-vocab-icon { flex-basis: 20px; width: 20px; height: 20px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-card .student-vocab-icon svg { width: 20px; height: 20px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-progress-percent:empty { display: none; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-copy h3 { font-size: .95rem; line-height: 1.25; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-card .student-vocab-purpose { min-height: 18px; margin-top: 4px; padding: 2px 6px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-copy p {
+    display: none;
+}
+:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item .student-vocab-required-progress { margin: 6px 0 4px; font-size: .8rem; line-height: 1.4; }
+#teacher-sparks-view .teacher-material-item > .student-spark-card > small:last-child { margin-top: 8px; padding-right: 40px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > .teacher-material-context { padding: 0 52px 12px 18px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-row {
     display: flex; flex-direction: column; padding: 0; border-radius: 11px;
     background: linear-gradient(180deg,rgba(173,198,255,.055),rgba(255,255,255,.012)),rgba(22,24,58,.82);
 }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-row > .student-vocab-row { border-radius: 10px; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-row > .teacher-material-actions { right: 4px; top: 50%; bottom: auto; transform: translateY(-50%); }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-row > .student-vocab-row > :last-child { visibility: hidden; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-row > .student-vocab-row { border-radius: 10px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .student-vocab-row:not(.student-vocab-row-header) { min-height:44px; padding-block:.25rem; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .student-vocab-row-list { gap:.25rem; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-row > .teacher-material-actions { right: 4px; top: 50%; bottom: auto; transform: translateY(-50%); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-row > .student-vocab-row > :last-child { visibility: hidden; }
 .teacher-student-library .student-vocab-row-list { min-width: 0; }
 @media (max-width: 720px) {
     .teacher-library-control-row { flex-wrap: wrap; gap: 12px; }
@@ -85,8 +115,8 @@
     :is(#teacher-vocab-breadcrumb, .teacher-library-location) .teacher-library-breadcrumb [data-crumb], :is(#teacher-vocab-breadcrumb, .teacher-library-location) .teacher-library-breadcrumb [data-before-crumb] { display: inline-flex; }
 }
 
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-material-item > .teacher-vocab-pick-card { flex: 1; }
-:is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-vocab-pick-card > :last-child { padding-right: 36px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-material-item > .teacher-vocab-pick-card { flex: 1; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-vocab-pick-card > :last-child { padding-right: 36px; }
 .teacher-preview-grade { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .875rem; }
 .teacher-preview-grade select { min-height: 44px; padding: 8px 12px; color: var(--text-main); background: var(--color-control-background); border: 1px solid var(--border-color); border-radius: 8px; }
 
@@ -102,7 +132,138 @@
 .teacher-library-control-row :is(i[data-lucide], svg) { display: inline-block; flex: 0 0 auto; width: 18px; height: 18px; }
 .teacher-library-control-row .teacher-library-authoring-tools :is(i[data-lucide], svg) { width: 16px; height: 16px; }
 .teacher-spark-browser-body > .student-spark-breadcrumb { display: none; }
+:is(#teacher-dashboard-view,#teacher-sparks-view,#teacher-quizzes-view) .activity-workflow-tabs .secondary-tab:is([data-vocabulary-tab="assign"],[data-content-destination="vocabulary"],[aria-controls="teacher-sparks-view"],[data-content-destination="sparks"]) { color:var(--work-type-color); }
+:is(#teacher-dashboard-view,#teacher-sparks-view,#teacher-quizzes-view) .activity-workflow-tabs .secondary-tab:is([data-vocabulary-tab="assign"],[data-content-destination="vocabulary"],[aria-controls="teacher-sparks-view"],[data-content-destination="sparks"])[aria-selected="true"] { border-bottom-color:var(--work-type-color); }
 @media (max-width: 720px) {
-    :is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { width: 164px; }
-    :is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn { padding-inline: 8px; }
+    :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { width: 164px; }
+    :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row .vocab-view-toggle-btn { padding-inline: 8px; }
+}
+.teacher-library-topic-filter {
+    flex: 0 1 180px;
+    min-width: 120px;
+    margin: 0;
+    display: block;
+}
+.teacher-library-topic-filter select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+}
+.teacher-library-topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+    gap: 8px;
+}
+.teacher-library-topic-cover {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 2px 10px;
+    box-sizing: border-box;
+    min-height: 72px;
+    padding: 10px 12px;
+    text-align: left;
+    color: var(--text-main);
+    background: var(--color-control-background);
+    border: 1px solid color-mix(in srgb, var(--work-type-color) 35%, var(--border-color));
+    border-radius: 10px;
+    cursor: pointer;
+}
+.teacher-library-topic-cover > svg {
+    grid-row: span 2;
+    width: 22px;
+    height: 22px;
+    color: var(--work-type-color);
+}
+.teacher-library-topic-name { font-size: .9rem; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.teacher-library-topic-cover > small { font-size: .75rem; line-height: 1.3; opacity: .7; }
+.teacher-library-topic-cover:hover { background: color-mix(in srgb, var(--work-type-color) 12%, var(--color-control-background)); }
+.teacher-library-topic-cover:focus-visible { outline: 2px solid var(--work-type-color); outline-offset: 3px; }
+.teacher-library-topic-navigation { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.teacher-library-topic-back { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 36px; padding: 6px; }
+.teacher-library-topic-back > svg { width: 20px; height: 20px; }
+:is(#teacher-dashboard-view, #teacher-sparks-view).teacher-library-topics-mode .teacher-library-control-row > .vocab-view-toggle,
+#teacher-sparks-view .teacher-library-topics-mode .teacher-library-control-row > .vocab-view-toggle { display: none; }
+
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) { --library-control-height: 36px; }
+html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view).active) { padding-top: 20px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .activity-workflow-tabs { gap: 8px; margin-bottom: 8px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .activity-workflow-tabs .secondary-tab { min-height: var(--library-control-height); padding: 6px 12px; font-size: .875rem; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > * { grid-column: 1 / -1; min-width: 0; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > :is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb) { grid-area: auto; grid-column: 1 / -1; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > :is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb):has(> .teacher-library-topic-navigation) { grid-column: 1; width: auto; align-self: start; margin-top: 8px; }
+:is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb):has(> .teacher-library-topic-navigation) + .teacher-library-control-row { grid-column: 2; }
+:is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb) .teacher-library-topic-navigation > span { display: none; }
+:is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb) .teacher-library-topic-back { width: var(--library-control-height); min-width: var(--library-control-height); height: var(--library-control-height); min-height: var(--library-control-height); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row { gap: 8px; min-height: var(--library-control-height); margin-block: 8px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-filters { gap: 8px; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row > .teacher-library-filters { min-height: var(--library-control-height); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) :is(.teacher-library-search input, .teacher-library-topic-filter select, .teacher-library-filters > .btn, .teacher-library-authoring-tools > button) {
+    height: var(--library-control-height);
+    min-height: var(--library-control-height);
+    padding-block: 6px;
+    border-radius: 8px;
+}
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { height: var(--library-control-height); min-height: var(--library-control-height); }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle .vocab-view-toggle-btn { height: calc(var(--library-control-height) - 4px); min-height: calc(var(--library-control-height) - 4px); padding-block: 0; }
+:is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) .teacher-library-result-count { margin: 4px 0 8px; font-size: .8rem; }
+@media (max-width: 720px), (pointer: coarse) {
+    :is(#teacher-dashboard-view, #teacher-quizzes-view, #teacher-sparks-view) { --library-control-height: 44px; }
+}
+
+html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> #teacher-spark-editor-view.active, > #quiz-maker-view.active) { padding-top: 20px; }
+html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> #teacher-dashboard-view.active > #vocabulary-assign-panel:not(.hidden), > #teacher-sparks-view.active, > #teacher-editor-view.active, > #teacher-spark-editor-view.active, > #quiz-maker-view.active) {
+    overflow: hidden;
+    padding-bottom: 16px;
+}
+:is(#teacher-dashboard-view:has(#vocabulary-assign-panel:not(.hidden)), #teacher-sparks-view).active {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+:is(#teacher-dashboard-view, #teacher-sparks-view).active > .activity-workflow-tabs { flex: 0 0 auto; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > :is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb) { grid-row: 1; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > .teacher-library-control-row { grid-row: 2; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > :is(#teacher-vocab-breadcrumb, #teacher-spark-breadcrumb):has(> .teacher-library-topic-navigation) + .teacher-library-control-row { grid-row: 1; }
+:is(#vocabulary-assign-panel, #teacher-spark-library-panel) > .teacher-library-result-count { grid-row: 3; }
+#vocabulary-assign-panel > .library-section,
+#teacher-spark-library-panel > #spark-library-list {
+    grid-row: 4;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    padding: 4px;
+    margin: 0 -4px;
+}
+@media (max-width: 1120px) {
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)):has(> main > :is(#teacher-editor-view, #teacher-spark-editor-view, #quiz-maker-view).active) { padding: 8px; }
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)):has(> main > #teacher-dashboard-view.active > #vocabulary-assign-panel:not(.hidden), > main > #teacher-sparks-view.active, > main > #teacher-editor-view.active, > main > #teacher-spark-editor-view.active, > main > #quiz-maker-view.active) {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: 100svh;
+        min-height: 0;
+        overflow: hidden;
+    }
+    html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > main.teacher-main:has(> #teacher-dashboard-view.active > #vocabulary-assign-panel:not(.hidden), > #teacher-sparks-view.active, > #teacher-editor-view.active, > #teacher-spark-editor-view.active, > #quiz-maker-view.active) {
+        flex: 1 1 0;
+        min-height: 0;
+        padding: 12px;
+    }
+}
+@media (max-width: 720px) {
+    :is(#teacher-dashboard-view, #teacher-sparks-view) > .activity-workflow-tabs { flex-wrap: nowrap; overflow-x: auto; }
+    :is(#teacher-dashboard-view, #teacher-sparks-view) > .activity-workflow-tabs > .secondary-tab { flex: 0 0 auto; }
+    :is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row > .vocab-view-toggle { width: 128px; }
+    :is(#teacher-dashboard-view, #teacher-sparks-view) .teacher-library-control-row .teacher-library-authoring-tools > button { width: 120px; padding-inline: 8px; }
 }

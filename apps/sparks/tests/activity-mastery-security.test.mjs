@@ -23,6 +23,20 @@ const [
     import('../js/student/studentActivityProgressFlowMethods.js')
 ]);
 
+test('replacement credit satisfies the student path without inventing activity scores', () => {
+    const vocab = {assignmentId:'target',name:'Replacement set',replacementCredits:[{activityType:'flashcards',sourceTitle:'Earlier set'}]};
+    const flow = Object.create(StudentActivityProgressFlow.prototype);
+    flow.sm = {currentVocab:vocab,currentUser:{id:'student'},unitScores:{},progressData:{units:{}}};
+    flow.getActivityFlowConfig = () => ({required:['flashcards','matching']});
+    assert.equal(flow.isActivityComplete('flashcards'),true);
+    assert.equal(flow.isActivityComplete('matching'),false);
+    assert.equal(flow.getUnitRequiredCompletion(vocab).completed,1);
+    assert.equal(flow.getUnitRequiredCompletion(vocab).nextActivityType,'matching');
+    assert.deepEqual(flow.sm.unitScores,{});
+    flow.sm.currentVocab = {...vocab,replacementCredits:[]};
+    assert.equal(flow.isActivityComplete('flashcards'),false);
+});
+
 test('wrong, lost, skipped, and zero-score sessions do not complete required activities', () => {
     const quiz = Object.assign(Object.create(QuizActivity.prototype), { totalQuestions: 6, answeredCount: 6, score: 0 });
     const fill = Object.assign(Object.create(FillInBlankActivity.prototype), { words: Array(6), currentIndex: 0 });

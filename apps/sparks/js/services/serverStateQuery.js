@@ -164,12 +164,13 @@ export function createServerStateQuery({
         return queryClient.setQueryData(serverStateQueryKey(accountId, key, scope), updater);
     }
 
-    function invalidate({ accountId, key = [], scope = 'school', exact = false } = {}) {
-        return queryClient.invalidateQueries({
+    function invalidate({ accountId, key = [], scope = 'school', exact = false, cancelPending = false } = {}) {
+        const filters = {
             queryKey: serverStateQueryKey(accountId, key, scope),
-            exact,
-            refetchType: 'none'
-        });
+            exact
+        };
+        const markStale = () => queryClient.invalidateQueries({ ...filters, refetchType: 'none' });
+        return cancelPending ? queryClient.cancelQueries(filters, { silent: true }).then(markStale) : markStale();
     }
 
     async function clearAccount(accountId) {

@@ -30,6 +30,8 @@ try {
         class Router {} installTeacherRoutingMethods(Router); const router = new Router();
         window.progressCalls = []; window.progressReadCalls = []; window.progressOwner = 'teacher-a';
         const roster = ['Ana', 'Ben', 'Cara', 'Dan', 'Eva'].map((name, i) => ({ name, studentId: String(i), email: `${name}@example.test` }));
+        const vocabulary = {id:'vocab-march', class_id:'class-a', title:'March vocabulary', kind:'vocabulary', release_at:'2026-03-14T12:00:00Z',
+            content:{activitySettings:{requiredActivities:['flashcards','quiz']}}};
         const repository = {
             listClasses: async () => [{ id: 'class-a', name: '8A', school_year: 2026, subject: { name: 'Technology' } }],
             getRoster: async (classId, { signal }) => {
@@ -48,19 +50,24 @@ try {
             },
             classGradebook: async () => {
                 window.progressReadCalls.push('gradebook');
+                if (window.holdGrades) { window.holdGrades = false; await new Promise(resolve => { window.resolveGrades = resolve; }); }
                 return {assignments:[{id:'vocab-a',title:'Vocabulary one',releaseAt:'2026-01-01',grading:{enabled:false,maxPoints:100,bonusPerActivity:0,bonusCap:null,capAtMaxPoints:false},revision:0}],students:roster.map(student=>({...student,grades:[{assignmentId:'vocab-a',enabled:false,status:'ungraded',published:null}]}))};
             },
+            listProgressVocabulary: async () => [vocabulary, {...vocabulary, id:'vocab-feb', title:'February vocabulary', release_at:'2026-02-10T12:00:00Z'},
+                {...vocabulary, id:'reading', kind:'spark'}, {...vocabulary, id:'withdrawn', withdrawn:true}],
+            readAssignment: async () => vocabulary,
+            listVerifiedVocabularyCompletions: async () => [{user_id:'1',activity_type:'quiz'}, {user_id:'1',activity_type:'matching'}],
             classProgress: async (classId, from, to, { signal, activity }) => {
                 window.progressReadCalls.push('progress');
                 window.progressCalls.push({ classId, from, to, activity });
                 if (window.holdProgress) { window.holdProgress = false; return new Promise(resolve => { window.resolveOldProgress = resolve; }); }
                 if (window.failProgress) throw new Error('Fixture failure');
-                return roster.map((student, i) => ({ studentId: student.studentId, required: i === 4 ? 0 : 10, completed: [0, 4, 10, 10, 0][i], review: i === 1 ? 2 : 0, unknown: i === 3 ? 1 : 0 }));
+                return roster.map((student, i) => ({ studentId: student.studentId, required: i === 4 ? 0 : 10, completed: [0, 4, 10, 10, 0][i], credited: i === 1 ? 2 : 0, review: i === 1 ? 2 : 0, unknown: i === 3 ? 1 : 0 }));
             }
         };
         const calendar = { schoolYear: 2026, trimesters: { IT: { startDate: '2026-01-01', endDate: '2026-03-31' }, IIT: { startDate: '2026-04-01', endDate: '2026-06-30' }, IIIT: { startDate: '2026-07-01', endDate: '2026-12-31' } } };
         window.progressWorkspace = createTeacherClassWorkspace({ root, repository, getUserId: () => window.progressOwner, getSchoolCalendar: async () => { window.progressReadCalls.push('calendar'); return calendar; },
-            onNavigate: context => window.progressWorkspace.show(context),
+            onNavigate: context => window.progressWorkspace.show(context), onGroups: () => {},
             onProgressState: context => { window.progressContext = context; history.replaceState(null, '', router.buildRoute({ view: 'students', ...context })); },
             onGradebookState: context => { window.gradebookContext = context; history.replaceState(null, '', router.buildRoute({view:'students',...context})); },
             onStudent: context => { window.openedProgressStudent = context; } });
@@ -95,7 +102,7 @@ try {
         window.progressReadCalls = []; window.holdProgressRoster = true; window.resolveProgressRoster = null;
         const oldShow = window.progressWorkspace.show({ classId: 'class-a', tab: 'students', progressContext: {} });
         while (!window.resolveProgressRoster) await new Promise(resolve => setTimeout(resolve, 0));
-        const tabsWhileLoading = [...document.querySelectorAll('.class-detail-tab')].map(tab => tab.textContent);
+        const tabsWhileLoading = [...document.querySelectorAll('.class-detail-tab')].filter(tab => tab.checkVisibility()).map(tab => tab.textContent);
         const busyWhileLoading = document.querySelector('#teacher-class-students-view').getAttribute('aria-busy');
         await window.progressWorkspace.show({ classId: 'class-a', tab: 'students', gradebookContext: {} });
         const aborted = window.oldProgressRosterSignal.aborted;
@@ -108,8 +115,37 @@ try {
         await window.progressWorkspace.show({ classId: 'class-a', tab: 'students' });
         return result;
     });
-    assert.deepEqual(obsoleteRoster, { aborted: true, tabsWhileLoading: ['Progress', 'Grades'], busyWhileLoading: 'true',
+    assert.deepEqual(obsoleteRoster, { aborted: true, tabsWhileLoading: [], busyWhileLoading: 'true',
         calls: ['calendar', 'calendar', 'gradebook', 'roster'], grades: true, progress: false, staleText: false });
+    const initialLoading = await page.evaluate(async () => {
+        window.holdProgress = true; window.resolveOldProgress = null;
+        const showing = window.progressWorkspace.show({ classId: 'class-a', tab: 'students' });
+        while (!window.resolveOldProgress) await new Promise(resolve => setTimeout(resolve, 0));
+        const visible = selector => [...document.querySelectorAll(selector)].some(element => element.checkVisibility());
+        const during = { tabs: visible('.class-detail-tabs'), filters: visible('.class-progress-toolbar'),
+            table: visible('.class-progress table'), skeleton: visible('.class-workspace-loading') };
+        window.resolveOldProgress([]); await showing;
+        return { during, after: { tabs: visible('.class-detail-tabs'), filters: visible('.class-progress-toolbar'),
+            table: visible('.class-progress table'), skeleton: visible('.class-workspace-loading') } };
+    });
+    assert.deepEqual(initialLoading, {
+        during: { tabs: false, filters: false, table: false, skeleton: true },
+        after: { tabs: true, filters: true, table: true, skeleton: false }
+    });
+    const gradesLoading = await page.evaluate(async () => {
+        window.holdGrades = true; window.resolveGrades = null;
+        const showing = window.progressWorkspace.show({ classId: 'class-a', tab: 'students', gradebookContext: {} });
+        while (!window.resolveGrades) await new Promise(resolve => setTimeout(resolve, 0));
+        const visible = selector => [...document.querySelectorAll(selector)].some(element => element.checkVisibility());
+        const during = { tabs: visible('.class-detail-tabs'), grades: visible('.vocabulary-gradebook'), skeleton: visible('.class-workspace-loading') };
+        window.resolveGrades(); await showing;
+        return { during, after: { tabs: visible('.class-detail-tabs'), grades: visible('.vocabulary-gradebook'), skeleton: visible('.class-workspace-loading') } };
+    });
+    assert.deepEqual(gradesLoading, {
+        during: { tabs: false, grades: false, skeleton: true },
+        after: { tabs: true, grades: true, skeleton: false }
+    });
+    await page.evaluate(() => window.progressWorkspace.show({ classId: 'class-a', tab: 'students' }));
     await page.getByRole('table', { name: 'Required work completion' }).getByText('Complete', { exact: true }).waitFor();
     assert.equal(await page.locator('progress[data-band="0"]').count(), 1);
     assert.equal(await page.locator('progress[data-band="2"]').count(), 1);
@@ -118,6 +154,8 @@ try {
     assert.equal(await page.locator('progress[data-band="empty"]').count(), 1);
     const ben = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Ben', exact: true }) });
     assert.match(await ben.textContent(), /4 \/ 10.*40%.*2/);
+    assert.ok(await ben.evaluate(row => row.getBoundingClientRect().height <= 64), 'Desktop progress rows stay compact even with replacement credit');
+    assert.match(await ben.textContent(), /2 completed with replacement credit/);
     await page.setViewportSize({ width: 980, height: 844 });
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     assert.ok(await page.getByLabel('Unfinished only').evaluate(el=>el.closest('label').getBoundingClientRect().height>=44), 'Checkbox label has a full touch target');
@@ -129,12 +167,19 @@ try {
     const progressPanel = page.getByRole('region', { name: 'Trimester progress' });
     await progressPanel.getByLabel('Period', { exact: true }).selectOption('1');
     await progressPanel.getByLabel('Month', { exact: true }).selectOption('2026-03');
-    await progressPanel.getByLabel('Activity', { exact: true }).selectOption('quiz');
-    await page.getByText('Work available from 2026-03-01 through 2026-03-31').waitFor();
-    assert.equal(await page.evaluate(() => window.progressCalls.at(-1).activity), 'quiz');
+    const vocabulary = progressPanel.getByLabel('Vocabulary', { exact: true });
+    await vocabulary.selectOption('vocab-march');
+    await ben.getByText('1 / 2 tasks', { exact: true }).waitFor();
+    assert.deepEqual(await vocabulary.locator('option').allTextContents(), ['All work', 'March vocabulary']);
+    await page.getByRole('button', { name: 'Ben', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.openedProgressStudent.progressContext.vocabulary), 'vocab-march');
+    const boxes = await progressPanel.locator('.class-progress-toolbar :is(select, input[type="search"], button):visible').evaluateAll(controls =>
+        controls.map(control => control.getBoundingClientRect().bottom));
+    assert.equal(boxes.length, 7);
+    assert.ok(Math.max(...boxes) - Math.min(...boxes) < 1, 'Toolbar controls align on the same bottom edge');
     assert.equal(await page.getByRole('table', { name: 'Required work completion' }).locator('tbody tr').count(), 5);
     await page.getByLabel('Period', { exact: true }).selectOption('custom');
-    assert.equal(await progressPanel.getByLabel('Activity', { exact: true }).inputValue(), '');
+    assert.equal(await vocabulary.inputValue(), '');
     assert.equal(await progressPanel.getByLabel('Month', { exact: true }).isVisible(), false);
     await page.getByLabel('Available from').fill('2026-03-31'); await page.getByLabel('Available through').fill('2026-04-01');
     await page.getByRole('button', { name: 'Apply dates', exact: true }).click();
@@ -182,7 +227,7 @@ try {
     await page.evaluate(() => { window.progressOwner = 'teacher-b'; window.progressWorkspace.hide(); });
     assert.equal(await page.locator('progress').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('Class progress browser checks passed: per-view required reads, unrelated invitation/roster failure isolation, loading tabs, obsolete initial roster cancellation, bands, review counts, custom dates, filtered student navigation, return state, stale reads, retry, mobile and account isolation.');
+    console.log('Class progress browser checks passed: per-view required reads, unrelated invitation/roster failure isolation, concealed tabs and filters during initial progress/grades loading, obsolete initial roster cancellation, bands, review counts, custom dates, filtered student navigation, return state, stale reads, retry, mobile and account isolation.');
 } finally {
     await browser?.close(); server?.kill();
 }

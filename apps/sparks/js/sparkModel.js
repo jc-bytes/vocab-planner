@@ -15,7 +15,12 @@ export function normalizeSparkDate(value) {
 export function normalizeSparkGradeQuestions(value) {
     const source = value && typeof value === 'object' ? value : {};
     return SPARK_GRADE_LEVELS.reduce((questions, grade) => {
-        const text = String(source[grade] ?? source[`grade${grade}`] ?? '').trim();
+        const entry = source[grade] ?? source[`grade${grade}`];
+        if (Array.isArray(entry)) {
+            questions[grade] = normalizeSparkQuestions(entry);
+            return questions;
+        }
+        const text = typeof entry === 'string' ? entry.trim() : '';
         if (text) questions[grade] = text;
         return questions;
     }, {});

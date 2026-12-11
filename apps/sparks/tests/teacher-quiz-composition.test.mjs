@@ -118,7 +118,7 @@ test('Quiz feature exposes only its frozen application use cases', async () => {
     }));
 
     assert.equal(Object.isFrozen(feature), true);
-    assert.deepEqual(Object.keys(feature), ['show', 'open', 'destroy']);
+    assert.deepEqual(Object.keys(feature), ['show', 'open', 'list', 'destroy']);
     await feature.show({
         drilldown: { subject: 'technology', grade: '6', trimester: '1', month: 'March' },
         replaceRoute: true
@@ -147,6 +147,7 @@ test('showing the Quiz hub invalidates a delayed nested builder import', async (
         loadQuizMaker: () => new Promise(resolve => { resolveBuilder = resolve; })
     }));
 
+    await feature.list();
     const opening = feature.open({ returnTo: 'quizzes' });
     await feature.show({ updateRoute: false });
     resolveBuilder({ QuizMaker: class { constructor() { constructions += 1; } } });
@@ -194,6 +195,23 @@ test('Quiz opener checks authentication before loading the nested builder', asyn
     assert.equal(await feature.open(), false);
     assert.equal(editorCalls, 0);
     assert.equal(loaderCalls, 0);
+});
+
+test('a vocabulary without words stays in its editor instead of opening a quiz picker', async () => {
+    let editorReturns = 0;
+    let builderLoads = 0;
+    const warnings = [];
+    const feature = createTeacherQuizFeature(createFeatureDependencies({
+        activeVocabulary: { id: 'empty', name: 'Empty', words: [] },
+        showVocabularyEditor: () => { editorReturns += 1; },
+        feedback: { warning: message => warnings.push(message), error() {} },
+        loadQuizMaker: async () => { builderLoads += 1; return { QuizMaker: class {} }; }
+    }));
+    assert.equal(await feature.open({ forceNew: true }), false);
+    assert.equal(builderLoads, 0);
+    assert.equal(editorReturns, 1);
+    assert.deepEqual(warnings, ['Add at least one word before creating a quiz.']);
+    feature.destroy();
 });
 
 test('failed nested Quiz Maker loading returns to the hub with feedback', async () => {
@@ -438,7 +456,7 @@ test('TeacherManager and shell do not own Quiz implementation state', async () =
     assert.doesNotMatch(teacherSource, privateQuizFields);
     assert.doesNotMatch(shellSource, privateQuizFields);
     assert.match(shellSource, /showQuizzesView\(\{ resumeEditor: true \}\)/);
-    assert.match(lazySource, /publicMethods:\s*\{\s*showQuizzesView: 'show',\s*openQuizMaker: 'open'\s*\}/);
+    assert.match(lazySource, /publicMethods:\s*\{\s*showQuizzesView: 'show',\s*openQuizMaker: 'open',\s*showVocabularyQuizzes: 'list'\s*\}/);
     assert.match(lazySource, /createTeacherQuizFeature\(\{/);
     assert.match(lazySource, /createQuizVocabularyBrowserAdapter\(\{ getSubjects: \(\) => manager\.getSubjects\(\)/);
     assert.match(adapterSource, /createTeacherVocabularyBrowserModel\(dependencies\)/);

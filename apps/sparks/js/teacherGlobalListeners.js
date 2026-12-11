@@ -115,12 +115,6 @@ export function initTeacherGlobalListeners(manager) {
     window.addEventListener('resize', debounceTeacherResize(() => manager.setTeacherMobileMenu(false)));
 
     setupModal('#add-student-modal', { dismissible: true });
-    setupModal('#word-modal', {
-        dismissible: true,
-        onClose: () => {
-            manager.editingWordIndex = -1;
-        }
-    });
     bindTeacherAuthListeners(manager);
     bindTeacherMobileMenu(manager);
     bindTeacherTabs(manager);

@@ -271,10 +271,12 @@ export class StudentUnitMenuGate {
             }
             if (isRequired) {
                 card.prepend(createElement('span', 'activity-path-step', `Step ${requiredIndex + 1}`));
+                const replacementCredit = this.sm.currentVocab?.replacementCredits?.find(credit => credit.activityType === activityType);
                 const statusText = isComplete
-                    ? 'Complete'
+                    ? replacementCredit ? 'Completed with replacement credit' : 'Complete'
                     : (!hasPlayableContent ? 'Unavailable' : (isNext ? 'Next' : 'Locked'));
                 card.appendChild(createElement('span', 'activity-path-status', statusText));
+                if (replacementCredit) card.title = 'Credit from ' + replacementCredit.sourceTitle;
             }
         };
 

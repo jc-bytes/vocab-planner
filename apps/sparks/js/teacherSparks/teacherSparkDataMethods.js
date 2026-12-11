@@ -6,6 +6,7 @@ import { SPARK_CHECK_MODES } from '../sparkCheckModel.js';
 import { normalizeSparkRecord, SPARK_GRADE_LEVELS } from '../sparkModel.js';
 import { compareSparkSchedule } from './sparkSchedule.js';
 import { createUniqueId } from '../randomUtils.js';
+import { loadLibraryTopics } from '../services/libraryTopicsRepository.js';
 
 const WEEKLY_SPARK_STALE_TIME_MS = 60 * 1000;
 const WEEKLY_SPARK_QUERY_KEY = ['teacher', 'weekly-sparks'];
@@ -88,10 +89,12 @@ async showSparksView() {
         }
 
         try {
-            const sparks = await this.getWeeklySparks({ forceRefresh });
+            const [sparks, topics] = await Promise.all([this.getWeeklySparks({ forceRefresh }),
+                this.isAuthenticationDisabled() ? { records: [], available: false } : loadLibraryTopics()]);
             if (!current()) return;
             this.weeklySparkLoadedScope = scope;
             this.weeklySparkItems = sparks;
+            this.libraryTopicState = topics;
             await this.renderSparkLibrary();
         } catch (error) {
             if (!current()) return;

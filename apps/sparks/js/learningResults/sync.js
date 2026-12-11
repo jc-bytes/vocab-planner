@@ -1,11 +1,11 @@
 import {buildReadingFinish,readingBaseRevision,validateReadingSnapshot,loadReadingSnapshot} from './readingDraft.js';
 import {deriveOutcome} from './adapters.js';
 import { requestWithTimeout } from '../services/requestReliability.js';
-import { CONTRACT_VERSION, LIMITS, canonical, bytes, sha256, initialHash, extendHash, frame, rpcArguments, fail } from './contract.js';
+import { newSecureId, CONTRACT_VERSION, LIMITS, canonical, bytes, sha256, initialHash, extendHash, frame, rpcArguments, fail } from './contract.js';
 import {recoverableState,recoveryAt,buildCheckpoint,acceptedHead} from './checkpoint.js';
 export {recoverableState,recoveryAt,buildCheckpoint,acceptedHead};
 export class LearningSync {
-    constructor({store, repository, activeOwner, newId = () => crypto.randomUUID(), requestLimit = 65536, now = () => Date.now(), timeoutMs = 30000}) {
+    constructor({store, repository, activeOwner, newId = () => newSecureId(), requestLimit = 65536, now = () => Date.now(), timeoutMs = 30000}) {
         Object.assign(this, {store, repository, activeOwner, newId, requestLimit, now, timeoutMs});
         this.running = null;
     }

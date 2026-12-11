@@ -56,6 +56,7 @@ try {
             }
 
             ensureAuthenticated() { return true; }
+            showTeacherSection(view) { this.section = view; }
             switchView(viewId, options) { this.currentView = viewId; this.viewOptions = options; }
             setVocabularyWorkflowTab(tab, options) { this.workflowCall = { tab, options }; }
             setRoute(route, options) { this.routeCalls.push({ route, options }); }
@@ -108,7 +109,7 @@ try {
     if (!result.mounted || !result.empty || result.requests !== 1) {
         throw new Error(`Quiz picker lazy mounting changed: ${JSON.stringify(result)}`);
     }
-    if (result.mode !== 'quizzes' || result.route?.route?.mode !== 'quizzes' || result.route?.options?.replace !== true) {
+    if (result.mode !== 'assign' || result.route?.route?.view !== 'vocabulary' || result.route?.options?.replace !== true) {
         throw new Error(`Quiz activation or routing changed: ${JSON.stringify(result)}`);
     }
     if (!result.assignStatePreserved || result.leakedMethod !== 'undefined' || result.leakedState.length) {
@@ -153,6 +154,7 @@ try {
             }
 
             ensureAuthenticated() { return true; }
+            showTeacherSection() { this.activations += 1; }
             switchView() { this.activations += 1; }
             async getTeacherLibrary() { this.libraryRequests += 1; return { items: [] }; }
             getSubjects() { return []; }
@@ -230,11 +232,11 @@ try {
         || navigationRace.staleResult.activations !== 0
         || navigationRace.staleResult.libraryRequests !== 0
         || navigationRace.staleResult.generation !== 2
-        || navigationRace.normalResult.hash !== '#/teacher/vocabulary?mode=quizzes'
+        || navigationRace.normalResult.hash !== '#/teacher/vocabulary'
         || navigationRace.normalResult.historyDelta !== 1
         || navigationRace.normalResult.activations !== 1
         || navigationRace.normalResult.libraryRequests !== 1
-        || navigationRace.repeatedQuizResult.hash !== '#/teacher/vocabulary?subject=technology&grade=8&trimester=2&month=August&mode=quizzes'
+        || navigationRace.repeatedQuizResult.hash !== '#/teacher/vocabulary?subject=technology&grade=8&trimester=2&month=August'
         || navigationRace.repeatedQuizResult.historyDelta !== 0) {
         throw new Error(`A stale Quiz import replaced newer Vocabulary navigation: ${JSON.stringify(navigationRace)}`);
     }

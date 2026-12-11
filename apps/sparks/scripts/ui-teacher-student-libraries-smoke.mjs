@@ -9,7 +9,7 @@ try {
     browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [], backendRequests = [];
-    await page.route(/https?:\/\/[^/]+\/(?:rest|auth|storage|functions)\/v1\//, route => { backendRequests.push(route.request().url()); return route.abort(); });
+    await page.context().route(/https?:\/\/[^/]+\/(?:rest|auth|storage|functions)\/v1\//, route => { backendRequests.push(route.request().url()); return route.abort(); });
     page.on('pageerror', error => errors.push(error.message));
     await page.clock.setFixedTime(new Date('2026-10-15T17:00:00Z'));
     await page.goto(baseUrl);
@@ -69,37 +69,53 @@ try {
     await page.locator('#library-list .floating-action-menu-trigger').click();
     await page.locator('#library-list .edit-vocab-btn').click();
     assert.equal(await page.evaluate(() => window.edited.id), 'unit-oct');
-    await page.locator('#library-list .student-vocab-card').click();
-    const unitScreen = page.frameLocator('.teacher-unit-preview-frame');
- await page.addLocatorHandler(unitScreen.getByRole('button', { name: 'Skip guide', exact: true }), async locator => locator.click());
-    await unitScreen.locator('#activity-menu-view:not(.hidden)').waitFor();
+    const openPreview = async action => {
+        const opened = page.context().waitForEvent('page');
+        await action();
+        const preview = await opened;
+        preview.on('pageerror', error => errors.push(error.message));
+        await preview.addLocatorHandler(preview.getByRole('button', { name: 'Skip guide', exact: true }), control => control.click());
+        await preview.waitForFunction(() => window.opener === null);
+        return preview;
+    };
+    const vocabularyPreview = async () => {
+        await page.locator('#library-list .floating-action-menu-trigger').click();
+        return openPreview(() => page.locator('#library-list .preview-vocab-btn').click());
+    };
+    let unitScreen = await vocabularyPreview();
+    await unitScreen.locator('#activity-menu-view:not(.hidden)[aria-busy="false"]').waitFor();
     await unitScreen.locator('[data-activity=flashcards]').click();
     await unitScreen.locator('.flashcard-wrapper').waitFor();
-    await page.screenshot({ path: '/tmp/teacher-unit-preview.png', fullPage: true });
-    await page.getByRole('button', { name: 'Back to library' }).click();
+    await unitScreen.screenshot({ path: '/tmp/teacher-unit-preview.png', fullPage: true });
+    await unitScreen.close();
     await page.locator('#teacher-vocab-view-toggle [aria-label="Show rows"]').click();
     await page.locator('#library-list .teacher-material-row .floating-action-menu-trigger').waitFor();
-    await page.locator('#library-list .floating-action-menu-trigger').click();
-    await page.locator('#library-list .preview-vocab-btn').click();
-    await unitScreen.locator('#activity-menu-view:not(.hidden)').waitFor();
-    await page.getByRole('button', { name: 'Back to library' }).click();
-    await page.locator('#library-list').getByRole('button', { name: 'Back to Months' }).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row)').filter({ hasText: 'September' }).click();
-    await page.waitForFunction(() => window.libraryOwner.libraryDrilldown.month === 'september');
-    await page.locator('#library-list').getByRole('button', { name: 'Back to Months' }).click();
-    await page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row)').filter({ hasText: 'October' }).click();
+    unitScreen = await vocabularyPreview();
+    await unitScreen.locator('#activity-menu-view:not(.hidden)[aria-busy="false"]').waitFor();
+    await unitScreen.close();
+    await page.locator('#teacher-vocab-breadcrumb [data-crumb="trimester"]').click();
+    await page.waitForFunction(() => window.libraryOwner.libraryDrilldown.month === null);
+    await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-row').length === 2);
+    assert.equal(await page.locator('#library-list .teacher-material-row').count(), 2, 'Trimester breadcrumb includes both months');
+    await page.locator('#teacher-vocab-breadcrumb [data-crumb="root"]').click();
+    await page.waitForFunction(() => window.libraryOwner.libraryDrilldown.subject === null);
+    await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-row').length === 2);
+    assert.equal(await page.locator('#library-list .teacher-material-row').count(), 2, 'Library breadcrumb retains both materials');
 
     await page.locator('#spark-library-list .student-spark-card').first().waitFor();
-    assert.deepEqual((await page.locator('#spark-library-list .student-spark-card h3').allTextContents()).sort(), ['Archived reading', 'Explain the risk · Part 1', 'Explain the risk · Part 2']);
-    await page.locator('.teacher-material-item').filter({ has: page.locator('[data-spark-id="p1"]') }).locator('.floating-action-menu-trigger').click();
-    await page.locator('[data-spark-action="preview"][data-spark-id="p1"]').click();
+    assert.deepEqual((await page.locator('#spark-library-list .student-spark-card h3').allTextContents()).sort(), ['Archived reading', 'G6 T3 W5 - Explain the risk - Words in use', 'G6 T3 W5 - Explain the risk - Words in use 2', 'September reading']);
+    const sparkPreview = async id => {
+        await page.locator('.teacher-material-item').filter({ has: page.locator(`[data-spark-id="${id}"]`) }).locator('.floating-action-menu-trigger').click();
+        return openPreview(() => page.locator(`[data-spark-action="preview"][data-spark-id="${id}"]`).click());
+    };
+    unitScreen = await sparkPreview('p1');
     await unitScreen.locator('#student-sparks-view:not(.hidden)').waitFor();
     await unitScreen.getByText('What should you keep private?', { exact: true }).waitFor();
-    await page.getByLabel('Preview grade').selectOption('7');
+    await unitScreen.getByLabel('Preview grade').selectOption('7');
     await unitScreen.getByText('Why would you check the source?', { exact: true }).waitFor();
     await unitScreen.locator('textarea').fill('I would check who wrote the message.');
-    await unitScreen.getByRole('button', { name: 'Save answer', exact: true }).click();
-    await unitScreen.getByText('Answer saved. Your teacher will review it.', { exact: true }).waitFor();
+    await unitScreen.getByRole('button', { name: 'Check answers', exact: true }).click();
+    await unitScreen.getByText('Written answers saved. Your teacher will review your written answers.', { exact: true }).waitFor();
     // The actual student breadcrumb can return to the list and reopen the saved preview response.
     await unitScreen.getByRole('button', { name: 'Sparks', exact: true }).click();
     await unitScreen.locator('.student-spark-library-choice').click();
@@ -107,11 +123,10 @@ try {
     await unitScreen.locator('.student-spark-card').click();
     assert.equal(await unitScreen.locator('textarea').inputValue(), 'I would check who wrote the message.');
     assert.equal(await page.evaluate(() => window.writes), 0);
-    await page.getByRole('button', { name: 'Back to library' }).click();
+    await unitScreen.close();
     await page.locator('#spark-library-list').getByRole('button', { name: 'Show rows' }).click();
-    assert.equal(await page.locator('#spark-library-list .teacher-material-row').count(), 3);
-    await page.locator('.teacher-material-item').filter({ has: page.locator('[data-spark-id="p2"]') }).locator('.floating-action-menu-trigger').click();
-    await page.locator('[data-spark-action="preview"][data-spark-id="p2"]').click();
+    assert.equal(await page.locator('#spark-library-list .teacher-material-row').count(), 4);
+    unitScreen = await sparkPreview('p2');
     await unitScreen.locator('label').filter({ hasText: 'Which is private?' }).waitFor();
     await unitScreen.locator('.student-class-spark-questions select').selectOption('1');
     await unitScreen.getByRole('button', { name: 'Check answers', exact: true }).click();
@@ -119,27 +134,43 @@ try {
     await unitScreen.locator('.student-class-spark-questions select').selectOption('0');
     await unitScreen.getByRole('button', { name: 'Check answers', exact: true }).click();
     await unitScreen.getByText('1 of 1 multiple-choice answers correct.', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Back to library' }).click();
+    await unitScreen.close();
     await page.locator('#spark-library-list').getByRole('button', { name: 'Show cards' }).click();
     for (const width of [1440,768,390,320]) {
         await page.setViewportSize({ width, height: 1000 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
         assert.equal(overflow, false, `Library overflow at ${width}px`);
-        await page.locator('.teacher-material-item').filter({ has: page.locator('[data-spark-id="p1"]') }).locator('.floating-action-menu-trigger').click();
-    await page.locator('[data-spark-action="preview"][data-spark-id="p1"]').click();
+        unitScreen = await sparkPreview('p1');
+        await unitScreen.setViewportSize({ width, height: 1000 });
         await unitScreen.locator('#student-sparks-view:not(.hidden)').waitFor();
         assert.equal(await unitScreen.locator('body').evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `Preview overflow at ${width}px`);
-        await page.screenshot({ path: `/tmp/teacher-library-preview-${width}.png`, fullPage: true });
-        await page.getByRole('button', { name: 'Back to library' }).click();
+        await unitScreen.screenshot({ path: `/tmp/teacher-library-preview-${width}.png`, fullPage: true });
+        await unitScreen.close();
     }
-    await page.locator('#library-list .floating-action-menu-trigger').click();
-    await page.locator('#library-list .preview-vocab-btn').click();
-    await unitScreen.locator('#activity-menu-view:not(.hidden)').waitFor();
+    // A session change while material is loading must cancel delivery to a new tab.
+    let releaseMaterial;
+    const materialEntered = new Promise(resolve => {
+        page.route('**/held-preview.json*', async route => {
+            resolve();
+            await new Promise(done => { releaseMaterial = done; });
+            await route.fulfill({ json: { name: 'Stale material', words: [{ word: 'private', definition: 'Old session' }] } });
+        });
+    });
+    const opened = page.context().waitForEvent('page');
+    await page.evaluate(() => {
+        void import('/js/teacherUnitPreviewTab.js').then(({ openTeacherUnitPreviewTab }) =>
+            openTeacherUnitPreviewTab(window.libraryOwner, { path: '/held-preview.json' }, 'remote', window.libraryOwner.createTeacherVocabularyOperationGuard()));
+    });
+    unitScreen = await opened;
+    await materialEntered;
     await page.evaluate(() => { window.libraryOwner.teacherVocabularySessionGeneration++; });
-    await page.locator('.teacher-unit-preview-screen').waitFor({ state: 'detached' });
+    releaseMaterial();
+    await unitScreen.getByRole('status').filter({ hasText: 'Preview cancelled' }).waitFor();
+    assert.equal(await unitScreen.locator('#activity-menu-view:not(.hidden)').count(), 0);
+    await unitScreen.close();
     assert.equal(await page.evaluate(() => window.writes), 0);
     await page.screenshot({ path: '/tmp/teacher-library-final.png', fullPage: true });
     assert.deepEqual(errors, []);
     assert.deepEqual(backendRequests, []);
-    console.log('Teacher/student library parity passed: cards, rows, month navigation, actions, previews, grade questions, zero writes, stale-session cleanup, and responsive containment.');
+    console.log('Teacher/student library parity passed: cards, rows, breadcrumb navigation, actions, previews, grade questions, zero writes, stale-session cancellation, and responsive containment.');
 } finally { await browser?.close(); server?.kill(); }

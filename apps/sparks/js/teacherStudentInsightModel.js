@@ -1,5 +1,6 @@
 import { readingReviewStatus, assignmentFeedback } from './teacherStudentFeedbackModel.js';
 import { verifiedActivityComplete, vocabularyRequirements } from './verifiedAssignmentProgress.js';
+import { studentActivityWork } from './teacherActivityWorkModel.js';
 const date = value => value ? Date.parse(value) : NaN;
 const number = value => value === null || value === undefined || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 export function isCompletedProgressStatus(status) {
@@ -23,11 +24,13 @@ export function buildStudentInsight({ assignments = [], activity = '' } = {}, no
             : assignment.kind === 'spark' || known && !required.has(activity))) return [];
 
         const recorded = new Map((assignment.progress || []).map(p => [p.activity_type, p]));
-        const activities = assignment.kind === 'spark' ? [] : [...new Set([...required, ...recorded.keys()])].filter(type => !activity || type === activity).map(type => {
-            const progress = recorded.get(type);
-            const complete = verifiedActivityComplete(progress);
-            return { type, required: required.has(type), progress,
-                status: progress?.completionStatus ?? (complete ? 'Completed' : progress ? 'In progress' : 'Not started') };
+        const activities = assignment.kind === 'spark' ? [] : studentActivityWork({settings:{...(assignment.content?.activitySettings || {}), requiredActivities: configured || []},
+            rows:[...recorded.values()].map(progress => ({activity:progress.activity_type,score:progress.score,accuracy:progress.accuracy,evidence:progress.details?.evidence})),
+            completions:[...recorded.values()].filter(progress => verifiedActivityComplete(progress) || isCompletedProgressStatus(progress.completionStatus)).map(progress => progress.activity_type),
+            replacementCredits:assignment.replacementCredits}).filter(task => !activity || task.activity === activity).map(task => {
+            const progress = recorded.get(task.activity);
+            return { type:task.activity, required:required.has(task.activity), progress, replacementCredit:task.credit || undefined,
+                status: progress?.completionStatus ?? (task.satisfied ? 'Completed' : task.row ? 'In progress' : 'Not started') };
         });
         const response = assignment.response;
         const readingStatus = assignment.kind === 'spark' && !known ? 'Requirements unavailable'

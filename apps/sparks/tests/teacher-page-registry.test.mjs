@@ -9,7 +9,6 @@ const EXPECTED_PRIMARY_PAGES = [
     { id: 'classes', viewId: 'teacher-classes-view' },
     { id: 'students', viewId: 'teacher-class-students-view' },
     { id: 'vocabulary', viewId: 'teacher-dashboard-view' },
-    { id: 'assignments', viewId: 'teacher-assignments-view' },
     { id: 'settings', viewId: 'teacher-data-management-view' },
     { id: 'administration', viewId: 'teacher-administration-view' },
     { id: 'platform', viewId: 'teacher-platform-view' }
@@ -39,6 +38,8 @@ test('teacher page registry matches every top-level navigation destination', asy
         assert.equal(teacherPageRegistry.get(page.id), page);
     });
     assert.deepEqual(htmlPages, EXPECTED_PRIMARY_PAGES);
+    assert.doesNotMatch(teacherHtml, /id="tab-assignments"/);
+    assert.equal(teacherPageRegistry.get('assignments').viewId, 'teacher-assignments-view');
     assert.deepEqual(
         teacherPageRegistry.pages.filter(page => EXPECTED_PRIMARY_PAGES.some(primary => primary.id === page.id)),
         EXPECTED_PRIMARY_PAGES
@@ -48,6 +49,7 @@ test('teacher page registry matches every top-level navigation destination', asy
         assert.match(teacherHtml, new RegExp(`\\sid=["']${page.viewId}["']`));
     });
     assert.equal(teacherPageRegistry.get('quizzes'), null);
+    assert.doesNotMatch(teacherHtml, /id="tab-quizzes"|id="teacher-quizzes-view"|data-content-destination="quizzes"/);
     assert.equal(teacherPageRegistry.get('word-hunt-review'), null);
     assert.equal(teacherPageRegistry.get('student-profile'), null);
 });

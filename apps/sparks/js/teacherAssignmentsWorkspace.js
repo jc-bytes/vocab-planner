@@ -4,36 +4,60 @@ import { assignmentListTab, loadAssignmentReviewQueue } from './teacherAssignmen
 import { schoolContext } from './services/schoolContext.js';
 import { assignmentTrimester, assignmentTrimesterLabel, assignmentTrimesterOptions } from './assignmentTrimester.js';
 import { classroomRepository } from './services/classroomRepository.js';
-import { node, action, selectField, createAssignmentDialog } from './teacherAssignmentUi.js';
-import { assignmentResultRows, assignmentStatus } from './teacherAssignmentResults.js';
+import { node, action, iconAction, selectField, createAssignmentDialog } from './teacherAssignmentUi.js';
+import { assignmentResultRows, assignmentStatus, vocabularyStudentRows } from './teacherAssignmentResults.js';
 import { openPublishedMaterial } from './teacherPublishedMaterial.js';
 import { getActivityLabel } from './activityMetadata.js';
+import { createUniqueId } from './randomUtils.js';
 import { createTeacherNoteButton, createStudentFeedbackEditor, updateTeacherNoteButton } from './teacherStudentFeedbackEditor.js';
 import { openAssignmentExport } from './teacherAssignmentExport.js';
+import { createStudentWorkDetail } from './teacherStudentWorkDetail.js';
 import '../css/teacher-assignments.css';
 import '../css/classrooms.css';
 import '../css/compact-workspace-table.css';
 import { createClassWorkspaceLoading } from './classWorkspaceLoading.js';
 import { compactFilter, sortAssignments, assignmentDate, assignmentWhen, assignmentSortOptions, assignmentTypeOptions } from './compactAssignmentControls.js';
 import '../css/teacher-student-feedback.css';
+import '../css/teacher-class-progress.css';
 import { mountAssignmentLearningSettings } from './teacherLearningResultsSettings.js';
 import { mountTeacherLearningResults } from './teacherLearningResults.js';
 
-export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onPublish, onWordHuntReview, reviewOnly = false, getSchoolCalendar = async () => null }) {
+export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onReturn, onPublish, onWordHuntReview, reviewOnly = false, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, dialog, learningSettings, learningReport;
     let context = { mode: 'assignments' }, studentFilter = '', stateOwner, restoreTabFocus = false;
     const defaults = () => ({ search: '', trimester: 'all', type: 'all', sort: 'release-desc', offset: 0, listTab: reviewOnly ? 'needs-review' : 'current' });
     let listState = defaults();
     const statesByClass = new Map();
+    const detailDrafts = new Map(), rosterStates = new Map();
+    let detailView, selectStudent, mountedAssignment, mountedClass, lastSelectedStudent;
     const current = (id, owner) => !destroyed && id === generation && owner === getSessionKey();
-    function navigate(next) { const destination = { ...(context.returnTo === 'classwork' ? { returnTo: 'classwork' } : {}), ...next }; if (onNavigate) onNavigate(destination); else show(destination); }
+    function navigate(next) {
+        if (detailView && (next.studentId !== context.studentId || next.tab !== context.tab) && !detailView.canLeave()) return;
+        const destination = { ...(context.returnTo ? {returnTo:context.returnTo} : {}),
+            ...(context.returnTo === 'students' ? {originStudentId:context.originStudentId,progressContext:context.progressContext,gradebookContext:context.gradebookContext} : {}),
+            ...(next.assignmentId && next.assignmentId === context.assignmentId ? {studentId:context.studentId,activity:context.activity} : {}), ...next };
+        if (!next.assignmentId && Object.hasOwn(next, 'assignmentId')) { delete destination.studentId; delete destination.activity; }
+        if (onNavigate) onNavigate(destination); else show(destination);
+    }
     function closeDialog() { dialog?.close(); dialog = null; }
     async function show(next = {}) {
         if (destroyed) return;
-        learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;context = { mode: 'assignments', ...next }; closeDialog(); controller?.abort(); controller = new AbortController();
+        const { refresh = false, ...destination } = next;
+        if (!refresh && stateOwner === getSessionKey() && selectStudent && mountedAssignment === destination.assignmentId
+            && mountedClass === destination.classId && (destination.tab || 'student-work') === 'student-work') {
+            context = { mode: 'assignments', ...destination };
+            selectStudent();
+            return;
+        }
+        learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;
+        detailView?.destroy(); detailView = null; selectStudent = null;
+        context = { mode: 'assignments', ...destination }; closeDialog(); controller?.abort(); controller = new AbortController();
         const id = ++generation, owner = getSessionKey(), { mode, classId, assignmentId } = context;
         const focusAfterShow = restoreTabFocus; restoreTabFocus = false;
-        if (stateOwner !== owner) { statesByClass.clear(); studentFilter = ''; stateOwner = owner; }
+        if (stateOwner !== owner) { statesByClass.clear(); detailDrafts.clear(); rosterStates.clear(); studentFilter = ''; stateOwner = owner; }
+        const rosterState = rosterStates.get(assignmentId) || {search:'',review:'all'};
+        studentFilter = rosterState.search;
+        rosterStates.set(assignmentId, rosterState);
         const stateKey = classId || 'all';
         listState = statesByClass.get(stateKey) || defaults(); statesByClass.set(stateKey, listState);
         const validListTabs = reviewOnly ? ['current', 'needs-review', 'history'] : ['current', 'needs-review', 'scheduled', 'history'];
@@ -42,8 +66,8 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
             : mode === 'review' && !assignmentId ? 'needs-review' : listState.listTab;
         listState.listTab = listTab;
         root.classList.add('classrooms', 'assignment-workspace', 'teacher-student-library');
-        root.replaceChildren(node('h2', reviewOnly ? 'Review' : 'Assignments', 'teacher-library-accessible-title'));
-        if (reviewOnly && !assignmentId) root.append(node('p', 'Review student work and give feedback. Assign and schedule material in Classwork.', 'teacher-library-scope'));
+        root.classList.toggle('assignment-review-detail', Boolean(assignmentId));
+        root.replaceChildren(node('h2', assignmentId ? 'Assignment' : 'Assignments', 'teacher-library-accessible-title'));
         function tabs(items, selected, onSelect, label) {
             const bar = node('div', undefined, 'data-tab-list activity-workflow-tabs secondary-tabs');
             bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', label);
@@ -69,7 +93,10 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
         root.setAttribute('aria-busy', String(Boolean(owner)));
         if (owner) root.append(loading);
         if (!owner) { status.textContent = 'Sign in to see your assignments.'; return; }
+        let studentWorkPanel = null;
         try {
+            if (refresh) await repository.invalidateWorkspaceCache?.();
+            if (!current(id, owner)) return;
             const [classes, assignments, calendar] = await Promise.all([
                 repository.listClasses({ signal: controller.signal }), repository.listAssignments(classId, { signal: controller.signal }), getSchoolCalendar({ signal: controller.signal })
             ]);
@@ -121,12 +148,18 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                 if (!assignment) { status.textContent = 'This assignment is unavailable.'; return; }
                 const ownClass = classes.find(c => c.id === assignment.class_id);
                 if (!ownClass) { status.textContent = 'This class is unavailable.'; return; }
-                if (context.returnTo !== 'classwork') {
-                    const back = action(reviewOnly ? 'All reviews' : 'Back to assignments', () => navigate({ mode: 'assignments', classId, tab: listTab }));
-                    back.className = 'btn text-btn assignment-list-return';
-                    root.append(back);
+                const heading = node('div', undefined, 'assignment-detail-heading');
+                heading.dataset.workType = assignment.kind;
+                if (onReturn && ['classwork','students'].includes(context.returnTo)) heading.append(iconAction(
+                    context.returnTo === 'classwork' ? 'Back to Classwork' : 'Back to student', 'previous', () => {
+                        if (!detailView || detailView.canLeave()) onReturn(context);
+                    }));
+                if (!['classwork','students'].includes(context.returnTo)) {
+                    const back = iconAction(reviewOnly ? 'All reviews' : 'Back to assignments', 'previous', () => navigate({ mode: 'assignments', classId, tab: listTab }));
+                    heading.append(back);
                 }
-                root.append(node('h3', assignment.title));
+                heading.append(node('h3', assignment.title));
+                root.append(heading);
                 const detailTab = context.tab === 'details' ? 'details' : 'student-work';
                 tabs([['student-work', 'Student work'], ['details', 'Details']], detailTab, tab => navigate({ mode: 'assignments', classId, assignmentId, tab, listTab }), 'Assignment sections');
                 const panel = node('section'); panel.id = 'assignment-panel'; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', `assignment-tab-${detailTab}`); root.append(panel);
@@ -134,47 +167,168 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                     panel.append(...openDetails(assignment, ownClass));
                     if(ownClass.canTeach === true && !assignment.withdrawn)learningSettings=mountAssignmentLearningSettings({root:panel,source:{kind:'assignment',id:assignment.id},getOwner:getLearningOwner,isCurrent:()=>current(id,owner),...(assignment.kind==='spark'?{activities:['reading-check']}:{})});
                 } else {
-                    const [roster, records, feedback] = await Promise.all([
-                        repository.getRoster(ownClass.id, { signal: controller.signal }),
-                        assignment.kind === 'spark' ? repository.listResponses(assignment.id, { signal: controller.signal }) : repository.getResults(assignment.id, { signal: controller.signal }),
-                        repository.assignmentFeedback?.(assignment.id, { signal: controller.signal }) || Promise.resolve([])
+                    studentWorkPanel = panel;
+                    const readStudentWork = (label, read) => Promise.resolve().then(read).catch(error => {
+                        const failure = new Error(`Could not load ${label}`, { cause: error });
+                        failure.status = error?.status ?? error?.statusCode;
+                        failure.code = error?.code;
+                        throw failure;
+                    });
+                    const [roster, records, feedback, vocabularyDetail, verifiedCompletions] = await Promise.all([
+                        readStudentWork('the class roster', () => repository.getRoster(ownClass.id, { signal: controller.signal })),
+                        readStudentWork(assignment.kind === 'spark' ? 'Spark submissions' : 'vocabulary results', () => assignment.kind === 'spark' ? repository.listResponses(assignment.id, { signal: controller.signal }) : repository.getResults(assignment.id, { signal: controller.signal })),
+                        readStudentWork('teacher feedback', () => repository.assignmentFeedback?.(assignment.id, { signal: controller.signal }) || []),
+                        assignment.kind === 'vocabulary' ? repository.readAssignment?.(assignment.id, { signal: controller.signal }).catch(() => null) : null,
+                        assignment.kind === 'vocabulary' ? repository.listVerifiedVocabularyCompletions?.(assignment.id, { signal: controller.signal }).catch(() => null) : null
                     ]);
                     if (!current(id, owner)) return;
                     learningReport=mountTeacherLearningResults({root:panel,classId:ownClass.id,assignmentId:assignment.id,roster,getOwner:getLearningOwner,isCurrent:()=>current(id,owner)});
-                    let rows = assignmentResultRows(assignment.kind, records, roster, feedback);
-                    const toolbar = node('div', undefined, 'teacher-library-control-row');
+                    let rows = assignmentResultRows(assignment.kind, records, roster, feedback, verifiedCompletions);
+                    const toolbar = node('div', undefined, 'assignment-review-toolbar');
                     const reviewFilter = assignment.kind === 'spark' ? selectField(toolbar, 'Show work', 'reviewFilter', [['all', 'All work'], ['needs-review', 'Needs review']]) : null;
+                    if (reviewFilter) reviewFilter.value = rosterState.review;
                     reviewFilter?.setAttribute('aria-label', 'Show work');
                     if (reviewFilter && listTab === 'needs-review') reviewFilter.value = 'needs-review';
                     const people = [...new Map(rows.map(r => [r.studentId, r.name]))];
-                    const student = selectField(toolbar, 'Student', 'student', [['', 'All students'], ...people]);
-                    if (people.some(([studentId]) => studentId === studentFilter)) student.value = studentFilter; else studentFilter = '';
-                    const content = node('section');
-                    const editors = new Map();
+                    const searchField = node('div', undefined, 'assignment-student-search');
+                    const searchLabel = node('label', 'Student');
+                    const student = node('input'); student.type = 'search'; student.name = 'student';
+                    student.id = createUniqueId('review-search-'); searchLabel.htmlFor = student.id;
+                    student.placeholder = 'Search students'; student.setAttribute('aria-label', 'Search students');
+                    student.autocomplete = 'off'; student.setAttribute('role', 'combobox');
+                    student.setAttribute('aria-autocomplete', 'list'); student.setAttribute('aria-expanded', 'false');
+                    const suggestions = node('div', undefined, 'assignment-student-suggestions');
+                    suggestions.id = createUniqueId('review-students-'); suggestions.hidden = true;
+                    suggestions.setAttribute('role', 'listbox'); suggestions.setAttribute('aria-label', 'Matching students');
+                    student.setAttribute('aria-controls', suggestions.id);
+                    const names = [...new Set(people.map(([, name]) => name))];
+                    let activeSuggestion = -1;
+                    const hideSuggestions = () => {
+                        suggestions.hidden = true; student.setAttribute('aria-expanded', 'false');
+                        student.removeAttribute('aria-activedescendant'); activeSuggestion = -1;
+                    };
+                    function chooseStudent(name) {
+                        student.value = name; hideSuggestions(); renderRows();
+                    }
+                    function suggestStudents() {
+                        const query = student.value.trim().toLocaleLowerCase();
+                        hideSuggestions(); suggestions.replaceChildren();
+                        if (!query || document.activeElement !== student) return;
+                        const matches = names.filter(name => name.toLocaleLowerCase().includes(query)).slice(0, 6);
+                        if (matches.length === 1 && matches[0].toLocaleLowerCase() === query) return;
+                        matches.forEach((name, index) => {
+                            const option = node('div', name, 'assignment-student-option');
+                            option.id = `${suggestions.id}-${index}`;
+                            option.setAttribute('role', 'option'); option.setAttribute('aria-selected', 'false');
+                            option.addEventListener('pointerdown', event => {
+                                event.preventDefault(); chooseStudent(name);
+                            });
+                            suggestions.append(option);
+                        });
+                        suggestions.hidden = !matches.length; student.setAttribute('aria-expanded', String(Boolean(matches.length)));
+                    }
+                    student.addEventListener('focus', suggestStudents);
+                    student.addEventListener('blur', hideSuggestions);
+                    student.addEventListener('keydown', event => {
+                        if (event.key === 'Escape') { event.stopPropagation(); hideSuggestions(); return; }
+                        if (suggestions.hidden) return;
+                        const options = [...suggestions.children];
+                        if (event.key === 'Enter' && activeSuggestion >= 0) {
+                            event.preventDefault(); chooseStudent(options[activeSuggestion].textContent); return;
+                        }
+                        if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+                        event.preventDefault();
+                        activeSuggestion = activeSuggestion < 0
+                            ? event.key === 'ArrowDown' ? 0 : options.length - 1
+                            : (activeSuggestion + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length;
+                        options.forEach((option, index) => option.setAttribute('aria-selected', String(index === activeSuggestion)));
+                        const active = options[activeSuggestion]; student.setAttribute('aria-activedescendant', active.id);
+                        active.scrollIntoView({block: 'nearest'});
+                    });
+                    student.value = studentFilter; searchField.append(searchLabel, student, suggestions); toolbar.append(searchField);
+                    const matchesStudent = row => !student.value.trim() || row.name.toLocaleLowerCase().includes(student.value.trim().toLocaleLowerCase());
+                    const content = node('section', undefined, 'assignment-review-results');
+                    const editors = new Map(), editorSessions = new Map();
                     let noteView = null, refreshReviewRows = false;
+                    let updateStudentNavigation = () => {};
+                    let rosterStartStudentId = context.studentId;
                     function renderRows() {
+                        const scrollTop = content.scrollTop;
                         studentFilter = student.value;
-                        const visible = rows.filter(r => (!studentFilter || r.studentId === studentFilter) && (reviewFilter?.value !== 'needs-review' || r.needsTeacherReview));
+                        rosterState.search = studentFilter; rosterState.review = reviewFilter?.value || 'all';
+                        updateStudentNavigation();
+                        const visible = rows.filter(r => matchesStudent(r) && (reviewFilter?.value !== 'needs-review' || r.needsTeacherReview));
+                        const selectedIndex = visible.findIndex(row => row.studentId === rosterStartStudentId);
+                        if (selectedIndex > 0) visible.push(...visible.splice(0, selectedIndex));
                         content.replaceChildren();
-                        if (!visible.length) { content.append(node('p', reviewFilter?.value === 'needs-review' ? 'No submissions need review.' : 'No students or results yet.')); return; }
+                        if (!visible.length) { content.append(node('p', student.value.trim() ? 'No students match your search.' : reviewFilter?.value === 'needs-review' ? 'No submissions need review.' : 'No students or results yet.')); return; }
                         if (assignment.kind === 'spark') {
                             for (const row of visible) {
-                                const card = node('article', undefined, 'card'); const reviewLabel = node('p', row.status); reviewLabel.dataset.feedbackStudent = row.studentId; card.append(node('h4', row.name), reviewLabel);
+                                const card = node('article', undefined, 'assignment-review-submission'); card.dataset.studentRow = row.studentId; card.dataset.selected = String(context.studentId === row.studentId);
+                                const reviewLabel = node('p', row.status); reviewLabel.dataset.feedbackStudent = row.studentId; card.append(node('h4', row.name), reviewLabel);
                                 if (row.response) card.append(node('p', row.response, 'teacher-assignment-response'));
                                 if (row.automaticTotal !== '') card.append(node('p', `${row.score} of ${row.automaticTotal} automatic answers correct.`));
                                 const reviewNeeded = node('p', row.needsTeacherReview ? 'Written answers need teacher review.' : ''); reviewNeeded.dataset.reviewNeededStudent = row.studentId; card.append(reviewNeeded);
                                 if (row.updatedAt) card.append(node('p', new Date(row.updatedAt).toLocaleString()));
                                 card.append(noteButton(row));
+                                card.append(action('Open student details', () => openStudentActivities(row)));
                                 content.append(card);
                             }
                         } else {
-                            const table = node('table', undefined, 'teacher-assignment-table'); table.append(node('caption', assignment.title));
+                            const scroll = node('div', undefined, 'class-directory-scroll');
+                            const table = node('table', undefined, 'teacher-assignment-table'); table.setAttribute('aria-label', assignment.title);
                             const head = node('thead'), heading = node('tr');
-                            for (const text of ['Student', 'Activity', 'Status', 'Score', 'Accuracy', 'Teacher note']) { const cell = node('th', text); cell.scope = 'col'; heading.append(cell); }
+                            for (const text of ['Student', 'Required work progress', 'Accuracy on attempted work']) { const cell = node('th', text); cell.scope = 'col'; heading.append(cell); }
                             head.append(heading); table.append(head); const body = node('tbody');
-                            for (const row of visible) { const tr = node('tr'); for (const value of [row.name, row.activity, row.status, row.score, row.accuracy]) tr.append(node('td', String(value))); const feedbackCell = node('td'); feedbackCell.append(noteButton(row)); tr.append(feedbackCell); body.append(tr); }
-                            table.append(body); content.append(table);
+                            const settings = vocabularyDetail?.content?.activitySettings;
+                            for (const summary of vocabularyStudentRows(visible, settings, verifiedCompletions)) {
+                                const tr = node('tr', undefined, 'assignment-student-summary');
+                                tr.dataset.studentRow = summary.studentId; tr.dataset.selected = String(context.studentId === summary.studentId);
+                                const name = node('th'); name.scope = 'row';
+                                const open = action(summary.name, () => openStudentActivities(summary, settings));
+                                open.className = 'class-table-link'; open.setAttribute('aria-controls', 'assignment-student-detail');
+                                open.dataset.studentOpen = summary.studentId;
+                                open.setAttribute('aria-expanded', String(context.studentId === summary.studentId)); name.append(open);
+                                tr.addEventListener('click', event => {
+                                    if (event.target.closest('button')) return;
+                                    open.focus(); open.click();
+                                });
+                                const completion = node('td', undefined, 'class-progress-completion');
+                                if (summary.required === null || !summary.required) completion.append(node('span', summary.status));
+                                else {
+                                    const bar = node('div', undefined, 'assignment-task-progress');
+                                    bar.setAttribute('role', 'img');
+                                    const descriptions = [];
+                                    for (const task of summary.requiredTasks) {
+                                        const segment = node('span'); segment.dataset.state = task.status;
+                                        const status = task.status === 'complete' ? 'Complete' : task.status === 'in-progress' ? 'In progress' : 'Not started';
+                                        const label = getActivityLabel(task.activity);
+                                        segment.style.setProperty('--task-progress', `${task.progress ?? 0}%`);
+                                        segment.title = `${label}: ${task.progress === null ? 'Amount unavailable' : `${task.progress}% done`}. ${status}`;
+                                        descriptions.push(segment.title);
+                                        segment.setAttribute('aria-hidden', 'true'); bar.append(segment);
+                                    }
+                                    bar.setAttribute('aria-label', `${summary.name}: ${summary.completed} of ${summary.required} required tasks complete. ${descriptions.join('; ')}`);
+                                    bar.title = bar.getAttribute('aria-label');
+                                    bar.tabIndex = 0;
+                                    const progress = node('div', undefined, 'assignment-progress-inline');
+                                    const percentage = node('span', summary.overallProgress === null ? '—' : `${Math.round(summary.overallProgress)}%`, 'assignment-progress-percentage');
+                                    percentage.setAttribute('aria-label', summary.overallProgress === null ? 'Overall activity progress unavailable'
+                                        : `${Math.round(summary.overallProgress)}% overall activity progress`);
+                                    percentage.title = summary.overallProgress === null ? 'Some activities have no measurable progress data.'
+                                        : 'Average progress across required activities. This includes partial work, not accuracy or verified completion.';
+                                    progress.append(bar, percentage); completion.append(progress);
+                                }
+                                tr.append(name, completion, node('td', summary.averageAccuracy === null ? '—' : `${Math.round(summary.averageAccuracy * 10) / 10}%`));
+                                body.append(tr);
+                            }
+                            table.append(body); scroll.append(table); content.append(scroll);
                         }
+                        content.scrollTop = scrollTop;
+                    }
+                    function openStudentActivities(summary) {
+                        if (!current(id, owner)) return;
+                        navigate({ ...context, tab: 'student-work', studentId: summary.studentId, activity: null });
                     }
                     function noteButton(row) {
                         const label = assignment.kind === 'vocabulary' && row.activity ? `${row.name} · ${getActivityLabel(row.activity)}` : row.name;
@@ -183,6 +337,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                             closeDialog();
                             const view = createAssignmentDialog(`Teacher note for ${label}`, () => {
                                 dialog = null; noteView = null;
+                                if (assignment.kind === 'vocabulary' && current(id, owner)) renderRows();
                                 if (refreshReviewRows && current(id, owner)) {
                                     refreshReviewRows = false;
                                     renderRows(); reviewFilter.focus();
@@ -200,8 +355,8 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                                 isCurrent: () => current(id, owner), onSaved: record => {
                                     const index = feedback.findIndex(f => f.student_id === record.student_id && f.activity_type === record.activity_type);
                                     if (index < 0) feedback.push(record); else feedback[index] = record;
-                                    rows = assignmentResultRows(assignment.kind, records, roster, feedback);
-                                    const updated = rows.find(item => item.studentId === row.studentId && item.activity === row.activity);
+                                    rows = assignmentResultRows(assignment.kind, records, roster, feedback, verifiedCompletions);
+                                    const updated = rows.find(item => item.studentId === row.studentId && item.activity === row.activity) || row;
                                     updateTeacherNoteButton(content.querySelector(`[data-note-key="${CSS.escape(key)}"]`) || trigger, label, Boolean(record.note));
                                     for (const status of content.querySelectorAll('[data-feedback-student]')) {
                                         if (status.dataset.feedbackStudent === row.studentId) status.textContent = updated.status;
@@ -221,23 +376,76 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                         trigger.dataset.noteKey = JSON.stringify([row.studentId, row.activity]);
                         return trigger;
                     }
-                    student.addEventListener('change', renderRows);
+                    student.addEventListener('input', () => { renderRows(); suggestStudents(); });
                     reviewFilter?.addEventListener('change', renderRows);
-                    toolbar.append(action('Export results', () => {
+                    const tools = node('div', undefined, 'assignment-review-tools');
+                    tools.append(action('Export results', () => {
                         if (!current(id, owner)) return; closeDialog();
-                        dialog = openAssignmentExport({ rows: student.value ? rows.filter(r => r.studentId === student.value) : rows,
+                        dialog = openAssignmentExport({ rows: rows.filter(matchesStudent),
                             kind: assignment.kind, className: classLabel(ownClass), assignmentTitle: assignment.title,
                             isCurrent: () => current(id, owner), onClose: () => { dialog = null; } });
                     }));
-                    if (assignment.kind === 'vocabulary' && onWordHuntReview) toolbar.append(action('Browse Word Hunt evidence', () => { if (current(id, owner)) onWordHuntReview(); }), node('p', 'Word Hunt opens evidence for the selected class. Review notes there are saved on this device.'));
-                    panel.append(toolbar, content); renderRows();
+                    tools.prepend(action('Refresh', () => show({ ...context, refresh: true })));
+                    toolbar.append(tools);
+                    const workspace = node('div', undefined, 'assignment-student-workspace');
+                    const detailHost = node('div'); detailHost.id = 'assignment-student-detail'; detailHost.hidden = true;
+                    workspace.append(content, detailHost);
+                    panel.append(toolbar, workspace); renderRows();
+                    mountedAssignment = assignmentId; mountedClass = classId;
+                    selectStudent = () => {
+                        if (!current(id, owner)) return;
+                        if (detailView && detailView.host.dataset.student === context.studentId) { detailView.selectActivity(context.activity); return; }
+                        detailView?.destroy(); detailView = null;
+                        const selected = people.find(([studentId]) => studentId === context.studentId);
+                        workspace.classList.toggle('has-student-detail', Boolean(selected)); detailHost.hidden = !selected;
+                        if (!selected) {
+                            rosterStartStudentId = null;
+                            if (context.studentId) detailHost.replaceChildren(node('p', 'This student is not available in this assignment.'));
+                            detailHost.hidden = !context.studentId;
+                            renderRows();
+                            root.querySelector(`[data-student-open="${CSS.escape(lastSelectedStudent || '')}"]`)?.focus({preventScroll:true});
+                            return;
+                        }
+                        lastSelectedStudent = selected[0];
+                        renderRows();
+                        detailView = createStudentWorkDetail({ assignment, student:{studentId:selected[0], name:selected[1]}, rows,
+                            settings:vocabularyDetail?.content?.activitySettings, completions:verifiedCompletions, feedback, repository,
+                            schoolYear:ownClass.school_year, signal:controller.signal, isCurrent:() => current(id, owner), drafts:detailDrafts, editorSessions,
+                            activity:context.activity, onClose:() => navigate({...context, previousStudent:context.studentId, studentId:null, activity:null}),
+                            onSelectActivity:activity => navigate({...context, activity, replaceRoute:true}),
+                            onSaved:record => {
+                                const index = feedback.findIndex(item => item.student_id === record.student_id && item.activity_type === record.activity_type);
+                                if (index < 0) feedback.push(record); else feedback[index] = record;
+                                rows = assignmentResultRows(assignment.kind, records, roster, feedback, verifiedCompletions); renderRows(); return rows;
+                            } });
+                        detailView.host.dataset.student = selected[0];
+                        updateStudentNavigation();
+                        detailHost.replaceChildren(detailView.host); detailView.heading.focus({preventScroll:true});
+                    };
+                    updateStudentNavigation = () => {
+                        if (!detailView) return;
+                        for (const button of [...detailView.controls.children].slice(1)) button.remove();
+                        const visiblePeople = people.filter(([studentId]) => rows.some(row => row.studentId === studentId && matchesStudent(row)
+                            && (reviewFilter?.value !== 'needs-review' || row.needsTeacherReview)));
+                        const position = people.findIndex(([studentId]) => studentId === context.studentId);
+                        const previous = visiblePeople.filter(person => people.indexOf(person) < position).at(-1) || visiblePeople.at(-1);
+                        const next = visiblePeople.find(person => people.indexOf(person) > position) || visiblePeople[0];
+                        for (const [label, person] of [['Previous student',previous],['Next student',next]]) {
+                            const button = iconAction(label, label === 'Previous student' ? 'previous' : 'next', () => {
+                                rosterStartStudentId = person[0]; content.scrollTop = 0;
+                                navigate({...context, studentId:person[0], activity:null});
+                            });
+                            button.disabled = !person || person[0] === context.studentId; detailView.controls.append(button);
+                        }
+                    };
+                    selectStudent();
                 }
             } else {
                 tabs(reviewOnly ? [['needs-review', 'Needs review'], ['current', 'Current work'], ['history', 'History']] : [['current', 'Current'], ['needs-review', 'Needs review'], ['scheduled', 'Scheduled'], ['history', 'History']], listTab,
                     tab => { listState.offset = 0; navigate({ mode: 'assignments', classId, tab }); }, 'Assignment views');
                 const directory = node('section'); directory.id = 'assignment-panel'; directory.setAttribute('role', 'tabpanel');
                 directory.setAttribute('aria-labelledby', `assignment-tab-${listTab}`);
-                const toolbar = node('div', undefined, 'teacher-library-control-row');
+                const toolbar = node('div', undefined, 'assignment-review-toolbar');
                 const filters = node('div', undefined, 'teacher-library-filters');
                 if (selectedClass) filters.append(node('span', selectedClass.name, 'assignment-class-label'));
                 else {
@@ -271,7 +479,6 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                 let reviewCounts = new Map();
                 if (listTab === 'needs-review') {
                     directory.append(node('p', 'Spark submissions awaiting teacher review. Vocabulary image evidence is available in Word Hunt.'));
-                    if (onWordHuntReview) directory.append(action('Browse Word Hunt evidence', () => { if (current(id, owner)) onWordHuntReview(); }));
                     root.append(directory);
                     reviewCounts = await loadAssignmentReviewQueue(repository, assignments.filter(a => classes.some(c => c.id === a.class_id)
                         && !a.withdrawn && assignmentStatus(a) !== 'Scheduled'), { signal: controller.signal });
@@ -303,10 +510,12 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                         const ownClass = classes.find(c => c.id === assignment.class_id);
                         const open = tab => navigate({ mode: 'assignments', classId, assignmentId: assignment.id, tab, listTab });
                         const wrapper = node('article', undefined, 'assignment-library-item');
+                        wrapper.dataset.workType = assignment.kind;
                         const row = createLibraryRow({ primary: assignment.title, cells: [ownClass.name, assignment.kind === 'spark' ? 'Spark' : 'Vocabulary',
                             listTab === 'needs-review' ? `${reviewCounts.get(assignment.id)} awaiting review` : assignmentWhen(assignment, assignmentStatus(assignment))] });
                         row.setAttribute('aria-label', `Open ${assignment.title} · ${ownClass.name}`); row.children[1].title = classLabel(ownClass);
                         row.children[2].id = `assignment-type-${assignment.id}`;
+                        row.children[2].classList.add('teacher-work-type-label');
                         row.children[3].id = `assignment-when-${assignment.id}`;
                         row.setAttribute('aria-describedby', `${row.children[2].id} ${row.children[3].id}`);
                         row.lastElementChild.setAttribute('aria-hidden', 'true'); row.addEventListener('click', () => open('student-work'));
@@ -325,9 +534,16 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
         } catch (error) {
             if (!current(id, owner)) return;
             status.textContent = '';
-            const { showSectionLoadError } = await import('./ui/sectionRecovery.js');
-            showSectionLoadError(root, { label: 'assignments', error, current: () => current(id, owner),
-                keepContent: true, hasPreviousContent: false, retry: () => show({ ...context }) });
+            const { showSectionLoadError, isAccessFailure } = await import('./ui/sectionRecovery.js');
+            const notice = showSectionLoadError(studentWorkPanel || root, { label: studentWorkPanel ? 'student work' : 'assignments', error, current: () => current(id, owner),
+                keepContent: true, hasPreviousContent: false, retry: () => show({ ...context, refresh: true }) });
+            if (studentWorkPanel && notice) {
+                if (!isAccessFailure(error)) notice.querySelector('p').textContent = 'Could not load student work for this activity. Assignment details are still available. Try again.';
+                const details = node('details');
+                details.append(node('summary', 'Technical details'), node('p', `${error.message || 'Student work failed'}${error.cause?.message ? `: ${error.cause.message}` : ''}`));
+                notice.append(details);
+                console.error('Assignment student work failed:', error);
+            }
         }
         finally {
             if (current(id, owner)) {
@@ -336,5 +552,5 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
             }
         }
     }
-    return { show, hide() { learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;generation++; controller?.abort(); closeDialog(); root.replaceChildren(); root.removeAttribute('aria-busy'); }, destroy() { learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;destroyed = true; generation++; controller?.abort(); closeDialog(); context = {}; studentFilter = ''; listState = defaults(); stateOwner = null; statesByClass.clear(); root.replaceChildren(); } };
+    return { show, hide() { learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;detailView?.destroy(); detailView = null; selectStudent = null; generation++; controller?.abort(); closeDialog(); root.replaceChildren(); root.removeAttribute('aria-busy'); }, destroy() { learningSettings?.destroy();learningSettings=null;learningReport?.destroy();learningReport=null;destroyed = true; detailView?.destroy(); detailView = null; selectStudent = null; detailDrafts.clear(); rosterStates.clear(); generation++; controller?.abort(); closeDialog(); context = {}; studentFilter = ''; listState = defaults(); stateOwner = null; statesByClass.clear(); root.replaceChildren(); } };
 }

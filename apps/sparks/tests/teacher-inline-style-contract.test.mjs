@@ -39,17 +39,17 @@ function quizTemplate() {
 test('Quiz Maker template delegates static presentation to its lazy stylesheet', () => {
     const template = quizTemplate();
     assert.doesNotMatch(template, /\sstyle=/, 'Quiz Maker template must not recreate static styles inline');
-    for (const className of ['quiz-maker-container', 'quiz-sidebar', 'quiz-tool-heading', 'quiz-border-option', 'quiz-canvas', 'quiz-list', 'quiz-empty-state']) {
+    for (const className of ['quiz-maker-container', 'quiz-maker-header', 'quiz-sidebar', 'quiz-tool-tabs', 'quiz-tool-body', 'quiz-border-option', 'quiz-canvas', 'quiz-list', 'quiz-empty-state']) {
         assert.match(template, new RegExp(`class="[^"]*${className}`));
         assert.match(teacherQuizCss, new RegExp(`\\.${className}[^\\{]*\\{`), `Lazy Quiz CSS must own .${className}`);
     }
 
     for (const declaration of [
-        /\.quiz-maker-container\s*\{[^}]*display:\s*flex;[^}]*height:\s*calc\(100vh - 80px\);[^}]*gap:\s*1\.25rem;/s,
-        /\.quiz-sidebar\s*\{[^}]*display:\s*flex;[^}]*width:\s*clamp\(380px, 26vw, 500px\);[^}]*flex-direction:\s*column;[^}]*overflow-y:\s*auto;/s,
+        /\.quiz-maker-container\s*\{[^}]*display:\s*grid;[^}]*height:\s*100%;[^}]*min-height:\s*0;/s,
+        /\.quiz-sidebar\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*0;[^}]*flex-direction:\s*column;[^}]*overflow:\s*hidden;/s,
         /\.quiz-tool-heading\s*\{[^}]*margin-bottom:\s*0\.5rem;[^}]*font-size:\s*0\.9rem;/s,
         /#edit-rubric-btn\s*\{[^}]*font-size:\s*0\.8rem;/s,
-        /\.quiz-canvas\s*\{[^}]*flex:\s*1;[^}]*padding:\s*clamp\(1rem, 2vw, 2\.25rem\);[^}]*overflow-y:\s*auto;[^}]*background:\s*rgba\(15, 23, 42, 0\.3\);/s,
+        /\.quiz-canvas\s*\{[^}]*padding:\s*8px 12px;[^}]*overflow:\s*auto;[^}]*background:\s*transparent;/s,
         /\.quiz-list\s*\{[^}]*max-width:\s*800px;[^}]*margin:\s*0 auto;/s,
         /\.quiz-empty-state\s*\{[^}]*padding:\s*3rem;[^}]*color:\s*var\(--text-muted\);[^}]*text-align:\s*center;/s
     ]) {
@@ -58,10 +58,10 @@ test('Quiz Maker template delegates static presentation to its lazy stylesheet',
 });
 
 test('Quiz responsive layout stays with the lazy feature instead of the teacher entry', () => {
-    assert.match(teacherQuizCss, /@media \(max-width: 1024px\)\s*\{[\s\S]*?\.quiz-maker-container\s*\{[^}]*flex-direction:\s*column;[^}]*height:\s*auto;[\s\S]*?\.quiz-sidebar\s*\{[^}]*max-height:\s*none;[\s\S]*?\.quiz-canvas\s*\{[^}]*width:\s*100%;[^}]*overflow-x:\s*auto;/);
-    assert.doesNotMatch(teacherQuizCss, /@media \(max-width: 1024px\)\s*\{[\s\S]*?\.quiz-sidebar\s*\{[^}]*width:/,
-        'The established responsive layout keeps the clamped sidebar width');
-    assert.doesNotMatch(teacherCss, /@media \(max-width: 1024px\)[\s\S]*?\.quiz-maker-container\s*\{/);
+    assert.match(teacherQuizCss, /@media \(max-width: 760px\)\s*\{[\s\S]*?\.quiz-maker-container\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);[^}]*grid-template-rows:\s*auto minmax\(0, 3fr\) minmax\(0, 2fr\);/);
+    assert.match(teacherQuizCss, /\.quiz-tool-body\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/);
+    assert.doesNotMatch(teacherQuizCss, /height:\s*calc\(100vh - 80px\)/);
+    assert.doesNotMatch(teacherCss, /\.quiz-maker-container\s*\{/);
     assert.doesNotMatch(teacherQuizCss, /!important/);
 });
 
@@ -250,7 +250,7 @@ test('Teacher vocabulary views keep only data-driven color values inline', () =>
         'Vocabulary image errors must use the feature-owned error class');
 
     for (const declaration of [
-        /\.vocab-editor-title\s*\{[^}]*margin:\s*0\.35rem 0 0;/s,
+        /\.vocab-editor-title\s*\{[^}]*margin:\s*0;/s,
         /\.teacher-vocab-source-badge--remote\s*\{[^}]*background:\s*var\(--color-brand\);/s,
         /\.teacher-vocab-source-badge--local\s*\{[^}]*background:\s*var\(--accent-color\);/s,
         /\.teacher-vocab-source-badge--cloud\s*\{[^}]*background:\s*var\(--color-brand-hover\);/s,

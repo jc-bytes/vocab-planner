@@ -418,8 +418,8 @@ try {
             calls: manager.dataCalls.slice(callsBefore)
         };
     });
-    if (dataDirect.activeView !== 'teacher-assignments-view'
-        || dataDirect.activeSection !== 'assignments'
+    if (dataDirect.activeView !== 'teacher-classes-view'
+        || dataDirect.activeSection !== 'classes'
         || dataDirect.calls.length !== 0) {
         throw new Error(`Legacy Data export did not redirect Review: ${JSON.stringify(dataDirect)}`);
     }
@@ -428,9 +428,9 @@ try {
     await page.waitForFunction(() => window.location.hash === '#/teacher/overview');
     await page.evaluate(() => history.back());
     await page.waitForFunction(() => (
-        window.location.hash === '#/teacher/assignments?class=class-a&tab=needs-review'
-        && document.querySelector('.view.active')?.id === 'teacher-assignments-view'
-        && document.querySelector('.teacher-tab.active')?.dataset.section === 'assignments'
+        window.location.hash === '#/teacher/classes?class=class-a&tab=work&workView=needs-review'
+        && document.querySelector('.view.active')?.id === 'teacher-classes-view'
+        && document.querySelector('.teacher-tab.active')?.dataset.section === 'classes'
     ));
 
     const settings = await page.evaluate(() => {
@@ -647,7 +647,9 @@ try {
     });
     for (const result of workspaceRoutes) {
         for (const [key, value] of Object.entries(result.route)) {
-            if (result.parsed[key] !== (key === 'view' && value === 'review' ? 'assignments' : value)) throw new Error(`Workspace route lost ${key}: ${JSON.stringify(result)}`);
+            const expected = key === 'view' && ['assignments', 'review'].includes(value)
+                ? result.route.assignmentId ? 'assignments' : 'classes' : value;
+            if (result.parsed[key] !== expected) throw new Error(`Workspace route lost ${key}: ${JSON.stringify(result)}`);
         }
         if (result.route.classId && result.context.classId !== result.route.classId) throw new Error('Class context was not passed to workspace.');
         if (result.route.assignmentId && result.context.assignmentId !== result.route.assignmentId) throw new Error('Assignment context was not passed to review.');

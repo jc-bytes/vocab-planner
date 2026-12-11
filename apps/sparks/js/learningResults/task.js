@@ -1,4 +1,4 @@
-import { ACTIVITIES, LIMITS, CONTRACT_VERSION, canonical, byteLength, bytes, sha256, fail, integer, uuid, byteOrder } from './contract.js';
+import {newSecureId, ACTIVITIES, LIMITS, CONTRACT_VERSION, canonical, byteLength, bytes, sha256, fail, integer, uuid, byteOrder } from './contract.js';
 import { normalizeSpelling } from './scoring.js';
 export function random32(seed) {
     integer(seed, 1, 0xffffffff); let state = seed >>> 0;
@@ -113,7 +113,7 @@ export async function packageReady(pkg) {
     if (!pkg?.ready || !pkg.ownerUserId || !pkg.preparationId || !pkg.manifestHash) return false;
     try { validateTask(pkg.task); return await sha256(bytes(pkg.content)) === pkg.manifestHash && canonical(pkg.content.task) === canonical(pkg.task); } catch { return false; }
 }
-export function generateLayout({words,activity,seed,variantId=crypto.randomUUID()}) {
+export function generateLayout({words,activity,seed,variantId=newSecureId()}) {
     if(!['crossword','word-search'].includes(activity))fail('INVALID_ACTIVITY');
     integer(seed,1,0xffffffff);uuid(variantId);if(!words.length||words.length>LIMITS.words)fail('INVALID_TASK');
     const labels=new Map(words.map(w=>[w.id,normalizeSpelling(w.word).toUpperCase()]));

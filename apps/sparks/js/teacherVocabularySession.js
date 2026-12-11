@@ -47,6 +47,10 @@ export function clearTeacherVocabularySessionState(owner) {
     owner.lastVocabularyRoute = null;
     owner.vocabularyMode = 'assign';
     owner.editingWordIndex = -1;
+    owner.wordEditorSession = null;
+    document.querySelector('#vocab-issues')?.classList.add('hidden');
+    document.querySelector('#vocab-issues-panel')?.classList.add('hidden');
+    document.querySelector('#vocab-issues-button')?.setAttribute('aria-expanded', 'false');
     owner.autoGenerateVocabId = false;
     owner.vocabSet = createEmptyTeacherVocabulary();
 
@@ -83,6 +87,8 @@ export function clearTeacherVocabularySessionState(owner) {
         if (element) element.textContent = value;
     });
     document.querySelector('#word-modal')?.classList.add('hidden');
+    const wordEditorError = document.querySelector('#word-editor-error');
+    if (wordEditorError) wordEditorError.textContent = '';
 }
 
 export function installTeacherVocabularySessionMethods(TeacherManager) {

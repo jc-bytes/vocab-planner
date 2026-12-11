@@ -65,3 +65,14 @@ test('reload preserves edits made after clicking load and advances the saved rev
     assert.equal(f.save.disabled, false); assert.ok(walk(f.host).some(el => el.textContent?.includes('newer edits are not saved')));
     const next = f.click(); assert.equal(f.calls[0].expectedRevision, 9); f.resolve(10); await next;
 });
+test('draft state tracks saved revisions and newer unsaved text', async () => {
+    const f = fixture();
+    assert.equal(f.host.hasUnsavedChanges(),false);
+    f.note.value = 'A draft';
+    assert.deepEqual(f.host.getDraft(),{note:'A draft',reviewStatus:'unreviewed'});
+    assert.equal(f.host.hasUnsavedChanges(),true);
+    const pending = f.click(); f.resolve(); await pending;
+    assert.equal(f.host.hasUnsavedChanges(),false);
+    f.note.value = 'Another draft';
+    assert.equal(f.host.hasUnsavedChanges(),true);
+});

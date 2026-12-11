@@ -7,6 +7,8 @@
  */
 
 :root {
+    --color-work-vocabulary: #67d5f5;
+    --color-work-spark: #d6a3ff;
     /* Shared semantic theme */
     --color-brand: #6366f1;
     --color-brand-hover: #4f46e5;

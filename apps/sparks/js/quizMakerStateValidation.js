@@ -55,6 +55,7 @@ export const quizMakerStateSchema = pipe(looseObject({
 
 export const quizBuilderDraftSchema = looseObject({
     version: optional(number()),
+    quizId: optional(string()),
     updatedAt: optional(number()),
     returnTo: optional(string()),
     vocabKey: optional(string()),

@@ -2,8 +2,10 @@
 .class-progress-heading h3 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -.025em; }
 .class-progress-heading p { margin: .25rem 0 0; color: var(--color-text-muted); font-size: .85rem; }
 .classrooms .class-progress .class-directory-filters { display: flex; flex-wrap: wrap; justify-content: start; align-items: end; gap: .75rem; margin: 0; padding: .25rem 0 1rem; border-bottom: 1px solid var(--color-border); }
-.class-progress .class-directory-filters > .compact-table-filter { order: 1; flex: 1 1 9rem; }
-.class-progress .class-progress-search-label { order: 2; flex: 2 1 12rem; }
+.class-progress .class-directory-filters > .compact-table-filter { order: 1; flex: 1 1 7.5rem; }
+.class-progress .class-directory-filters > .compact-table-filter:first-child { flex-basis: 8.25rem; }
+.class-progress .class-directory-filters > .class-progress-vocabulary { flex: 1.4 1 9rem; }
+.class-progress .class-progress-search-label { order: 2; flex: 1.4 1 9rem; }
 .class-progress .class-progress-filter-menu { order: 3; }
 .class-progress .class-progress-date { order: 4; }
 .class-progress .class-directory-filters > button { order: 5; }
@@ -21,7 +23,7 @@
 .class-progress thead th:first-child { width: 28%; }
 .class-progress thead th:nth-child(2) { width: 50%; }
 .class-progress thead th:last-child { width: 22%; }
-.classrooms .class-progress th, .classrooms .class-progress td { padding: 1rem .75rem; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.classrooms .class-progress th, .classrooms .class-progress td { padding: .35rem .75rem; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
 .classrooms .class-progress th:first-child { padding-left: 0; }
 .classrooms .class-progress td:last-child { padding-right: 0; }
 .classrooms .class-progress thead th { padding-top: 0; padding-bottom: .65rem; font-size: .75rem; font-weight: 500; color: var(--color-text-muted); }
@@ -30,10 +32,10 @@
 .class-progress-numbers { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; font-variant-numeric: tabular-nums; font-size: .8rem; }
 .class-progress-tasks { color: var(--color-text-muted); }
 .class-progress-value { font-weight: 600; white-space: nowrap; }
-.class-progress-completion small { display: block; margin-top: .35rem; color: var(--color-text-muted); font-size: .75rem; }
+.class-progress-completion small { display: block; margin-top: .1rem; line-height: 1.2; color: var(--color-text-muted); font-size: .75rem; }
 .class-progress-review { text-align: right; }
 .class-progress-review-badge { display: inline-block; padding: .25rem .55rem; border-radius: .35rem; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: .75rem; white-space: nowrap; }
-.class-completion-bar { --completion-color: #aab1bc; display: block; appearance: none; border: 0; border-radius: .3rem; overflow: hidden; height: .55rem; width: 100%; margin: .45rem 0 0; background: var(--color-border, #d6dbe4); }
+.class-completion-bar { --completion-color: #aab1bc; display: block; appearance: none; border: 0; border-radius: .3rem; overflow: hidden; height: .55rem; width: 100%; margin: .2rem 0 0; background: var(--color-border, #d6dbe4); }
 .class-completion-bar::-webkit-progress-bar { background: var(--color-border, #d6dbe4); border-radius: .3rem; }
 .class-completion-bar::-webkit-progress-value { background: var(--completion-color); border-radius: .3rem; }
 .class-completion-bar::-moz-progress-bar { background: var(--completion-color); border-radius: .3rem; }
@@ -51,13 +53,14 @@
     .classrooms.class-detail:has(> .class-progress) > .class-detail-header .class-detail-title { order: 0; flex: 1 1 auto; }
     .classrooms .class-progress .class-directory-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
     .classrooms .class-progress .class-progress-search-label { grid-column: 1 / -1; order: 3; }
-    .class-progress .class-progress-filter-menu { order: 1; }
+    .class-progress .class-progress-vocabulary { grid-column: 1 / -1; }
+    .class-progress .class-progress-filter-menu { grid-column: 1 / -1; order: 3; }
     .classrooms .class-progress .class-progress-date { order: 4; grid-column: 1 / -1; }
     .class-progress .class-directory-filters > button { grid-column: 1 / -1; }
     .class-progress-heading h3 { font-size: 1.1rem; }
     .class-progress thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .classrooms .class-progress table, .class-progress tbody { display: block; }
-    .class-progress tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; border-top: 1px solid var(--color-border); padding: .85rem 0; }
+    .class-progress tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; border-top: 1px solid var(--color-border); padding: .5rem 0; }
     .classrooms .class-progress tbody th, .classrooms .class-progress tbody td { display: block; min-width: 0; padding: 0; border: 0; }
     .class-progress-completion { grid-column: 1 / -1; grid-row: 2; }
     .class-progress-review { grid-column: 2; grid-row: 1; align-self: center; }
@@ -66,8 +69,15 @@
     .class-progress .class-directory-footer { gap: .75rem; }
 }
 
-.class-progress-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.class-progress-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem; }
+.class-progress-toolbar > .class-workspace-actions { margin-inline-start: auto; }
+.class-progress-toolbar > .class-workspace-actions > .btn { min-height: 2.75rem; margin: 0; }
 .classrooms .class-progress-toolbar .class-directory-filters { border: 0; padding-bottom: 0; }
+@media (min-width: 1200px) {
+    .class-progress-toolbar:has(.class-progress-date[hidden]) { flex-wrap: nowrap; }
+    .classrooms .class-progress-toolbar .class-directory-filters:has(.class-progress-date[hidden]) { flex-wrap: nowrap; }
+    .class-progress-toolbar > .class-workspace-actions { flex: 0 0 auto; }
+}
 .class-progress thead th:nth-child(2) { width: 42%; }
 .class-progress thead th:last-child { width: 5rem; }
 .class-progress .class-progress-actions { text-align: right; }

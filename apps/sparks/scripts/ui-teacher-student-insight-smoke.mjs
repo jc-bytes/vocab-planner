@@ -17,6 +17,8 @@ try {
   const {supabaseService}=await import('/js/supabaseService.js');
   class Manager{};installTeacherStudentProgressRenderMethods(Manager);
   const manager=new Manager();manager.allStudentData=[{id:'student',studentProfile:{name:'Alex Rivera'},units:{}}];manager.filteredStudentData=manager.allStudentData;
+  manager.currentUser={uid:'teacher-insight-fixture'};
+  manager.showTeacherSection=(section,route)=>{manager.sharedWorkRoute={section,...route};};
   manager.ensureAuthenticated=()=>true;manager.switchView=()=>{};manager.updateCoinStatus=()=>{};manager.refreshIcons=()=>{};manager.setRoute=()=>{};
   manager.ensureStudentProgressDetail=async seed=>({...seed,progressDetailLoaded:true});
   supabaseService.getProfile=async()=>({name:'Alex Rivera',email:'alex@example.test',grade:'8',group:'B'});
@@ -25,7 +27,7 @@ try {
    {...common,id:'reading',kind:'spark',title:'Suspicious messages',content:{checkMode:'required',questions:[{id:'q1',type:'multiple_choice',prompt:'What would you do?',options:['Verify the sender','Click immediately']},{id:'q2',type:'short_text',prompt:'Why?'}]},response:{submitted_at:'2026-10-01',revision:1,answers:{q1:0,q2:'<script>unsafe</script> I would verify the sender.'},evaluation:{automaticTotal:1,correct:1,needsTeacherReview:true,isComplete:true}},progress:[]},
    {...common,id:'future',title:'Next week',releaseAt:'2099-01-01',progress:[]}];
   let fail=false;
-  manager.classroomRepository={studentInsight:async()=>{if(fail)throw Error('fixture failure');return {assignments};},studentAttempts:async(_student,_assignment,_activity,offset)=>_activity==='matching'?{total:0,attempts:[]}:({total:21,attempts:offset===0?[{attemptId:'a',startedAt:'2026-10-01',finishedAt:'2026-10-01',score:40,accuracy:40,metricLabel:'correct answers',captureQuality:'complete',activeSeconds:90,timeLimitSeconds:60,wasLate:true,isLate:true,state:{questions:[{word:'Phishing',correctAnswer:'A deceptive message'}],selectedAnswers:[{selected:'A safe link',correct:'A deceptive message',isCorrect:false}]}},{attemptId:'older',startedAt:'2026-09-28',finishedAt:'2026-09-28',accuracy:0,metricLabel:'correct answers',captureQuality:'complete'},{attemptId:'previous',startedAt:'2026-09-30',finishedAt:'2026-09-30',accuracy:20,metricLabel:'correct answers',captureQuality:'complete'}]:[{attemptId:'b',startedAt:'2026-09-30',captureQuality:'partial'}]})};
+  manager.classroomRepository={studentInsight:async()=>{if(fail)throw Error('fixture failure');return {assignments:assignments.map(item=>({...item,feedback:item.feedback ?? notes.filter(note=>note.assignment_id===item.id)}))};},studentAttempts:async(_student,_assignment,_activity,offset)=>_activity==='matching'?{total:0,attempts:[]}:({total:21,attempts:offset===0?[{attemptId:'a',startedAt:'2026-10-01',finishedAt:'2026-10-01',score:40,accuracy:40,metricLabel:'correct answers',captureQuality:'complete',activeSeconds:90,timeLimitSeconds:60,wasLate:true,isLate:true,state:{questions:[{word:'Phishing',correctAnswer:'A deceptive message'}],selectedAnswers:[{selected:'A safe link',correct:'A deceptive message',isCorrect:false}]}},{attemptId:'older',startedAt:'2026-09-28',finishedAt:'2026-09-28',accuracy:0,metricLabel:'correct answers',captureQuality:'complete'},{attemptId:'previous',startedAt:'2026-09-30',finishedAt:'2026-09-30',accuracy:20,metricLabel:'correct answers',captureQuality:'complete'}]:[{attemptId:'b',startedAt:'2026-09-30',captureQuality:'partial'}]})};
   const notes=[]; const history=[];
   manager.classroomRepository.assignmentFeedback=async assignmentId=>notes.filter(n=>n.assignment_id===assignmentId);
   manager.classroomRepository.saveStudentFeedback=async input=>{
@@ -36,7 +38,8 @@ try {
     if(previous) notes.splice(notes.indexOf(previous),1);notes.push(record);history.unshift(record);return record;
   };
   manager.classroomRepository.studentFeedbackHistory=async()=>history;
-  window.insightFixture={manager,assignments,setFailure:value=>{fail=value;}};
+  const {teacherWorkspaceRepository}=await import('/js/services/teacherWorkspaceCache.js');
+  window.insightFixture={manager,assignments,cache:teacherWorkspaceRepository(manager),setFailure:value=>{fail=value;}};
   await manager.showStudentProfileById('student',{tab:'overview'});
  });
  const states = await page.evaluate(async () => {
@@ -75,8 +78,9 @@ try {
  await picker.selectOption(JSON.stringify(['vocab','matching']));
  await page.getByText('Not enough attempts yet.',{exact:false}).waitFor();
  assert.equal(await page.locator('[data-dashboard-trend] canvas').count(),0);
- await page.evaluate(()=>{
+ await page.evaluate(async()=>{
   const repository=window.insightFixture.manager.classroomRepository;
+  await window.insightFixture.cache.invalidateWorkspaceCache();
   window.graphFixture={original:repository.studentAttempts};
   repository.studentAttempts=(...args)=>args[2]==='quiz'?new Promise(resolve=>{window.graphFixture.release=resolve;}):window.graphFixture.original(...args);
  });
@@ -86,7 +90,7 @@ try {
  await page.getByText('Not enough attempts yet.',{exact:false}).waitFor();
  await page.evaluate(async()=>{const f=window.graphFixture;f.release(await f.original('student','vocab','quiz',0));});
  assert.equal(await page.locator('[data-dashboard-trend] canvas').count(),0,'a delayed quiz response must not replace matching');
- await page.evaluate(()=>{window.insightFixture.manager.classroomRepository.studentAttempts=async()=>{throw Error('graph fixture unavailable');};});
+ await page.evaluate(async()=>{await window.insightFixture.cache.invalidateWorkspaceCache();window.insightFixture.manager.classroomRepository.studentAttempts=async()=>{throw Error('graph fixture unavailable');};});
  await picker.selectOption(JSON.stringify(['vocab','quiz']));
  await page.getByText('Accuracy could not be loaded.',{exact:true}).waitFor();
  await page.evaluate(()=>{window.insightFixture.manager.classroomRepository.studentAttempts=window.graphFixture.original;});
@@ -107,9 +111,7 @@ try {
  assert.equal(await page.locator('.student-insight-assignment').count(),1);
  await page.evaluate(()=>window.insightFixture.manager.setStudentProfileTab('overview'));
  await page.getByRole('button',{name:'Open these attempts',exact:true}).click();
- await page.getByText('Student: A safe link',{exact:false}).waitFor();
- assert.match(await page.locator('#student-insight-attempts').innerText(),/1:30 foreground time/);
- await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>{const route=window.insightFixture.manager.sharedWorkRoute;return [route.section,route.assignmentId,route.studentId,route.activity,route.returnTo];}),['assignments','vocab','student','quiz','students']);
  await page.locator('#student-insight-filter').selectOption('all');
  const reading=page.locator('[data-assignment-card="reading"]');
  await reading.locator('summary').first().click();
@@ -139,13 +141,13 @@ try {
  await noteDialog.locator('.student-feedback-history').waitFor();
  await page.screenshot({path:'/tmp/sparks-teacher-note-dialog.png',animations:'disabled'});
  assert.equal(await noteDialog.locator('.student-feedback-history img').count(),0);
- await page.evaluate(async()=>{const f=window.insightFixture;f.assignments.find(a=>a.id==='reading').response.revision=2;await f.manager.showStudentProfileById('student',{tab:'assigned'});});
+ await page.evaluate(async()=>{const f=window.insightFixture;f.assignments.find(a=>a.id==='reading').response.revision=2;await f.cache.invalidateWorkspaceCache();await f.manager.showStudentProfileById('student',{tab:'assigned'});});
  await reading.locator('summary').first().click();
  assert.equal(await reading.locator('[data-reading-status]').innerText(),'Needs review');
  await reading.getByRole('button',{name:'Teacher note for Suspicious messages (saved)',exact:true}).click();
  assert.match(await noteDialog.locator('.student-feedback-editor').innerText(),/different submission revision/);
  // Restore the original unresolved reading so the remaining profile checks keep their original denominator.
- await page.evaluate(async()=>{const f=window.insightFixture;const a=f.assignments.find(a=>a.id==='reading');a.response.revision=1;a.feedback=[];await f.manager.showStudentProfileById('student',{tab:'assigned'});});
+ await page.evaluate(async()=>{const f=window.insightFixture;const a=f.assignments.find(a=>a.id==='reading');a.response.revision=1;a.feedback=[];await f.cache.invalidateWorkspaceCache();await f.manager.showStudentProfileById('student',{tab:'assigned'});});
 
  await page.locator('[data-assignment-card="vocab"] summary').first().click();
  await page.locator('[data-insight-vocabulary="vocab"]').click();
@@ -158,13 +160,8 @@ try {
  await page.screenshot({path:'/tmp/sparks-teacher-vocabulary-dialog.png',animations:'disabled'});
  await vocabularyDialog.getByRole('button',{name:'Close',exact:true}).click();
  await page.locator('[data-insight-activity="quiz"]').first().click();
- await page.getByText('Student: A safe link',{exact:false}).waitFor();
- assert.match(await page.locator('#student-insight-attempts').innerText(),/Expected: A deceptive message/);
- assert.match(await page.locator('#student-insight-attempts').innerText(),/1:30 foreground time/);
- await page.getByRole('button',{name:'More attempts',exact:true}).click();
- await page.getByText('Partial capture: some evidence may be unavailable').waitFor();
- assert.match(await page.locator('#student-insight-attempts').innerText(),/Time unavailable/);
- await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.insightFixture.manager.sharedWorkRoute.activity),'quiz');
+ assert.equal(await page.getByRole('dialog').count(),0,'Student activity links use the shared route, not another popup');
  await page.locator('#student-insight-filter').selectOption('overdue');
  assert.equal(await page.locator('.student-insight-assignment').count(),1);
  await page.screenshot({path:'/tmp/sparks-student-insight-desktop.png',fullPage:true});
@@ -200,10 +197,11 @@ try {
  const checks=await page.evaluate(async()=>{
   const {loadStudentInsight}=await import('/js/teacherStudentInsightView.js');const f=window.insightFixture;
   const original=f.manager.classroomRepository.studentInsight;
+  await f.cache.invalidateWorkspaceCache();
   let release;f.manager.classroomRepository.studentInsight=()=>new Promise(resolve=>{release=resolve;});
   const pending=loadStudentInsight(f.manager,'student');while(!release) await new Promise(resolve=>setTimeout(resolve,0));f.manager.activeStudentId='other';release({assignments:f.assignments});await pending;
   const staleIgnored=!document.querySelector('#student-insight-summary').textContent.includes('0 of 3');
-  f.manager.activeStudentId='student';f.manager.classroomRepository.studentInsight=original;f.setFailure(true);await loadStudentInsight(f.manager,'student');
+  f.manager.activeStudentId='student';f.manager.classroomRepository.studentInsight=original;f.setFailure(true);await f.cache.invalidateWorkspaceCache();await loadStudentInsight(f.manager,'student');
   const failed=document.querySelector('#student-profile-assigned-work').textContent.includes('could not be loaded');
   f.setFailure(false);document.querySelector('#student-insight-retry').click();return {staleIgnored,failed};
  });assert.deepEqual(checks,{staleIgnored:true,failed:true});
@@ -218,7 +216,7 @@ try {
   const allCount=document.querySelectorAll('.student-insight-assignment').length;
   [...document.querySelectorAll('button')].find(b=>b.textContent==='Show selected period').click();
   const restoredCount=document.querySelectorAll('.student-insight-assignment').length;
-  return {selectedCount,allCount,restoredCount,label:selectedText.includes('Assigned between 2026-01-01 and 2026-01-01')};
+  return {selectedCount,allCount,restoredCount,label:selectedText.includes('Work available from 2026-01-01 through 2026-01-01')};
  });assert.deepEqual(periodChecks,{selectedCount:2,allCount:3,restoredCount:2,label:true});
  console.log('Student Insight: progress bars, accuracy trends, graph values, activity switching, empty history, delayed graph response, graph retry, profile totals, answers, mistakes, timing, saved notes, review revisions, pagination, mobile and stale profile guards passed.');
 } finally {await browser?.close();server?.kill();}

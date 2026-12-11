@@ -57,12 +57,27 @@ try {
         return failProgress ? reply(route, { message: 'Controlled progress read failure' }, 503)
             : reply(route, [{ studentId: teacherIds.student, required: 2, completed: 1, review: 0, unknown: 0 }]);
     });
-    await teacher.route(`${teacherBackend}teacher_class_progress_v2`, route => {
-        assert.deepEqual(route.request().postDataJSON(), {
-            p_school_id: teacherIds.school, p_class_id: teacherIds.class,
-            p_from: '2026-10-01', p_to: '2026-10-31', p_activity_type: 'flashcards'
-        });
-        return reply(route, [{ studentId: teacherIds.student, required: 1, completed: 1, review: 0, unknown: 0 }]);
+    const assignment = { id: assignmentId, title, kind: 'vocabulary', class_id: teacherIds.class,
+        release_at: '2026-10-01T12:00:00Z', withdrawn: false };
+    await teacher.route(url => url.pathname === '/rest/v1/class_assignments' && url.searchParams.has('kind'), route => {
+        const params = new URL(route.request().url()).searchParams;
+        assert.equal(params.get('class_id'), `eq.${teacherIds.class}`);
+        assert.equal(params.get('school_id'), `eq.${teacherIds.school}`);
+        return reply(route, Number(params.get('offset')) > 0 ? [] : [assignment]);
+    });
+    await teacher.route(`${teacherBackend}read_class_assignment_v1`, route => {
+        assert.deepEqual(route.request().postDataJSON(), {p_assignment_id: assignmentId});
+        return reply(route, { ...assignment, content: { activitySettings: { requiredActivities: ['flashcards', 'matching'] } } });
+    });
+    await teacher.route(url => url.pathname === '/rest/v1/student_activity_progress', route => {
+        const params = new URL(route.request().url()).searchParams;
+        assert.equal(params.get('assignment_id'), `eq.${assignmentId}`);
+        assert.equal(params.get('verified'), 'eq.true');
+        assert.equal(params.get('or'), '(is_complete.eq.true,score.gte.100)');
+        return reply(route, Number(params.get('offset')) > 0 ? [] : [
+            { user_id: teacherIds.student, activity_type: 'flashcards' },
+            { user_id: teacherIds.student, activity_type: 'quiz' }
+        ]);
     });
     await teacher.route(`${teacherBackend}teacher_class_gradebook_v1`, route => failGrades
         ? reply(route, { message: 'Controlled gradebook read failure' }, 503)
@@ -80,9 +95,21 @@ try {
             revision++; return reply(route, { revision });
         });
     }
+    const headerPosition = () => teacher.locator('#teacher-top-bar-section').evaluate(title => {
+        const bounds = title.getBoundingClientRect();
+        const contentTop = document.querySelector('main.teacher-main').getBoundingClientRect().top;
+        if (bounds.bottom > contentTop) throw new Error('The section title overlaps the workspace panel.');
+        return { x: bounds.x, centerY: bounds.y + bounds.height / 2 };
+    });
+    await teacher.goto(`${baseUrl}/teacher.html#/teacher/overview`); await settledTeacher(teacher);
+    const homeHeaderPosition = await headerPosition();
+    await teacher.goto(`${baseUrl}/teacher.html#/teacher/classes?class=${teacherIds.class}&tab=work`); await settledTeacher(teacher);
+    await teacher.getByRole('button', { name: 'Class actions', exact: true }).waitFor();
+    assert.deepEqual(await headerPosition(), homeHeaderPosition, 'Classwork title aligns with Home');
     const progressHash = `#/teacher/students?class=${teacherIds.class}&display=progress&period=3&from=2026-09-01&to=2026-12-31`;
     await teacher.goto(`${baseUrl}/teacher.html${progressHash}`); await settledTeacher(teacher);
     await teacher.getByRole('button', { name: 'Retry progress', exact: true }).waitFor();
+    assert.deepEqual(await headerPosition(), homeHeaderPosition, 'Students title aligns with Home');
     failProgress = false;
     await teacher.getByRole('button', { name: 'Retry progress', exact: true }).click();
     await teacher.getByRole('table', { name: 'Required work completion' }).getByText('50%', { exact: true }).waitFor();
@@ -91,12 +118,13 @@ try {
     await teacher.getByRole('table', { name: 'Required work completion' }).waitFor();
     const progress = teacher.getByRole('region', { name: 'Trimester progress' });
     await progress.getByLabel('Month', { exact: true }).selectOption('2026-10');
-    await progress.getByLabel('Activity', { exact: true }).selectOption('flashcards');
-    await progress.getByText('1 / 1 tasks', { exact: true }).waitFor();
+    await progress.getByLabel('Vocabulary', { exact: true }).selectOption(assignmentId);
+    await progress.getByText('1 / 2 tasks', { exact: true }).waitFor();
+    assert.match(new URL(teacher.url()).hash, new RegExp(`vocabulary=${assignmentId}`));
     await teacher.reload(); await settledTeacher(teacher);
-    await progress.getByText('1 / 1 tasks', { exact: true }).waitFor();
+    await progress.getByText('1 / 2 tasks', { exact: true }).waitFor();
     assert.equal(await progress.getByLabel('Month', { exact: true }).inputValue(), '2026-10');
-    assert.equal(await progress.getByLabel('Activity', { exact: true }).inputValue(), 'flashcards');
+    assert.equal(await progress.getByLabel('Vocabulary', { exact: true }).inputValue(), assignmentId);
     await teacher.setViewportSize({ width: 320, height: 844 });
     assert.equal(await noOverflow(teacher), true, 'progress filters fit at 320px');
     await teacher.setViewportSize({ width: 1440, height: 1000 });

@@ -1,19 +1,29 @@
 import { $, createElement, refreshIcons } from './main.js';
+import { openTeacherUnitPreviewTab } from './teacherUnitPreviewTab.js';
+import { clampQuizSections, getQuizSectionCapacity, getQuizWords } from './quizMakerCapacity.js';
+import { preserveQuizScrollPosition } from './quizMakerScrollPosition.js';
 
 class QuizMakerComposerMethods {
     renderSectionComposer() {
         const list = $('#quiz-section-list');
         if (!list) return;
+        const restoreScrollPosition = preserveQuizScrollPosition(list);
+        clampQuizSections(this.vocabSet, this.quizSections);
 
         const addSectionBtn = $('#add-quiz-section-btn');
         if (addSectionBtn) {
             addSectionBtn.onclick = () => {
+                this.flushSectionUpdates();
                 const select = $('#quiz-section-type-select');
                 const type = select?.value || 'mc';
                 this.syncSectionsFromInputs();
-                this.quizSections.push(this.createQuizSection(type));
+                const section = this.createQuizSection(type);
+                const capacity = getQuizSectionCapacity(this.vocabSet, section, this.quizSections);
+                if (capacity === 0) return;
+                section.count = Math.min(section.count, capacity);
+                this.quizSections.push(section);
                 this.renderSectionComposer();
-                this.scheduleAutoGenerate();
+                this.scheduleAutoGenerate(section.id);
             };
         }
 
@@ -27,86 +37,123 @@ class QuizMakerComposerMethods {
             const extraControls = section.type === 'sata' ? `
                 <label>
                     <span>Choices</span>
-                    <input type="number" min="3" max="8" value="${section.choices || 5}" data-field="choices">
+                    <input type="number" min="3" max="8" value="${section.choices || 5}" data-field="choices" aria-label="Section ${index + 1}: Choices">
                 </label>
                 <label>
                     <span>Correct</span>
-                    <input type="number" min="2" max="5" value="${section.correct || 2}" data-field="correct">
+                    <input type="number" min="2" max="5" value="${section.correct || 2}" data-field="correct" aria-label="Section ${index + 1}: Correct choices">
                 </label>
             ` : '';
 
             return `
-                <article class="quiz-section-card" data-section-id="${section.id}">
+                <article class="quiz-section-card" data-section-id="${section.id}" aria-label="Section ${index + 1}: ${config.title}">
                     <div class="quiz-section-card-header">
-                        <div>
-                            <span class="quiz-section-kicker">Part ${index + 1}</span>
+                        <div class="quiz-section-heading">
+                            <span class="quiz-section-number" aria-hidden="true">${index + 1}.</span>
                             <strong>${config.title}</strong>
                         </div>
                         <div class="quiz-section-actions">
+                            <button type="button" class="btn text-btn quiz-section-regenerate" title="Regenerate this section" aria-label="Regenerate section ${index + 1}: ${config.title}"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
                             <button type="button" class="btn text-btn quiz-section-up" title="Move section up" aria-label="Move section up" ${index === 0 ? 'disabled' : ''}><i data-lucide="arrow-up" aria-hidden="true"></i></button>
                             <button type="button" class="btn text-btn quiz-section-down" title="Move section down" aria-label="Move section down" ${index === this.quizSections.length - 1 ? 'disabled' : ''}><i data-lucide="arrow-down" aria-hidden="true"></i></button>
-                            <button type="button" class="btn text-btn quiz-section-remove" title="Remove section" aria-label="Remove section"><i data-lucide="circle-x" aria-hidden="true"></i></button>
+                            <button type="button" class="btn text-btn quiz-section-remove" title="Remove section" aria-label="Remove section"><i data-lucide="trash-2" aria-hidden="true"></i></button>
                         </div>
                     </div>
                     <div class="quiz-section-fields">
                         <label>
-                            <span>${config.countLabel}</span>
-                            <input type="number" min="0" value="${section.count}" data-field="count">
+                            <span class="quiz-count-label">${config.countLabel}<span class="quiz-count-limit" id="quiz-capacity-${section.id}"></span></span>
+                            <input type="number" min="0" value="${section.count}" data-field="count" aria-label="Section ${index + 1}: ${config.countLabel}" aria-describedby="quiz-capacity-${section.id}">
                         </label>
                         <label>
                             <span>${config.pointsLabel}</span>
-                            <input type="number" min="0" value="${section.points}" data-field="points">
+                            <input type="number" min="0" value="${section.points}" data-field="points" aria-label="Section ${index + 1}: ${config.pointsLabel}">
                         </label>
                         ${extraControls}
                     </div>
+                    ${section.type === 'synonym' && getQuizWords(this.vocabSet, 'synonym').length === 0 ? '<p class="quiz-section-unavailable">Add synonyms or antonyms to the vocabulary to use this section.</p>' : ''}
                 </article>
             `;
         }).join('');
 
         refreshIcons(list);
+        this.updateSectionCapacityControls();
 
         list.querySelectorAll('input').forEach(input => {
             input.addEventListener('input', () => {
-                this.syncSectionsFromInputs();
-                this.scheduleAutoGenerate();
+                this.syncSectionsFromInputs(input.closest('.quiz-section-card')?.dataset.sectionId);
+                this.updateSectionCapacityControls();
+                this.scheduleAutoGenerate(input.closest('.quiz-section-card')?.dataset.sectionId, input.dataset.field);
             });
         });
 
         list.querySelectorAll('.quiz-section-up').forEach(btn => {
             btn.addEventListener('click', () => {
-                this.syncSectionsFromInputs();
                 const id = btn.closest('.quiz-section-card')?.dataset.sectionId;
-                const idx = this.quizSections.findIndex(section => section.id === id);
-                if (idx > 0) {
-                    [this.quizSections[idx - 1], this.quizSections[idx]] = [this.quizSections[idx], this.quizSections[idx - 1]];
-                    this.renderSectionComposer();
-                    this.scheduleAutoGenerate();
-                }
+                this.moveQuizSection(id, -1);
+            });
+        });
+
+        list.querySelectorAll('.quiz-section-regenerate').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.regenerateQuizSection(btn.closest('.quiz-section-card')?.dataset.sectionId);
             });
         });
 
         list.querySelectorAll('.quiz-section-down').forEach(btn => {
             btn.addEventListener('click', () => {
-                this.syncSectionsFromInputs();
                 const id = btn.closest('.quiz-section-card')?.dataset.sectionId;
-                const idx = this.quizSections.findIndex(section => section.id === id);
-                if (idx >= 0 && idx < this.quizSections.length - 1) {
-                    [this.quizSections[idx], this.quizSections[idx + 1]] = [this.quizSections[idx + 1], this.quizSections[idx]];
-                    this.renderSectionComposer();
-                    this.scheduleAutoGenerate();
-                }
+                this.moveQuizSection(id, 1);
             });
         });
 
         list.querySelectorAll('.quiz-section-remove').forEach(btn => {
             btn.addEventListener('click', () => {
+                this.flushSectionUpdates();
                 this.syncSectionsFromInputs();
                 const id = btn.closest('.quiz-section-card')?.dataset.sectionId;
                 this.quizSections = this.quizSections.filter(section => section.id !== id);
-                this.renderSectionComposer();
-                this.scheduleAutoGenerate();
+                this.questions = this.questions.filter(question => question.sectionId !== id);
+                this.renderEditor();
             });
         });
+        restoreScrollPosition();
+    }
+
+    updateSectionCapacityControls() {
+        document.querySelectorAll('.quiz-section-card').forEach(row => {
+            const section = this.quizSections.find(item => item.id === row.dataset.sectionId);
+            if (!section) return;
+            const capacity = getQuizSectionCapacity(this.vocabSet, section, this.quizSections);
+            row.querySelector('.quiz-section-regenerate').disabled = Number(section.count) <= 0;
+            const count = row.querySelector('[data-field="count"]');
+            count.max = capacity;
+            count.disabled = capacity === 0;
+            if (count.value !== '') count.value = section.count;
+            const note = row.querySelector('.quiz-count-limit');
+            note.textContent = `Max ${capacity}`;
+            if (section.type === 'sata') {
+                const choices = row.querySelector('[data-field="choices"]');
+                choices.max = Math.min(8, getQuizWords(this.vocabSet, 'sata').length);
+                choices.disabled = capacity === 0;
+                if (choices.value !== '') choices.value = section.choices;
+                const correct = row.querySelector('[data-field="correct"]');
+                correct.max = section.choices - 1;
+                correct.disabled = capacity === 0;
+                if (correct.value !== '') correct.value = section.correct;
+            }
+        });
+        const select = $('#quiz-section-type-select');
+        const add = $('#add-quiz-section-btn');
+        if (!select || !add) return;
+        Array.from(select.options).forEach(option => {
+            const type = option.value;
+            const capacity = getQuizSectionCapacity(this.vocabSet, { type }, this.quizSections);
+            option.disabled = capacity === 0;
+            option.textContent = `${this.sectionTypes[type].title} (${capacity})`;
+        });
+        if (select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(option => !option.disabled)?.value || '';
+        add.disabled = !select.value;
+        select.onchange = () => { add.disabled = !select.value || select.selectedOptions[0]?.disabled; };
     }
 
     attachToolTabs() {
@@ -119,12 +166,14 @@ class QuizMakerComposerMethods {
                 panels.forEach(panel => {
                     panel.classList.toggle('active', panel.dataset.quizToolPanel === target);
                 });
+                if (target === 'sparks') void this.loadSparkChoices();
             };
         });
     }
 
     attachGlobalListeners() {
         const closeEditor = () => {
+            this.flushSectionUpdates();
             this.notifyStateChange();
             this.onClose();
         };
@@ -133,17 +182,28 @@ class QuizMakerComposerMethods {
         const closeBtn = $('#quiz-maker-close-btn');
         if (closeBtn) closeBtn.onclick = closeEditor;
         const wordBtn = $('#quiz-maker-word-btn');
+        const previewBtn = $('#quiz-maker-preview-btn');
+        if (previewBtn) previewBtn.onclick = () => {
+            if (this.disposed) return;
+            this.flushSectionUpdates();
+            this.notifyStateChange();
+            void openTeacherUnitPreviewTab({}, this.serializeState(), 'printable-quiz', () => !this.disposed);
+        };
         if (wordBtn) {
             wordBtn.onclick = () => this.exportAsWord();
         }
 
         this.renderSectionComposer();
         this.attachToolTabs();
+        this.attachSparkControls?.();
 
         // Meta inputs
         $('#quiz-title-input').value = this.meta.title;
+        const editorTitle = $('#quiz-editor-title');
+        if (editorTitle) editorTitle.textContent = this.meta.title || 'Quiz';
         $('#quiz-title-input').oninput = (e) => {
             this.meta.title = e.target.value;
+            if (editorTitle) editorTitle.textContent = this.meta.title || 'Quiz';
             this.renderEditor();
         };
 

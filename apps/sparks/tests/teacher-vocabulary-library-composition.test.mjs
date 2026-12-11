@@ -94,7 +94,7 @@ test('Vocabulary workflow navigation reserves the route before lazy activation',
     manager.setVocabularyWorkflowTab('quizzes');
     assert.deepEqual(events, [
         'begin',
-        ['set-route', { view: 'vocabulary', mode: 'quizzes' }, { replace: false }],
+        ['set-route', { view: 'quizzes' }, { replace: false }],
         ['quizzes', {
             updateRoute: true,
             replaceRoute: true,
@@ -104,14 +104,13 @@ test('Vocabulary workflow navigation reserves the route before lazy activation',
 
     events.length = 0;
     manager.parseRoute = () => ({
-        view: 'vocabulary',
-        mode: 'quizzes',
+        view: 'quizzes',
         subject: 'technology'
     });
     manager.setVocabularyWorkflowTab('quizzes');
     assert.deepEqual(events, [
         'begin',
-        ['set-route', { view: 'vocabulary', mode: 'quizzes' }, { replace: true }],
+        ['set-route', { view: 'quizzes' }, { replace: true }],
         ['quizzes', {
             updateRoute: true,
             replaceRoute: true,
@@ -234,6 +233,13 @@ test('teacher vocabulary deduplication keeps the strongest source and useful fal
     assert.equal(items[0].type, 'cloud');
     assert.equal(items[0].vocab.purpose, 'Formative');
     assert.deepEqual(items[0].vocab.words, [{ word: 'LAN' }]);
+});
+
+test('topic browsing never merges distinct IDs with the same title and placement', () => {
+    const manager = new TestTeacherManager();
+    const vocab = { name: 'Networks', grades: ['6'], subjectSlug: 'technology', trimester: 'IIIT', month: 'november', week: 1 };
+    const items = manager.dedupeTeacherVocabularyItems(['unit-a', 'unit-b', 'UNIT-A'].map(id => ({ type: 'cloud', vocab: { ...vocab, id } })));
+    assert.deepEqual(items.map(item => item.vocab.id), ['unit-a', 'unit-b', 'UNIT-A']);
 });
 
 function presentationModel() {

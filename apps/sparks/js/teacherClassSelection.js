@@ -33,7 +33,7 @@ export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey
             const selected = this.getSelectedTeacherClassId();
             const active = document.querySelector('main.teacher-main > .view.active');
             control.hidden = !this.isAuthenticated || !active
-                || ['teacher-login-view', 'teacher-loading-view', 'teacher-administration-view', 'teacher-platform-view', 'teacher-data-management-view'].includes(active.id)
+                || ['teacher-login-view', 'teacher-loading-view', 'teacher-administration-view', 'teacher-platform-view', 'teacher-data-management-view', 'teacher-dashboard-view', 'teacher-sparks-view'].includes(active.id)
                 || (active.id === 'teacher-overview-view' && !selected);
             const classroom = this.teacherClassOptions?.find(c => c.id === selected);
             document.getElementById('teacher-class-name').textContent = classroom?.name || 'Choose a class';

@@ -1,6 +1,7 @@
 import '../css/teacher-assignments.css';
 import { classroomRepository } from './services/classroomRepository.js';
 import { schoolContext } from './services/schoolContext.js';
+import { createUniqueId } from './randomUtils.js';
 import { node, action, selectField, inputField, createAssignmentDialog } from './teacherAssignmentUi.js';
 
 // One reviewed request owns its retries. Closing a dialog never claims cancellation.
@@ -45,7 +46,7 @@ export async function openVocabularyPublicationManager({ materialId, repository 
                 if (!current()) return;
                 for (const control of form.querySelectorAll('input,select,button')) control.disabled = true;
                 explanation.replaceChildren(node('p', preview.notice), node('p', `${preview.assignments.length} assignments selected. Required activities: ${(preview.requiredActivities || []).join(', ')}.`));
-                const requestKey = crypto.randomUUID();
+                const requestKey = createUniqueId();
                 let busy = false;
                 const apply = action('Apply reviewed changes', async () => {
                     if (!current() || busy) return; busy = true; apply.disabled = true;

@@ -19,9 +19,11 @@ export function filterLibraryItems(items, state, { getGrades, getTrimester, getS
     });
 }
 let nextFilterPanel = 0;
-export function renderLibraryControls(host, { state, onChange, statuses = vocabularyStatuses }) {
-    if (!host || host.libraryControlState === state) return;
+export function renderLibraryControls(host, { state, onChange, statuses = vocabularyStatuses, topics, topicsAvailable = true }) {
+    const topicKey = JSON.stringify([topics, topicsAvailable, state.topic]);
+    if (!host || host.libraryControlState === state && host.libraryTopicKey === topicKey) return;
     host.libraryControlState = state;
+    host.libraryTopicKey = topicKey;
     host.replaceChildren();
     host.classList.add('teacher-library-filters');
     const defaultStatus = statuses[0][0];
@@ -35,6 +37,18 @@ export function renderLibraryControls(host, { state, onChange, statuses = vocabu
     const searchLabel = field(host, 'Search materials', search);
     searchLabel.className = 'teacher-library-search';
     searchLabel.firstElementChild.className = 'teacher-library-accessible-title';
+    if (topics) {
+        const control = document.createElement('select'); control.setAttribute('aria-label', 'Topic');
+        for (const [value, label] of [['', 'Topics'], ['__all__', 'All materials'], ['__unsorted__', 'Unsorted'], ...topics.map(topic => [topic, topic])]) {
+            const option = document.createElement('option'); option.value = value; option.textContent = label; control.append(option);
+        }
+        control.value = state.topic || '';
+        control.disabled = !topicsAvailable;
+        if (!topicsAvailable) control.title = 'Topics unavailable. All materials remain visible. Refresh to retry.';
+        const label = field(host, 'Topic', control); label.className = 'teacher-library-topic-filter';
+        label.firstElementChild.className = 'teacher-library-accessible-title';
+        control.addEventListener('change', () => { state.topic = control.value; changed(); });
+    }
     const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'btn secondary-btn teacher-library-filter-toggle';
     const panel = document.createElement('div'); panel.className = 'teacher-library-filter-panel'; panel.popover = 'auto';
     panel.id = `teacher-library-filter-panel-${++nextFilterPanel}`;
@@ -57,7 +71,7 @@ export function renderLibraryControls(host, { state, onChange, statuses = vocabu
     const fields = document.createElement('div'); fields.className = 'teacher-library-filter-fields'; panel.append(fields);
     const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'btn text-btn teacher-library-clear'; clear.textContent = 'Clear'; clear.setAttribute('aria-label', 'Clear filters');
     const sync = () => {
-        const count = Number(Boolean(state.grade)) + Number(Boolean(state.trimester)) + Number(Boolean(state.status && state.status !== defaultStatus));
+        const count = Number(Boolean(state.grade)) + Number(Boolean(state.trimester)) + Number(Boolean(state.topic && state.topic !== '__all__')) + Number(Boolean(state.status && state.status !== defaultStatus));
         trigger.textContent = count ? `Filters (${count})` : 'Filters';
         clear.hidden = !count && !String(state.query || '').trim();
     };
@@ -76,7 +90,8 @@ export function renderLibraryControls(host, { state, onChange, statuses = vocabu
     const done = document.createElement('button'); done.type = 'button'; done.className = 'btn secondary-btn'; done.textContent = 'Done';
     done.addEventListener('click', () => { panel.hidePopover(); trigger.focus(); }); panel.append(done);
     clear.addEventListener('click', () => {
-        Object.assign(state, { query: '', grade: '', trimester: '', status: defaultStatus });
+        Object.assign(state, { query: '', grade: '', trimester: '', topic: '', status: defaultStatus });
+        const topic = host.querySelector('[aria-label="Topic"]'); if (topic) topic.value = '';
         search.value = '';
         const selects = panel.querySelectorAll('select'); selects[0].value = ''; selects[1].value = ''; selects[2].value = defaultStatus;
         changed(); search.focus();

@@ -139,6 +139,7 @@ test('Vocabulary cleanup scrubs account state and preserves device-local policy'
     // Browser data is private to its disposable feature; this manager retains only route state.
     manager.lastVocabularyRoute = { view: 'editor', vocabularyId: 'a-secret' };
     manager.editingWordIndex = 4;
+    manager.wordEditorSession = { vocabulary: manager.vocabSet };
     manager.autoGenerateVocabId = true;
     let timerCleared = false;
     const originalClearTimeout = globalThis.clearTimeout, originalSetTimeout = globalThis.setTimeout;
@@ -159,6 +160,7 @@ test('Vocabulary cleanup scrubs account state and preserves device-local policy'
     assert.deepEqual(manager.libraryDrilldown, { subject: null, grade: null, trimester: null, month: null });
     assert.equal(manager.lastVocabularyRoute, null);
     assert.equal(manager.editingWordIndex, -1);
+    assert.equal(manager.wordEditorSession, null);
     assert.equal(elements.get('#vocab-name').value, '');
     assert.equal(elements.get('#library-list').textContent, '');
     assert.equal(elements.get('#teacher-vocab-breadcrumb').textContent, '');

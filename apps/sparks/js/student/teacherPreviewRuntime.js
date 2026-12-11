@@ -5,10 +5,16 @@ import { setActiveStudentStorageOwner, setStudentActivityAssignment } from './pe
 import { refreshIcons, notifications } from '../main.js';
 import { captureStudentReport } from './studentReportSession.js';
 import { mountPreviewDocument } from './teacherPreviewDocument.js';
+import { createUniqueId } from '../randomUtils.js';
+
+function closeTeacherPreview() {
+    if (window.parent === window) window.close();
+    else parent.postMessage({ type: 'teacher-unit-preview-close' }, location.origin);
+}
 
 export async function mountTeacherUnitPreview(vocab, subjects = [], initialActivity) {
     await mountPreviewDocument(['activity-menu-view', 'activity-view']);
-    const owner = `teacher-preview-${crypto.randomUUID()}`;
+    const owner = createUniqueId('teacher-preview-');
     setActiveStudentStorageOwner(owner);
     setStudentActivityAssignment(owner);
     const drawings = new Map();
@@ -31,7 +37,7 @@ export async function mountTeacherUnitPreview(vocab, subjects = [], initialActiv
         },
         async navigateTo(route) {
             if (initialActivity === 'quiz' && route.view !== 'activity') {
-                parent.postMessage({ type: 'teacher-unit-preview-close' }, location.origin); return;
+                closeTeacherPreview(); return;
             }
             if (route.view === 'activity') return activities.startActivity(route.activityType, { fromRoute: true });
             activities.session.cancelActivityLaunch();
@@ -62,7 +68,7 @@ export async function mountTeacherUnitPreview(vocab, subjects = [], initialActiv
     for (const id of ['back-to-menu-btn', 'close-activity-btn']) {
         document.getElementById(id)?.addEventListener('click', () => sm.navigateTo({ view: 'unit' }));
     }
-    document.getElementById('back-to-vocab')?.addEventListener('click', () => parent.postMessage({ type: 'teacher-unit-preview-close' }, location.origin));
+    document.getElementById('back-to-vocab')?.addEventListener('click', closeTeacherPreview);
     document.getElementById('download-word-hunt-btn')?.addEventListener('click', () => activities.downloadWordHuntSubmission());
     document.getElementById('generate-final-report-btn')?.addEventListener('click', async event => {
         const button = event.currentTarget;

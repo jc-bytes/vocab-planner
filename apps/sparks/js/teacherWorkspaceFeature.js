@@ -4,12 +4,13 @@ import { createTeacherClassWorkspace } from './teacherClassWorkspace.js';
 import { createTeacherAssignmentsWorkspace } from './teacherAssignmentsWorkspace.js';
 import { createTeacherAssignmentPublisher } from './teacherAssignmentPublisher.js';
 import { openStudentProgress } from './teacherStudentNavigation.js';
+import { teacherWorkspaceRepository } from './services/teacherWorkspaceCache.js';
 
 // This adapter is the only workspace module that knows about the teacher shell.
 export function createTeacherWorkspaceFeature(manager) {
     const getUserId = () => manager.currentUser?.uid || manager.currentUser?.id || null;
     const getSessionKey = () => manager.currentUser ? schoolSessionKey(getUserId()) : null;
-    const repository = manager.classroomRepository || classroomRepository;
+    const repository = teacherWorkspaceRepository(manager, manager.classroomRepository || classroomRepository);
     const navigate = (view, context = {}) => manager.showTeacherSection(view, context);
     const publisher = createTeacherAssignmentPublisher({
         getUserId: getSessionKey, repository,
@@ -38,6 +39,7 @@ export function createTeacherWorkspaceFeature(manager) {
         getSchoolCalendar,
         onProgressState: context => manager.setRoute({ view: 'students', ...context }, { replace: true }),
         onGradebookState: context => manager.setRoute({ view: 'students', ...context }, { replace: true }),
+        onWorkState: context => manager.setRoute({ view: 'classes', ...context }, { replace: true }),
         onClassesLoaded: classes => manager.updateTeacherClassOptions(classes),
         onNavigate: context => navigate(context.classId ? context.tab === 'students' ? 'students' : 'classes' : 'overview', context),
         onPublish: publish,
@@ -54,8 +56,15 @@ export function createTeacherWorkspaceFeature(manager) {
         assignments ||= createTeacherAssignmentsWorkspace({
             root: document.getElementById('teacher-assignments-view'), getUserId, getSessionKey, repository, getSchoolCalendar,
             onNavigate: ({ mode, ...context }) => navigate('assignments', context),
-            reviewOnly: true,
-            onWordHuntReview: () => navigate('word-hunt-review')
+            onReturn: context => {
+                if (context.returnTo === 'students') {
+                    const route = {view:'student-profile',studentId:context.originStudentId || context.studentId,classId:context.classId,
+                        tab:'assigned',progressContext:context.progressContext,gradebookContext:context.gradebookContext};
+                    manager.setRoute(route); return manager.applyRoute(route);
+                }
+                return navigate('classes', {classId:context.classId, ...(context.listTab === 'needs-review' ? {workView:'needs-review'} : {})});
+            },
+            reviewOnly: false
         });
         return assignments;
     }
@@ -93,17 +102,23 @@ export function createTeacherWorkspaceFeature(manager) {
         },
         showAssignments({ mode = 'assignments', ...context } = {}) {
             if (!manager.ensureAuthenticated()) return;
+            if (!context.assignmentId) return navigate('classes', { classId: context.classId,
+                workView: ({ 'needs-review': 'needs-review', history: 'history', scheduled: 'upcoming' })[context.tab || context.listTab || (mode === 'review' ? 'needs-review' : 'current')] || 'current' });
+            context.returnTo ||= 'classwork';
+            context.listTab ||= 'current';
             manager.switchView('teacher-assignments-view', { updateRoute: false });
+            manager.assignmentWorkspaceOrigin = context.returnTo;
+            manager.setActiveTeacherTab(context.returnTo === 'students' ? 'students' : 'classes');
             return assignmentWorkspace().show({ ...context, mode: 'assignments',
                 tab: context.tab || (mode === 'review' && !context.assignmentId ? 'needs-review' : undefined) });
         },
         publish,
-        deactivate() {
+        deactivate(viewId) {
             publisher.hide();
             classes.hide();
             students.hide();
             home.hide();
-            assignments?.hide();
+            if (viewId !== 'teacher-assignments-view') assignments?.hide();
         },
         destroy() {
             destroyed = true;

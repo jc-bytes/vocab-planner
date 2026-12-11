@@ -56,7 +56,7 @@ try {
     await checkpoint('invite-dialog', ['dialog']);
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     await classes.getByRole('button', { name: 'Work', exact: true }).click();
-    await classes.getByRole('button', { name: /^Review work / }).first().waitFor();
+    await classes.getByRole('table', { name: 'Class work' }).locator('tbody th button').first().waitFor();
     await checkpoint('class-work', ['#teacher-classes-view']);
     await classes.getByRole('button', { name: 'Assign material' }).click();
     await page.getByRole('dialog').locator('input[type="checkbox"]:checked').first().waitFor();

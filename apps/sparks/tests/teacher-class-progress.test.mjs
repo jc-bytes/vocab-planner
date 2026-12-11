@@ -34,7 +34,7 @@ test('bar bands change at 20% and never call unfinished or unknown work complete
 test('summary and student routes preserve period and return context through class resolution', () => {
     class Manager {} installTeacherRoutingMethods(Manager); installTeacherClassSelectionMethods(Manager);
     const manager = new Manager(); manager.selectTeacherClass = () => {}; manager.getSelectedTeacherClassId = () => 'class-a';
-    const progressContext = normalizeProgressContext({ period: '1', month: '2026-03', activity: 'flashcards', from: '2026-03-01', to: '2026-03-31', search: 'Ana & Ben', sort: 'completion-asc', unfinished: true, offset: 25, scroll: 200 });
+    const progressContext = normalizeProgressContext({ period: '1', month: '2026-03', vocabulary: 'vocab-march', from: '2026-03-01', to: '2026-03-31', search: 'Ana & Ben', sort: 'completion-asc', unfinished: true, offset: 25, scroll: 200 });
     for (const route of [{ view: 'students', classId: 'class-a', progressContext }, { view: 'student-profile', studentId: 'student-a', classId: 'class-a', tab: 'assigned', progressContext }]) {
         assert.deepEqual(manager.parseRoute(manager.buildRoute(route)), route);
         assert.deepEqual(manager.resolveTeacherClassRoute(route), route);

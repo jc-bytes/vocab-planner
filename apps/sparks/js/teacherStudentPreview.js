@@ -96,8 +96,7 @@ export function previewTeacherSpark(spark, { isCurrent = () => true } = {}) {
     grades.forEach(value => { const option = createElement('option', '', `Grade ${value}`); option.value = value; grade.append(option); });
     label.append(grade); context.header.append(label);
     const render = () => {
-        const content = { ...spark, question: spark.gradeQuestions?.[grade.value] || spark.question };
-        mountStudentFrame(context, { type: 'teacher-spark-preview', spark: content, grade: grade.value }, spark.title || 'Spark');
+        mountStudentFrame(context, { type: 'teacher-spark-preview', spark, grade: grade.value }, spark.title || 'Spark');
     };
     grade.addEventListener('change', render); render();
 }

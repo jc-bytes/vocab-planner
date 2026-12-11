@@ -31,7 +31,7 @@ try{
  assert.equal(await page.locator('#tab-students').getAttribute('aria-selected'),'true');
  assert.equal(await students.getByRole('tab').count(),0);
  await page.screenshot({path:`${output}/students-desktop.png`,fullPage:true});
- await page.locator('#tab-assignments').click();await page.waitForFunction(()=>document.querySelector('#teacher-assignments-view').getAttribute('aria-busy')==='false');
+ await page.locator('#tab-classes').click();await page.getByRole('button',{name:'Needs review',exact:true}).click();
  assert.match(await page.evaluate(()=>location.hash),new RegExp(`class=${classId}`));
  await page.locator('#tab-vocabulary').click();await page.locator('#teacher-dashboard-view:not(.hidden)').waitFor();
  assert.equal(await page.getByLabel('Current class',{exact:true}).inputValue(),classId);

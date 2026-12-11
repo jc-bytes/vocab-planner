@@ -142,7 +142,7 @@ test('teacher feature bundles are loaded only when their views are opened', () =
 
 test('quiz maker styles load with the lazy quiz feature', () => {
     assert.match(teacherQuizEntry, /import ['"]\.\.\/css\/teacherQuiz\.css['"]/);
-    assert.match(teacherQuizCss, /\/\* Quiz Maker Styles \*\//);
+    assert.match(teacherQuizCss, /#quiz-maker-view\.active/);
     assert.match(teacherQuizCss, /\.quiz-vocab-row/);
     assert.doesNotMatch(teacherCss, /^\.quiz-vocab-row/m);
     assert.match(teacherQuizCss, /\.quiz-maker-container/);

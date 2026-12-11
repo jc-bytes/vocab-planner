@@ -1,3 +1,4 @@
+import { createUniqueId } from '../randomUtils.js';
 export const CONTRACT_VERSION = 'learning-results-v1';
 export const ACTIVITIES = Object.freeze(['flashcards', 'matching', 'scramble', 'wordle', 'hangman', 'fill-in-blank', 'crossword', 'word-search', 'quiz', 'synonym-antonym', 'speed-match', 'reading-check']);
 export const LIMITS = Object.freeze({ words: 200, appearances: 20, opportunities: 250, events: 50000, request: 262144, evidence: 8388608, event: 16384, state: 65536, terminal: 16384 });
@@ -38,8 +39,16 @@ export function canonical(value) {
 }
 export function bytes(value) { return encoder.encode(canonical(value)); }
 export function byteLength(value) { return bytes(value).length; }
+export function newSecureId(cryptoProvider = globalThis.crypto) {
+    if (typeof cryptoProvider?.randomUUID !== 'function' && typeof cryptoProvider?.getRandomValues !== 'function') fail('CRYPTO_UNAVAILABLE');
+    return createUniqueId('', cryptoProvider);
+}
 export async function sha256(data) {
-    const digest = await globalThis.crypto.subtle.digest('SHA-256', typeof data === 'string' ? encoder.encode(data) : data);
+    const input = typeof data === 'string' ? encoder.encode(data) : data;
+    // LAN HTTP origins expose secure random values but not Web Crypto digest.
+    const digest = globalThis.crypto?.subtle
+        ? await globalThis.crypto.subtle.digest('SHA-256', input)
+        : (await import('@noble/hashes/sha2.js')).sha256(input instanceof Uint8Array ? input : new Uint8Array(input));
     return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
 }
 export function unhex(hash) {

@@ -117,7 +117,7 @@ getSparkTypeLabel(sparkType) {
 getSparkGradeQuestionEntries(spark) {
         const questions = normalizeSparkGradeQuestions(spark?.gradeQuestions);
         return SPARK_GRADE_LEVELS
-            .map(grade => [grade, questions[grade] || ''])
+            .map(grade => [grade, Array.isArray(questions[grade]) ? questions[grade].map(question => question.prompt).join(' · ') : questions[grade] || ''])
             .filter(([, question]) => question);
     },
 

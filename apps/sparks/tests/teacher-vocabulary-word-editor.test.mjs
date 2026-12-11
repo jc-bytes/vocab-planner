@@ -37,6 +37,14 @@ test('relation inputs become clean unique arrays', () => {
     assert.deepEqual(parseVocabularyRelationList([' output ', '', 'Output', 'result']), ['output', 'result']);
 });
 
+test('word editing is an inline region with independent body and persistent actions', () => {
+    assert.match(teacherHtml, /<aside id="word-modal" class="word-editor-panel hidden" role="region"/);
+    assert.match(teacherHtml, /class="word-editor-body"/);
+    assert.match(teacherHtml, /class="word-editor-footer"/);
+    assert.doesNotMatch(wordEditorSource, /openModal\(|closeDialog\(/);
+    assert.match(wordEditorSource, /if \(!this\.isWordEditorCurrent\(\)\)/);
+});
+
 test('new words save canonical fields without invented part of speech or image data', () => {
     const word = buildVocabularyWord({
         word: 'algorithm',
@@ -108,5 +116,18 @@ test('readiness reports duplicate words, missing examples, and insufficient rela
 
     assert.ok(issues.some(issue => issue.id === 'duplicate-words'));
     assert.ok(issues.some(issue => issue.id === 'missing-examples'));
-    assert.ok(issues.some(issue => issue.id === 'synonym-antonym-readiness' && /3\/4 synonyms/.test(issue.message)));
+    assert.ok(issues.some(issue => issue.id === 'synonym-antonym-readiness' && /3\/4 synonyms/.test(issue.detail)));
+    assert.equal(issues.find(issue => issue.id === 'missing-examples').wordIndex, 0);
+    assert.equal(issues.find(issue => issue.id === 'missing-examples').fieldId, 'example-input');
+    assert.equal(issues.find(issue => issue.id === 'duplicate-words').wordIndex, 0);
+});
+
+test('readiness directs teachers to the missing definition or a new related word', () => {
+    const issues = getVocabularyDataIssues({
+        words: [{ word: 'Input', synonyms: ['entry'] }],
+        enabledActivityIds: ['synonym-antonym']
+    });
+    assert.equal(issues.find(issue => issue.id === 'missing-definitions').fieldId, 'def-input');
+    assert.equal(issues.find(issue => issue.id === 'synonym-antonym-readiness').wordIndex, -1);
+    assert.deepEqual(getVocabularyDataIssues({ words: [{ word: 'Input', definition: 'Data entered.' }] }), []);
 });

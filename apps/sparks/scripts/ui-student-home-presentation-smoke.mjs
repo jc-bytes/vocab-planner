@@ -75,6 +75,10 @@ try {
         let timer;
         try { await Promise.race([entered, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Home import did not begin')), 10000); })]); }
         finally { clearTimeout(timer); }
+        assert.equal(await page.locator('#main-menu-view .student-dashboard-heading').isVisible(), false);
+        assert.equal(await page.locator('#main-menu-view .student-dashboard-skeleton').isVisible(), true);
+        assert.equal(await page.locator('#student-tab-shell').isVisible(), true);
+        assert.equal(await page.locator('#student-tab-shell').evaluate(element => element.inert), false);
         await page.evaluate(() => { void studentApp.navigateTo({ view: 'arcade' }); });
         release(); await settled(page); await page.locator('#arcade-view.active').waitFor();
         assert.equal(new URL(page.url()).hash, '#/arcade');

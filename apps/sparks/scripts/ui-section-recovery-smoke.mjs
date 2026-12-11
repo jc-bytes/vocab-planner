@@ -181,9 +181,9 @@ try {
                 failPath = section === 'classes' ? '/rpc/list_teaching_classes_v1' : '/class_assignments';
                 await page.evaluate(section => {
                     if (!teacherApp.getSelectedTeacherClassId()) teacherApp.selectTeacherClass(teacherApp.teacherClassOptions[0]?.id);
-                    teacherApp.showTeacherSection(section);
+                    teacherApp.showTeacherSection(section, { refresh: true });
                 }, section);
-                const sectionRecovery = page.locator(`#teacher-${section === 'review' ? 'assignments' : section}-view [data-section-recovery]`);
+                const sectionRecovery = page.locator('#teacher-classes-view [data-section-recovery]');
                 await sectionRecovery.waitFor();
                 await page.setViewportSize({width:390,height:844});
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);

@@ -75,6 +75,17 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
             if (!activity) return rpc('v2_teacher_class_progress', args, options);
             return rpc('v2_teacher_class_progress', { ...args, p_activity_type: activity === 'reading-check' ? '' : activity }, options);
         },
+        listProgressVocabulary: (classId, { signal } = {}) => collection((client, count) =>
+            sparksSchema(client).from('v_class_assignments').select('id,title,kind,release_at,withdrawn', count)
+                .eq('class_id', classId).eq('school_id', getSchoolId()).eq('kind', 'vocabulary').eq('withdrawn', false)
+                .lte('release_at', new Date().toISOString()), [['release_at', false], ['id']], signal),
+        readWordHuntEvidence: (assignmentId, studentId, options = {}) => rpc('v2_read_word_hunt_evidence', {
+            p_assignment_id: assignmentId, p_student_id: studentId
+        }, options),
+        downloadWordHuntImage: (path, options) => supabaseService.downloadWordHuntImage(path, options),
+        listVerifiedVocabularyCompletions: (assignmentId, options = {}) => rpc('v2_list_verified_vocabulary_completions', {
+            p_assignment_id: assignmentId
+        }, options),
         classGradebook: (classId, from, to, options) => rpc('v2_teacher_class_gradebook', {
             p_school_id: getSchoolId(), p_class_id: classId, p_from: from, p_to: to
         }, options),
@@ -200,6 +211,7 @@ export function assignmentVocabulary(detail) {
     if (detail.kind !== 'vocabulary') throw new Error('This assignment is not a vocabulary activity.');
     return { ...detail.content, ...(detail.vocabularyPlacement || {}), id: detail.materialId, assignmentId: detail.id, contentRevision: detail.content_revision, contentVersionId: detail.version_id,
         releaseAt: detail.release_at, closeAt: detail.close_at, withdrawn: Boolean(detail.withdrawn),
+        replacementCredits: detail.replacementCredits || [],
         name: detail.title, subjectSlug: 'assignment', className: detail.className, classId: detail.classId || detail.class_id,
         __source: 'assignment', path: null };
 }

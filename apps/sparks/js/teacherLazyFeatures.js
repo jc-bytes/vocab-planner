@@ -302,30 +302,26 @@ const featureDefinitions = {
         return {
             publicMethods: {
                 showQuizzesView: 'show',
-                openQuizMaker: 'open'
+                openQuizMaker: 'open',
+                showVocabularyQuizzes: 'list'
             },
             create(manager) {
                 return module.createTeacherQuizFeature({
                     ensureAuthenticated: (...args) => manager.ensureAuthenticated(...args),
                     activateQuizHub() {
-                        manager.vocabularyMode = 'quizzes';
-                        manager.switchView(VOCABULARY_PAGE.viewId, { updateRoute: false });
-                        manager.setVocabularyWorkflowTab('quizzes', {
-                            updateRoute: false,
-                            loadQuizzes: false
-                        });
+                        manager.vocabularyMode = 'assign';
+                        manager.showTeacherSection('vocabulary');
                     },
-                    showQuizEditor: () => manager.switchView('quiz-maker-view'),
-                    showVocabularyEditor: () => manager.showEditor(),
+                    showQuizEditor({ quizId } = {}) {
+                        manager.switchView('quiz-maker-view', { updateRoute: false });
+                        manager.setRoute({ ...manager.currentTeacherRouteForView('teacher-editor-view'), view: 'quiz-editor', quizId });
+                    },
+                    showVocabularyEditor() {
+                        manager.showEditor();
+                        document.getElementById('vocab-editor-tab-quizzes')?.click();
+                    },
                     writeQuizRoute(drilldown, options = {}) {
-                        manager.setRoute({
-                            view: VOCABULARY_PAGE.id,
-                            subject: drilldown.subject,
-                            grade: drilldown.grade,
-                            trimester: drilldown.trimester,
-                            month: drilldown.month,
-                            mode: 'quizzes'
-                        }, options);
+                        manager.setRoute({ view: 'vocabulary', ...drilldown }, options);
                     },
                     getTeacherLibrary: (...args) => manager.getTeacherLibrary(...args),
                     getActiveVocabulary: () => manager.vocabSet,
@@ -364,6 +360,23 @@ export async function loadTeacherFeature(featureName) {
     return featurePromises.get(featureName);
 }
 
+const loadingViews = {
+    loadLibrary: 'teacher-dashboard-view',
+    showClassHome: 'teacher-overview-view',
+    showClassesView: 'teacher-classes-view',
+    showClassStudentsView: 'teacher-class-students-view',
+    showAssignmentsView: 'teacher-assignments-view',
+    showSparksView: 'teacher-sparks-view',
+    showGroupsView: 'teacher-groups-view',
+    showQuizzesView: 'teacher-dashboard-view',
+    showDataManagementView: 'teacher-data-management-view',
+    showSchoolAdministration: 'teacher-administration-view',
+    showPlatformAdministration: 'teacher-platform-view',
+    showProgressView: 'teacher-progress-view',
+    showStudentProfileById: 'teacher-student-profile-view',
+    showWordHuntReviewView: 'teacher-dashboard-view'
+};
+
 function installLazyMethod(TeacherManager, methodName, featureName) {
     async function lazyFeatureMethod(...args) {
         let navigation = null;
@@ -372,6 +385,8 @@ function installLazyMethod(TeacherManager, methodName, featureName) {
         const progressOwner = this.currentUser;
         const current = () => vocabularyCurrent() && (!navigation || this.isTeacherNavigationCurrent(navigation))
             && (featureName !== 'studentProgress' || progressEpoch === this.studentProgressSessionGeneration && progressOwner === this.currentUser);
+        if (loadingViews[methodName]) mountTeacherFeatureTemplates(featureName);
+        const finishLoading = loadingViews[methodName] ? this.beginTeacherPageLoading?.(loadingViews[methodName]) : null;
         try {
             navigation = typeof this.captureTeacherNavigation === 'function'
                 ? this.captureTeacherNavigation()
@@ -398,6 +413,8 @@ function installLazyMethod(TeacherManager, methodName, featureName) {
                 current, retry: () => lazyFeatureMethod.apply(this, args)
             });
             return undefined;
+        } finally {
+            finishLoading?.();
         }
     }
 
@@ -441,7 +458,7 @@ export function installTeacherLazyFeatureMethods(TeacherManager) {
     TeacherManager.prototype.deactivateTeacherWorkspace = function (viewId) {
         featureContexts.get(this)?.get('studentProgress')?.deactivate(viewId);
         if (viewId !== VOCABULARY_PAGE.viewId) featureContexts.get(this)?.get('vocabularyBrowser')?.deactivate();
-        featureContexts.get(this)?.get('classes')?.deactivate();
+        featureContexts.get(this)?.get('classes')?.deactivate(viewId);
         featureContexts.get(this)?.get('schoolAdministration')?.deactivate();
     };
     TeacherManager.prototype.refreshTeacherVocabularyBrowser = function (options) { return featureContexts.get(this)?.get('vocabularyBrowser')?.refreshIfActive(options); };
@@ -465,7 +482,8 @@ export function installTeacherLazyFeatureMethods(TeacherManager) {
         ['showWordHuntReviewView', 'wordHuntReview'],
         ['loadWordHuntReview', 'wordHuntReview'],
         ['showQuizzesView', 'quizzes'],
-        ['openQuizMaker', 'quizzes']
+        ['openQuizMaker', 'quizzes'],
+        ['showVocabularyQuizzes', 'quizzes']
     ].forEach(([methodName, featureName]) => installLazyMethod(TeacherManager, methodName, featureName));
 
     Object.defineProperty(TeacherManager.prototype, 'disposeLoadedTeacherFeatures', {

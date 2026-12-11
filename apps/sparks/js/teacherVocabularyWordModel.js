@@ -99,7 +99,10 @@ export function getVocabularyDataIssues({ words = [], enabledActivityIds = [] } 
     if (duplicateCount > 0) {
         issues.push({
             id: 'duplicate-words',
-            message: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'word name needs' : 'word names need'} to be fixed.`
+            message: `${duplicateCount} duplicate ${duplicateCount === 1 ? 'word name' : 'word names'}`,
+            detail: 'Give each word a different name so students can tell them apart.',
+            wordIndex: safeWords.findIndex((word, index) => safeWords.some((other, otherIndex) => otherIndex !== index && normalizeWordKey(other?.word) === normalizeWordKey(word?.word) && normalizeWordKey(word?.word))),
+            fieldId: 'word-input'
         });
     }
 
@@ -109,7 +112,10 @@ export function getVocabularyDataIssues({ words = [], enabledActivityIds = [] } 
     if (missingDefinitions > 0) {
         issues.push({
             id: 'missing-definitions',
-            message: `${missingDefinitions} ${missingDefinitions === 1 ? 'word needs' : 'words need'} a definition.`
+            message: `${missingDefinitions} ${missingDefinitions === 1 ? 'word needs' : 'words need'} a definition`,
+            detail: 'Add a meaning students can use during activities.',
+            wordIndex: safeWords.findIndex(word => String(word?.word || '').trim() && !String(word?.definition || '').trim()),
+            fieldId: 'def-input'
         });
     }
 
@@ -120,7 +126,10 @@ export function getVocabularyDataIssues({ words = [], enabledActivityIds = [] } 
         if (missingExamples > 0) {
             issues.push({
                 id: 'missing-examples',
-                message: `Fill in Blank: ${missingExamples} ${missingExamples === 1 ? 'word needs' : 'words need'} an example.`
+                message: `${missingExamples} ${missingExamples === 1 ? 'word needs' : 'words need'} an example sentence`,
+                detail: 'Fill in Blank needs a sentence for each word.',
+                wordIndex: safeWords.findIndex(word => String(word?.word || '').trim() && !String(word?.example || '').trim()),
+                fieldId: 'example-input'
             });
         }
     }
@@ -132,7 +141,10 @@ export function getVocabularyDataIssues({ words = [], enabledActivityIds = [] } 
         if (synonymCount < 4 && antonymCount < 4) {
             issues.push({
                 id: 'synonym-antonym-readiness',
-                message: `Synonym & Antonym needs 4 related words for answer choices. Current: ${synonymCount}/4 synonyms, ${antonymCount}/4 antonyms.`
+                message: 'Synonym & Antonym needs more answer choices',
+                detail: `Add synonyms to at least 4 words or antonyms to at least 4 words. Current: ${synonymCount}/4 synonyms, ${antonymCount}/4 antonyms.`,
+                wordIndex: safeWords.findIndex(word => parseVocabularyRelationList(word?.synonyms).length === 0),
+                fieldId: 'synonyms-input'
             });
         }
     }

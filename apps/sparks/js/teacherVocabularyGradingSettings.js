@@ -28,11 +28,10 @@ export function renderVocabularyGradingSettings(manager) {
     const toggleLabel = element('label', undefined, 'vocabulary-grading-toggle');
     const enabled = element('input'); enabled.type = 'checkbox'; enabled.checked = settings.enabled;
     toggleLabel.append(enabled, element('span', 'Grade this vocabulary'));
-    const explanation = element('p', 'Each verified completed required activity earns an equal share of the base points. Accuracy is separate. Additional activities can earn extra points once each.');
     const fields = element('fieldset'); fields.disabled = !settings.enabled;
-    const legend = element('legend', 'Points'); fields.append(legend);
-    function numberField(label, key, value, minimum, placeholder) {
-        const wrapper = element('label', label), control = element('input');
+    fields.setAttribute('aria-label', 'Grading points');
+    function numberField(label, key, value, minimum, placeholder, shortLabel = label) {
+        const wrapper = element('label', shortLabel), control = element('input');
         control.type = 'number'; control.step = '0.01'; control.min = String(minimum); control.max = '100000';
         control.value = value === null ? '' : String(value); control.required = key !== 'bonusCap';
         control.dataset.vocabularyGradeField = key; control.setAttribute('aria-label', label);
@@ -40,15 +39,15 @@ export function renderVocabularyGradingSettings(manager) {
         wrapper.append(control); fields.append(wrapper); return control;
     }
     const maxPoints = numberField('Base points', 'maxPoints', settings.maxPoints, 0.01);
-    const bonusPerActivity = numberField('Extra points per additional activity', 'bonusPerActivity', settings.bonusPerActivity, 0);
-    const bonusCap = numberField('Maximum extra points', 'bonusCap', settings.bonusCap, 0, 'No limit');
+    const bonusPerActivity = numberField('Extra points per additional activity', 'bonusPerActivity', settings.bonusPerActivity, 0, undefined, 'Extra / activity');
+    const bonusCap = numberField('Maximum extra points', 'bonusCap', settings.bonusCap, 0, 'No limit', 'Extra limit');
     const capLabel = element('label', undefined, 'vocabulary-grading-toggle'), cap = element('input');
     cap.type = 'checkbox'; cap.checked = settings.capAtMaxPoints;
-    capLabel.append(cap, element('span', 'Limit the final score to the base points')); fields.append(capLabel);
+    cap.setAttribute('aria-label', 'Limit the final score to the base points');
+    capLabel.append(cap, element('span', 'Cap at base points')); fields.append(capLabel);
     const status = element('p', malformed ? 'The saved grading settings are invalid. Review the point values before enabling grading.' : '', 'vocabulary-grading-status');
     status.setAttribute('role', 'status');
-    const publishing = element('p', 'These settings apply to newly assigned copies. Existing assignments keep their grading settings.', 'vocabulary-grading-note');
-    panel.append(toggleLabel, explanation, fields, status, publishing);
+    panel.append(toggleLabel, fields, status);
     const old = document.getElementById(panel.id);
     if (old) old.replaceWith(panel); else presets.after(panel);
     void import('../css/vocabulary-grading-settings.css').catch(() => {});

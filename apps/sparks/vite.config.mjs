@@ -34,6 +34,21 @@ export default defineConfig(({ command, mode }) => {
   validateSupabaseBuildConfig({ command, mode, env });
 
   return {
+    plugins: [{
+      name: 'independent-loading-shells',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, context) {
+          if (!context.bundle) return;
+          const source = { 'teacher.html': 'js/teacherEarlyShell.js', 'student.html': 'js/studentEarlyShell.js' }[context.filename.split('/').at(-1)];
+          if (!source) return;
+          const entry = Object.values(context.bundle).find(chunk => chunk.type === 'chunk'
+            && chunk.facadeModuleId === resolve(__dirname, source));
+          if (!entry) throw new Error(`The independent loading shell is missing: ${source}`);
+          return [{ tag: 'script', attrs: { type: 'module', src: `./${entry.fileName}` }, injectTo: 'head-prepend' }];
+        }
+      }
+    }],
     appType: 'mpa',
     base: './',
     publicDir: false,
@@ -61,7 +76,9 @@ export default defineConfig(({ command, mode }) => {
           ornamentResults: resolve(__dirname, 'view-results/index.html'),
           student: resolve(__dirname, 'student.html'),
           studentPreview: resolve(__dirname, 'student-preview.html'),
-          teacher: resolve(__dirname, 'teacher.html')
+          teacher: resolve(__dirname, 'teacher.html'),
+          studentEarlyShell: resolve(__dirname, 'js/studentEarlyShell.js'),
+          teacherEarlyShell: resolve(__dirname, 'js/teacherEarlyShell.js')
         },
         output: {
           // Keep shared helpers out of feature chunks so they do not pull the

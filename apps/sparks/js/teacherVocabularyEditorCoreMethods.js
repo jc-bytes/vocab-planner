@@ -39,6 +39,7 @@ class TeacherVocabularyEditorCoreMethods {
         this.renderActivityFlowSettings();
         this.renderWords();
         this.updateVocabularyEditorSummary();
+        if ($('#vocab-editor-tab-quizzes')?.classList.contains('active')) this.showVocabularyQuizzes?.();
     }
 
     getVocabularyPlacementSummary() {
@@ -78,7 +79,7 @@ class TeacherVocabularyEditorCoreMethods {
 
         if (subtitle) {
             const name = String(this.vocabSet?.name || '').trim();
-            subtitle.textContent = name && name !== 'New Vocabulary' ? name : '';
+            subtitle.textContent = name || 'New vocabulary';
         }
         if (wordCount) wordCount.textContent = String(words.length);
         if (wordHunt) wordHunt.textContent = wordHuntRequired && !customWordHunt ? 'All' : String(wordHuntCount);

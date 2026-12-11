@@ -35,13 +35,22 @@ export function installTeacherRoutingMethods(TeacherManager) {
             if (parts[0] !== 'teacher') return null;
             if (['administration', 'platform'].includes(parts[1])) return { view: parts[1], ...(parts[1] === 'administration' && params.get('tab') === 'years' ? {tab:'years'} : {}) };
             if (!parts[1] || parts[1] === OVERVIEW_PAGE.id) return { view: OVERVIEW_PAGE.id };
+            if (['assignments', 'review'].includes(parts[1]) && !params.get('assignment')) return {
+                view: 'classes', classId: params.get('class') || null, tab: 'work',
+                workView: ({ 'needs-review': 'needs-review', history: 'history', scheduled: 'upcoming' })[params.get('tab') || params.get('listTab') || (parts[1] === 'review' ? 'needs-review' : 'current')] || 'current'
+            };
             if (['classes', 'assignments', 'review'].includes(parts[1])) return {
                 view: parts[1] === 'review' ? 'assignments' : parts[1], classId: params.get('class') || null,
                 assignmentId: params.get('assignment') || null,
                 tab: params.get('tab') || (parts[1] === 'review' ? params.has('assignment') ? 'student-work' : 'needs-review' : undefined),
                 ...(params.has('listTab') ? { listTab: params.get('listTab') } : {}),
                 ...(parts[1] === 'classes' && params.get('tab') === 'completion' ? boardContext(params) : {}),
-                ...(params.get('returnTo') === 'classwork' ? { returnTo: 'classwork' } : {})
+                ...(['current', 'needs-review', 'upcoming', 'history', 'all'].includes(params.get('workView')) ? { workView: params.get('workView') } : {}),
+                ...(['classwork','students'].includes(params.get('returnTo')) ? { returnTo: params.get('returnTo') } : {}),
+                ...(params.has('student') ? {studentId:params.get('student')} : {}),
+                ...(params.has('activity') ? {activity:params.get('activity')} : {}),
+                ...(params.get('returnTo') === 'students' ? { ...readProgressContext(params), ...readGradebookContext(params),
+                    ...(params.has('originStudent') ? {originStudentId:params.get('originStudent')} : {}) } : {})
             };
             if (parts[1] === STUDENTS_PAGE.id && parts[2]) {
                 const tab = ['overview', 'assigned', 'activity', 'account'].includes(params.get('tab'))
@@ -61,26 +70,33 @@ export function installTeacherRoutingMethods(TeacherManager) {
             if (parts[1] === SPARKS_PAGE.id) return { view: SPARKS_PAGE.id };
             if (parts[1] === 'activities') return { view: OVERVIEW_PAGE.id };
             if (parts[1] === 'quizzes' && parts[2] === 'editor') return { view: 'quiz-editor' };
-            if (parts[1] === 'quizzes') return { view: 'quizzes' };
+            if (parts[1] === 'quizzes' || parts[1] === VOCABULARY_PAGE.id && params.get('mode') === 'quizzes') return {
+                view: 'quizzes', ...Object.fromEntries(['subject', 'grade', 'trimester', 'month'].filter(key => params.has(key)).map(key => [key, params.get(key)]))
+            };
             if (parts[1] === DATA_PAGE.id) {
                 const tab = params.get('tab') || 'dashboard';
-                if (tab === 'export') return { view: 'assignments', tab: 'needs-review' };
+                if (tab === 'export') return { view: 'classes', tab: 'work', workView: 'needs-review' };
                 if (['view', 'reset'].includes(tab)) return { view: SETTINGS_PAGE.id, tab: 'subjects' };
                 return { view: OVERVIEW_PAGE.id };
             }
             if (parts[1] === SETTINGS_PAGE.id) {
                 if (params.get('tab') === 'calendar') return {view:'administration',tab:'years'};
-                if (params.get('tab') === 'export') return { view: 'assignments', tab: 'needs-review' };
+                if (params.get('tab') === 'export') return { view: 'classes', tab: 'work', workView: 'needs-review' };
                 return { view: SETTINGS_PAGE.id, tab: ['view', 'reset'].includes(params.get('tab')) ? 'subjects' : params.get('tab') || undefined };
             }
             if (parts[1] === 'data-settings') {
                 if (params.get('tab') === 'calendar') return {view:'administration',tab:'years'};
                 const tab = params.get('tab') || undefined;
                 if (tab === 'dashboard') return { view: OVERVIEW_PAGE.id };
-                if (tab === 'export') return { view: 'assignments', tab: 'needs-review' };
+                if (tab === 'export') return { view: 'classes', tab: 'work', workView: 'needs-review' };
                 return { view: SETTINGS_PAGE.id, tab };
             }
             if (parts[1] === VOCABULARY_PAGE.id && parts[2] === 'editor') {
+                if (parts[4] === 'quiz') return {
+                    view: 'quiz-editor', vocabularyId: parts[3],
+                    ...(params.get('draft') ? { quizId: params.get('draft') } : {}),
+                    ...(params.get('copy') === 'local' ? { localCopy: true } : {})
+                };
                 return {
                     view: 'editor',
                     vocabularyId: parts[3] || params.get('id') || null,
@@ -105,15 +121,26 @@ export function installTeacherRoutingMethods(TeacherManager) {
             if (['administration', 'platform'].includes(route?.view)) return `#/teacher/${route.view}${route.view === 'administration' && route.tab === 'years' ? '?tab=years' : ''}`;
             if (!route || !route.view) return `#/teacher/${OVERVIEW_PAGE.id}`;
             if (route.view === OVERVIEW_PAGE.id) return `#/teacher/${OVERVIEW_PAGE.id}`;
+            if (['assignments', 'review'].includes(route.view) && !route.assignmentId) return this.buildRoute({
+                view: 'classes', classId: route.classId, tab: 'work',
+                workView: ({ 'needs-review': 'needs-review', history: 'history', scheduled: 'upcoming' })[route.tab || route.listTab || (route.view === 'review' ? 'needs-review' : 'current')] || 'current'
+            });
             if (['classes', 'assignments', 'review', GROUPS_PAGE.id].includes(route.view)) {
                 const params = new URLSearchParams();
                 if (route.classId) params.set('class', route.classId);
                 if (route.assignmentId) params.set('assignment', route.assignmentId);
                 if (route.tab) params.set('tab', route.tab);
                 if (route.listTab) params.set('listTab', route.listTab);
-                if (route.returnTo === 'classwork') params.set('returnTo', 'classwork');
                 if (route.view === 'classes' && route.tab === 'completion') {
                     for (const key of boardFields) if (route[key] !== undefined && route[key] !== null && route[key] !== '') params.set(key, route[key]);
+                }
+                if (['current', 'needs-review', 'upcoming', 'history', 'all'].includes(route.workView)) params.set('workView', route.workView);
+                if (['classwork','students'].includes(route.returnTo)) params.set('returnTo', route.returnTo);
+                if (route.studentId) params.set('student', route.studentId);
+                if (route.activity) params.set('activity', route.activity);
+                if (route.returnTo === 'students') {
+                    if (route.originStudentId) params.set('originStudent',route.originStudentId);
+                    writeProgressContext(params,route.progressContext); writeGradebookContext(params,route.gradebookContext);
                 }
                 if (route.view === 'review' && !route.tab) params.set('tab', route.assignmentId ? 'student-work' : 'needs-review');
                 return `#/teacher/${route.view === 'review' ? 'assignments' : route.view}${params.size ? `?${params}` : ''}`;
@@ -142,8 +169,19 @@ export function installTeacherRoutingMethods(TeacherManager) {
             if (route.view === 'word-hunt-review') return `#/teacher/${VOCABULARY_PAGE.id}?mode=review`;
             if (route.view === 'spark-editor') return `#/teacher/sparks/editor${route.materialId ? `/${encodeURIComponent(route.materialId)}` : ''}`;
             if (route.view === SPARKS_PAGE.id) return `#/teacher/${SPARKS_PAGE.id}`;
-            if (route.view === 'quizzes') return `#/teacher/${VOCABULARY_PAGE.id}?mode=quizzes`;
-            if (route.view === 'quiz-editor') return '#/teacher/quizzes/editor';
+            if (route.view === 'quizzes') {
+                const params = new URLSearchParams();
+                for (const key of ['subject', 'grade', 'trimester', 'month']) if (route[key]) params.set(key, route[key]);
+                return `#/teacher/quizzes${params.size ? `?${params}` : ''}`;
+            }
+            if (route.view === 'quiz-editor') {
+                const params = new URLSearchParams();
+                if (route.localCopy) params.set('copy', 'local');
+                if (route.quizId) params.set('draft', route.quizId);
+                return route.vocabularyId
+                    ? `#/teacher/vocabulary/editor/${encodeURIComponent(route.vocabularyId)}/quiz${params.size ? `?${params}` : ''}`
+                    : '#/teacher/quizzes/editor';
+            }
             if (route.view === 'editor') {
                 return route.vocabularyId
                     ? `#/teacher/${VOCABULARY_PAGE.id}/editor/${encodeURIComponent(route.vocabularyId)}${route.localCopy === true ? '?copy=local' : ''}`
@@ -175,14 +213,11 @@ export function installTeacherRoutingMethods(TeacherManager) {
         },
 
         currentTeacherRouteForView(viewId) {
+            if (viewId === 'teacher-quizzes-view') {
+                const route = this.parseRoute();
+                return route.view === 'quizzes' ? route : {view: 'quizzes'};
+            }
             if (viewId === VOCABULARY_PAGE.viewId) {
-                if (this.vocabularyMode === 'quizzes') {
-                    const currentRoute = this.parseRoute();
-                    if (currentRoute?.view === VOCABULARY_PAGE.id && currentRoute.mode === 'quizzes') {
-                        return currentRoute;
-                    }
-                    return { view: VOCABULARY_PAGE.id, mode: 'quizzes' };
-                }
                 return {
                     view: VOCABULARY_PAGE.id,
                     subject: this.libraryDrilldown.subject,
@@ -385,13 +420,21 @@ export function installTeacherRoutingMethods(TeacherManager) {
                             await this.showSparksView();
                             break;
                         case 'quizzes':
-                            await this.showQuizzesView({
-                                replaceRoute: true,
-                                drilldown: { subject: null, grade: null, trimester: null, month: null }
-                            });
+                            this.setRoute({ ...routeToApply, view: VOCABULARY_PAGE.id, mode: 'assign' }, { replace: true });
+                            await this.showVocabularyLibrary();
                             break;
                         case 'quiz-editor':
-                            await this.openQuizMaker({ returnTo: 'quizzes', restoreDraft: true });
+                            const quizLocalCopy = this.teacherVocabularyLocalCopyDocumentGeneration != null
+                                && this.teacherVocabularyLocalCopyDocumentGeneration === this.teacherVocabularyDocumentGeneration;
+                            if (routeToApply.vocabularyId && (routeToApply.vocabularyId !== this.vocabSet?.id || Boolean(routeToApply.localCopy) !== quizLocalCopy)) {
+                                const vocabularyLoaded = await this.loadVocabularyById(routeToApply.vocabularyId, {
+                                    isCurrent: () => this.isTeacherNavigationCurrent(navigationToApply),
+                                    ...(routeToApply.localCopy ? { localCopy: true } : {})
+                                });
+                                if (!vocabularyLoaded) break;
+                            }
+                            if (!this.isTeacherNavigationCurrent(navigationToApply)) break;
+                            await this.openQuizMaker({ returnTo: 'editor', restoreDraft: true, quizId: routeToApply.quizId });
                             break;
                         case SETTINGS_PAGE.id:
                             await this.showDataManagementView({ area: routeToApply.view, tab: routeToApply.tab });

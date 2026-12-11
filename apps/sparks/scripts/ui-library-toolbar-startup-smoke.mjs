@@ -11,11 +11,10 @@ try {
  await page.route('**/teacher.html',route=>route.fulfill({contentType:'text/html',body:html}));
  for(const width of [1440,390,320]) for(const kind of ['vocabulary','quizzes','sparks']) {
   await page.setViewportSize({width,height:1000});await page.goto(`${baseUrl}/teacher.html`);
-  const panel=kind==='sparks'?'#teacher-spark-library-panel':kind==='quizzes'?'#vocabulary-quizzes-panel':'#vocabulary-assign-panel';
+  const panel=kind==='sparks'?'#teacher-spark-library-panel':'#vocabulary-assign-panel';
   await page.evaluate(({kind,panel})=>{
    document.querySelectorAll('.teacher-main > .view').forEach(view=>view.classList.toggle('hidden',view.id!==(kind==='sparks'?'teacher-sparks-view':'teacher-dashboard-view')));
-   document.querySelector('#vocabulary-assign-panel').classList.toggle('hidden',kind!=='vocabulary');
-   document.querySelector('#vocabulary-quizzes-panel').classList.toggle('hidden',kind!=='quizzes');
+   document.querySelector('#vocabulary-assign-panel').classList.toggle('hidden',kind==='sparks');
    document.querySelector(panel).classList.remove('hidden');
   },{kind,panel});
   const toolbar=page.locator(`${panel} .teacher-library-control-row`);
@@ -35,5 +34,5 @@ try {
   assert.deepEqual(await rect(),before,`${kind}: lazy styles/icons move the toolbar at ${width}px`);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${kind} overflow at ${width}px`);
  }
- console.log('Library toolbar startup passed: no early control flash or late stylesheet/icon movement across 3 tabs and 3 widths.');
+ console.log('Library toolbar startup passed: no early control flash or late stylesheet/icon movement for Vocabulary, the legacy Quiz destination, and Sparks across 3 widths.');
 }finally{await browser.close();server?.kill();}

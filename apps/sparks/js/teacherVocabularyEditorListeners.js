@@ -2,6 +2,7 @@ import { upgradeActionMenu } from './ui/floatingActionMenu.js';
 import { $, $$, closeModal as closeDialog } from './main.js';
 import { getVocabSubjectSlug } from './services/vocabularyApi.js';
 import { teacherPageRegistry } from './teacherPageRegistry.js';
+import { openTeacherUnitPreviewTab } from './teacherUnitPreviewTab.js';
 
 const VOCABULARY_PAGE = teacherPageRegistry.get('vocabulary');
 
@@ -45,7 +46,7 @@ function bindVocabularyPublishListeners(manager) {
     if (saveButton && !document.querySelector('#manage-vocabulary-publications')) {
         const button = document.createElement('button'); button.type = 'button'; button.id = 'manage-vocabulary-publications';
         button.className = 'btn secondary-btn'; button.textContent = 'Published assignments';
-        saveButton.parentElement.append(button);
+        saveButton.closest('.teacher-toolbar').append(button);
         button.addEventListener('click', async () => {
             const id = manager.vocabSet?.id;
             if (!id || manager.authDisabled) return;
@@ -69,13 +70,15 @@ function bindVocabularyToolbarMenus() {
     }
 }
 
-function bindVocabularyEditorTabs() {
+function bindVocabularyEditorTabs(manager) {
     const tabs = $$('.vocab-editor-tab');
     const panels = $$('.vocab-editor-tab-panel');
 
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
+            manager.closeVocabularyIssues();
             const target = tab.dataset.vocabEditorTab;
+            if (target === 'quizzes') manager.showVocabularyQuizzes();
             tabs.forEach(item => {
                 const isActive = item === tab;
                 item.classList.toggle('active', isActive);
@@ -86,7 +89,32 @@ function bindVocabularyEditorTabs() {
                 panel.classList.toggle('active', isActive);
                 panel.classList.toggle('hidden', !isActive);
             });
+            const workspace = $('#teacher-editor-view > .vocab-editor-workspace');
+            if (workspace) { workspace.scrollTop = 0; workspace.scrollLeft = 0; }
         });
+    });
+    $('#vocab-issues-button')?.addEventListener('click', () => {
+        const button = $('#vocab-issues-button');
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        button.setAttribute('aria-expanded', String(open));
+        const panel = $('#vocab-issues-panel');
+        panel.classList.toggle('hidden', !open);
+        if (open) {
+            const bottom = Math.min(window.innerHeight, $('#teacher-editor-view').getBoundingClientRect().bottom);
+            panel.style.setProperty('--vocab-issues-available-height', `${Math.max(0, bottom - panel.getBoundingClientRect().top - 12)}px`);
+            panel.scrollTop = 0;
+            $('#close-vocab-issues').focus({ preventScroll: true });
+        }
+    });
+    window.addEventListener('resize', () => manager.closeVocabularyIssues());
+    $('#close-vocab-issues')?.addEventListener('click', () => manager.closeVocabularyIssues({ restoreFocus: true }));
+    document.addEventListener('click', event => {
+        if (!event.target.closest('#vocab-issues')) manager.closeVocabularyIssues();
+    });
+    $('#vocab-issues')?.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        manager.closeVocabularyIssues({ restoreFocus: true });
     });
 }
 
@@ -127,19 +155,27 @@ function bindVocabularyModalListeners(manager) {
     $('#generate-quiz-btn').addEventListener('click', () => {
         if (!manager.ensureAuthenticated()) return;
         manager.beginTeacherNavigation();
-        manager.setRoute({ view: 'quiz-editor' });
-        manager.openQuizMaker({ returnTo: 'editor' });
+        manager.openQuizMaker({ returnTo: 'editor', forceNew: true });
+    });
+    $('#new-vocab-quiz-btn')?.addEventListener('click', () => {
+        if (!manager.ensureAuthenticated()) return;
+        manager.beginTeacherNavigation();
+        manager.openQuizMaker({ returnTo: 'editor', forceNew: true });
     });
 
     $$('.close-modal').forEach(btn => {
         btn.addEventListener('click', (event) => {
-            closeDialog(event.currentTarget.closest('.modal') || '#word-modal');
+            const modal = event.currentTarget.closest('.modal');
+            if (modal) closeDialog(modal);
         });
+    });
+    $$('.close-word-editor').forEach(button => button.addEventListener('click', () => manager.closeModal()));
+    $('#word-modal').addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); manager.closeModal(); }
     });
     $('#save-word-btn').addEventListener('click', () => {
         if (!manager.ensureAuthenticated()) return;
         manager.saveWord();
-        manager.triggerAutoSave();
     });
 }
 
@@ -171,6 +207,10 @@ function bindVocabularyWorkflowTabs(manager) {
 }
 
 export function initTeacherVocabularyEditorListeners(manager) {
+    $('#preview-vocabulary-tab-btn')?.addEventListener('click', () => {
+        if (!manager.ensureAuthenticated(false)) return;
+        void openTeacherUnitPreviewTab(manager, manager.vocabSet, 'local', manager.createTeacherVocabularyOperationGuard());
+    });
     $('#import-vocabulary-btn')?.addEventListener('click', () => $('#import-file').click());
     $('#create-new-btn').addEventListener('click', () => {
         manager.startNewVocab();
@@ -196,7 +236,7 @@ export function initTeacherVocabularyEditorListeners(manager) {
     bindVocabularyWorkflowTabs(manager);
     bindVocabularyPublishListeners(manager);
     bindVocabularyToolbarMenus();
-    bindVocabularyEditorTabs();
+    bindVocabularyEditorTabs(manager);
     bindActivitySettingInputs(manager);
     bindVocabularyModalListeners(manager);
     bindVocabularyImportExport(manager);

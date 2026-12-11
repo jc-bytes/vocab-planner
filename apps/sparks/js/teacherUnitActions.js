@@ -1,15 +1,17 @@
 import { schoolContext } from './services/schoolContext.js';
+import { openTeacherUnitPreviewTab } from './teacherUnitPreviewTab.js';
 
 export function createTeacherUnitActions(owner, vocab, type) {
     const current = owner.createTeacherVocabularyOperationGuard?.() || (() => true);
     const actions = {
-        onPreview: async () => {
-            const navigation = owner.captureTeacherNavigation?.();
-            const isCurrent = () => current() && (!navigation || owner.isTeacherNavigationCurrent(navigation));
-            const { previewTeacherUnit } = await import('./teacherStudentPreview.js');
-            if (isCurrent()) previewTeacherUnit(owner, vocab, type, isCurrent);
-        },
+        previewLabel: 'Student preview (new tab)',
+        onPreview: () => { if (current()) void openTeacherUnitPreviewTab(owner, vocab, type, current); },
         onEdit: () => { if (current()) owner.openTeacherVocabularyItem(vocab, type); }
+    };
+    if (type === 'cloud' && owner.libraryTopicState?.available) actions.onTopics = async () => {
+        const { editLibraryTopics } = await import('./teacherLibraryTopics.js');
+        if (current()) editLibraryTopics({ state: owner.libraryTopicState, kind: 'vocabulary', materialId: vocab.id,
+            title: vocab.name, isCurrent: current, onSaved: () => owner.renderLibraryBrowser() });
     };
     if (type === 'cloud' && owner.hasLocalCopy?.(vocab.id)) {
         actions.contextLabel = 'Local copy available';

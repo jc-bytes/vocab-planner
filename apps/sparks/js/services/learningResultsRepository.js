@@ -1,5 +1,5 @@
 import {supabaseService} from '../supabaseService.js';
-import {rpcArguments,fail,byteLength,LIMITS} from '../learningResults/contract.js';
+import {newSecureId,rpcArguments,fail,byteLength,LIMITS} from '../learningResults/contract.js';
 import {sparksSchema} from './supabaseValues.js';
 const MUTATIONS=Object.freeze({readingDraft:'v2_learning_reading_draft',finishReading:'v2_learning_finish_reading',prepare:'v2_learning_prepare',claim:'v2_learning_claim',checkpoint:'v2_learning_checkpoint',submit:'v2_learning_submit',writing:'v2_learning_writing',settings:'v2_learning_save_settings',target:'v2_learning_save_target'});
 export function createLearningResultsRepository({service=supabaseService}={}) {
@@ -8,7 +8,7 @@ export function createLearningResultsRepository({service=supabaseService}={}) {
         async mutate(kind,args,owner,{signal}={}){const name=MUTATIONS[kind];if(!name)fail('UNKNOWN_OPERATION');if(args.p_expected_user_id && args.p_expected_user_id!==owner)fail('OWNER_CHANGED');
             const client=await clientFor(owner);signal?.throwIfAborted();const bound={...args,p_expected_user_id:owner};if(byteLength(bound)>LIMITS.request)fail('EVIDENCE_LIMIT');
             let request=sparksSchema(client).rpc(name,bound);if(signal)request=request.abortSignal(signal);const {data,error}=await request;if(error)throw error;await clientFor(owner);return data;},
-        async operation(kind,payload,owner,options={}){return this.mutate(kind,rpcArguments(options.operationId||crypto.randomUUID(),payload,LIMITS.request,owner),owner,options);},
+        async operation(kind,payload,owner,options={}){return this.mutate(kind,rpcArguments(options.operationId||newSecureId(),payload,LIMITS.request,owner),owner,options);},
         async readReadingDraft(attemptId,owner,{signal}={}){
             const client=await clientFor(owner);signal?.throwIfAborted();
             let request=sparksSchema(client).rpc('v2_learning_read_reading_draft',{p_expected_user_id:owner,p_attempt_id:attemptId});

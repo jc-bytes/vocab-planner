@@ -150,7 +150,7 @@ test('Teacher Sparks uses the explicit lazy factory and manager owns no Spark st
 test('Teacher Sparks responsibilities are complete and owned by one component each', () => {
     const methodNames = methodGroups.flatMap(group => Object.keys(group));
 
-    assert.equal(methodNames.length, 53);
+    assert.equal(methodNames.length, 55);
     assert.equal(new Set(methodNames).size, methodNames.length);
     methodNames.forEach(name => assert.equal(typeof TeacherSparkHarness.prototype[name], 'function'));
     assert.deepEqual(Object.keys(teacherSparkPersistenceMethods).sort(), ['archiveSpark', 'saveSparkFromForm']);
@@ -368,6 +368,10 @@ test('Spark calendar grouping uses Monday-through-Sunday schedule buckets', () =
 
 test('multiple-choice validation rejects incomplete and unselected answers', () => {
     const manager = createManager();
+    manager.sparkQuestionGrade = '6';
+    manager.sparkGradeDrafts = {};
+    manager.queryAll = selector => selector === '[data-spark-question-grade]'
+        ? [{ checked: true, dataset: { sparkQuestionGrade: '6' } }] : [];
     manager.readSparkQuestionDraftsFromForm = () => [{
         id: 'q1',
         type: 'multiple_choice',
@@ -376,7 +380,7 @@ test('multiple-choice validation rejects incomplete and unselected answers', () 
         correctOption: 0
     }];
     assert.throws(
-        () => manager.readSparkQuestionsFromForm(),
+        () => manager.readSparkGradeQuestionsFromForm(),
         /at least two answer options/
     );
 
@@ -388,8 +392,8 @@ test('multiple-choice validation rejects incomplete and unselected answers', () 
         correctOption: 2
     }];
     assert.throws(
-        () => manager.readSparkQuestionsFromForm(),
-        /Choose a filled answer option/
+        () => manager.readSparkGradeQuestionsFromForm(),
+        /choose a filled option/
     );
 });
 

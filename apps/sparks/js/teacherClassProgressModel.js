@@ -47,6 +47,7 @@ export function normalizeProgressContext(value = {}) {
         period: ['1', '2', '3', 'custom'].includes(value.period) ? value.period : 'custom',
         month: /^\d{4}-(0[1-9]|1[0-2])$/.test(value.month || '') ? value.month : '',
         activity: progressActivities.some(([id]) => id === value.activity) ? value.activity : '',
+        vocabulary: typeof value.vocabulary === 'string' ? value.vocabulary.slice(0, 100) : '',
         from: parseUtcDateOnly(value.from) ? value.from : '', to: parseUtcDateOnly(value.to) ? value.to : '',
         search: String(value.search || '').slice(0, 200),
         sort: ['name', 'completion-asc', 'completion-desc'].includes(value.sort) ? value.sort : 'name',
@@ -64,6 +65,27 @@ export function assignmentInProgressPeriod(assignment, context, timeZone) {
     const day = schoolDay(assignment.releaseAt ?? assignment.release_at, timeZone);
     return Boolean(day && day >= context.from && day <= context.to);
 }
+export function vocabularyInProgressPeriod(assignment, context, timeZone, now = Date.now()) {
+    return assignment.kind === 'vocabulary' && !assignment.withdrawn
+        && Date.parse(assignment.releaseAt ?? assignment.release_at) <= now
+        && assignmentInProgressPeriod(assignment, context, timeZone);
+}
+
+export function vocabularyProgressSummaries(roster, settings, completions) {
+    const required = new Set(Array.isArray(settings?.requiredActivities) ? settings.requiredActivities : []);
+    const completedByStudent = new Map();
+    for (const { user_id, activity_type } of completions) {
+        if (!required.has(activity_type)) continue;
+        if (!completedByStudent.has(user_id)) completedByStudent.set(user_id, new Set());
+        completedByStudent.get(user_id).add(activity_type);
+    }
+    const retired = settings?.retiredWeeklySet === true;
+    return roster.map(({ studentId }) => ({
+        studentId, required: retired ? 0 : required.size, completed: retired ? 0 : completedByStudent.get(studentId)?.size ?? 0,
+        review: 0, unknown: Number(!retired && !Array.isArray(settings?.requiredActivities))
+    }));
+}
+
 export function progressPresentation(summary) {
     if (!summary || summary.unknown > 0) return { percent: null, band: 'unknown', label: 'Progress unavailable' };
     if (!summary.required) return { percent: null, band: 'empty', label: 'No required work' };
@@ -74,14 +96,14 @@ export function progressPresentation(summary) {
 }
 export function readProgressContext(params) {
     if (params.get('display') !== 'progress') return {};
-    return { progressContext: normalizeProgressContext({ period: params.get('period'), month: params.get('month'), activity: params.get('activity'), from: params.get('from'), to: params.get('to'),
+    return { progressContext: normalizeProgressContext({ period: params.get('period'), month: params.get('month'), activity: params.get('activity'), vocabulary: params.get('vocabulary'), from: params.get('from'), to: params.get('to'),
         search: params.get('search'), sort: params.get('sort'), unfinished: params.get('unfinished') === '1', offset: params.get('offset'), scroll: params.get('scroll') }) };
 }
 export function writeProgressContext(params, context) {
     if (!context) return;
     const state = normalizeProgressContext(context);
     params.set('display', 'progress');
-    for (const key of ['period', 'month', 'activity', 'from', 'to', 'search', 'sort']) if (state[key]) params.set(key, state[key]);
+    for (const key of ['period', 'month', 'activity', 'vocabulary', 'from', 'to', 'search', 'sort']) if (state[key]) params.set(key, state[key]);
     if (state.unfinished) params.set('unfinished', '1');
     if (state.offset) params.set('offset', String(state.offset));
     if (state.scroll) params.set('scroll', String(state.scroll));

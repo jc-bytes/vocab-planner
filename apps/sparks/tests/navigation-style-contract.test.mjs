@@ -19,6 +19,17 @@ function count(source, pattern) {
     return [...source.matchAll(pattern)].length;
 }
 
+test('teacher views omit generic introductory copy above their content', async () => {
+    const sources = [teacherHtml, ...await Promise.all([
+        read('js/teacherClassWorkspace.js'),
+        read('js/teacherAssignmentsWorkspace.js'),
+        read('js/teacherVocabularyLibrary/teacherVocabularyWorkflowMethods.js')
+    ])].join('\n');
+    for (const copy of ['Choose a class to open its current work.', 'Prepare and reuse material for your classes.',
+        'Review student work and give feedback.', 'Choose a class, mark today’s absences, and make fair random groups.',
+        'Specific items worth checking.']) assert.equal(sources.includes(copy), false, copy);
+});
+
 test('student and teacher load one shared navigation family before page styles', () => {
     for (const [name, html, entryStylesheet] of [
         ['student', studentHtml, 'css/student.css'],
@@ -76,7 +87,7 @@ test('page styles retain responsive shell refinements without recreating the com
 test('top-level navigation keeps its accessible tab and mobile-menu contract', () => {
     for (const [name, html, tabCount] of [
         ['student', studentHtml, 4],
-        ['teacher', teacherHtml, 8]
+        ['teacher', teacherHtml, 7]
     ]) {
         const tabListId = name === 'student' ? 'student-tabs' : 'teacher-tabs';
         const tabList = html.match(new RegExp(`<div id="${tabListId}"[\\s\\S]*?<\\/div>`))?.[0] ?? '';

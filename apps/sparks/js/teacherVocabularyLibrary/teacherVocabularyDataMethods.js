@@ -71,8 +71,8 @@ getTeacherVocabularyPurpose(vocab = {}, itemType = '') {
     },
 getTeacherVocabularyDedupeKeys(vocab = {}) {
         const keys = [];
-        const id = String(vocab?.id || '').trim().toLowerCase();
-        if (id) keys.push(`id:${id}`);
+        const id = String(vocab?.id || '').trim();
+        if (id) return [`id:${id}`];
 
         const name = String(vocab?.name || vocab?.title || '').trim().toLowerCase();
         if (!name) return keys;
@@ -140,6 +140,7 @@ dedupeTeacherVocabularyItems(items = []) {
     },
 async openTeacherVocabularyItem(vocab, type) {
         if (!this.ensureAuthenticated(false)) return;
+        document.getElementById('vocab-editor-tab-details')?.click();
         const returnRoute = this.parseRoute?.() || { view: VOCABULARY_PAGE.id };
         const navigation = this.beginTeacherNavigation();
         const isCurrent = () => this.isTeacherNavigationCurrent(navigation);

@@ -37,6 +37,28 @@ class QuizMakerLifecycleHarness {}
 installQuizMakerCoreMethods(QuizMakerLifecycleHarness);
 installQuizMakerWordExportMethods(QuizMakerLifecycleHarness);
 
+test('disposing the quiz editor disconnects its preview resize observer', () => {
+    const maker = createHarness();
+    let disconnects = 0;
+    maker.previewResizeObserver = { disconnect() { disconnects += 1; } };
+    maker.destroy();
+    maker.destroy();
+    assert.equal(disconnects, 1);
+    assert.equal(maker.previewResizeObserver, null);
+});
+
+test('manual quiz regeneration cancels a queued automatic regeneration', () => {
+    const maker = createHarness();
+    const timer = window.setTimeout(() => {});
+    maker.autoGenerateTimer = timer;
+    maker.syncSectionsFromInputs = () => {};
+    maker.quizSections = [];
+    maker.renderEditor = () => {};
+    maker.generateQuizFromSections();
+    assert.equal(timers.has(timer), false);
+    assert.equal(maker.autoGenerateTimer, null);
+});
+
 function createHarness() {
     const maker = new QuizMakerLifecycleHarness();
     maker.disposed = false;

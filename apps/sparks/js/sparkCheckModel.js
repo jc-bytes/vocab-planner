@@ -10,7 +10,6 @@ export const SPARK_QUESTION_TYPES = Object.freeze({
 });
 
 export const SPARK_RESPONSE_MIN_LENGTH = 12;
-export const SPARK_QUESTION_LIMIT = 3;
 
 export function normalizeSparkCheckMode(value) {
     const mode = String(value || '').trim();
@@ -20,7 +19,7 @@ export function normalizeSparkCheckMode(value) {
 export function normalizeSparkQuestions(value) {
     const source = Array.isArray(value) ? value : [];
     const seenIds = new Set();
-    return source.slice(0, SPARK_QUESTION_LIMIT).map((question, index) => {
+    return source.map((question, index) => {
         const type = question?.type === SPARK_QUESTION_TYPES.MULTIPLE_CHOICE
             ? SPARK_QUESTION_TYPES.MULTIPLE_CHOICE
             : SPARK_QUESTION_TYPES.SHORT_TEXT;
@@ -55,13 +54,13 @@ export function getSparkQuestionsForGrade(spark = {}, grade = '') {
     if (normalizeSparkCheckMode(spark.checkMode ?? spark.check_mode) === SPARK_CHECK_MODES.READING_ONLY) {
         return [];
     }
-    const questions = normalizeSparkQuestions(spark.questions);
-    if (questions.length > 0) return questions;
-
     const gradeKey = String(grade || '').match(/\d+/)?.[0] || '';
     const gradeQuestions = spark.gradeQuestions && typeof spark.gradeQuestions === 'object'
         ? spark.gradeQuestions
         : (spark.grade_questions && typeof spark.grade_questions === 'object' ? spark.grade_questions : {});
+    if (hasSparkGradeQuestionSets(spark)) return normalizeSparkQuestions(gradeQuestions[gradeKey]);
+    const questions = normalizeSparkQuestions(spark.questions);
+    if (questions.length > 0) return questions;
     const prompt = String(gradeQuestions[gradeKey] || spark.question || '').trim();
     return prompt ? [{
         id: 'legacy-question',
@@ -70,6 +69,11 @@ export function getSparkQuestionsForGrade(spark = {}, grade = '') {
         options: [],
         correctOption: 0
     }] : [];
+}
+
+export function hasSparkGradeQuestionSets(spark = {}) {
+    const questions = spark.gradeQuestions ?? spark.grade_questions ?? {};
+    return ['6', '7', '8', '9'].some(grade => Array.isArray(questions[grade]));
 }
 
 export function evaluateSparkAnswers(questions = [], answers = {}) {

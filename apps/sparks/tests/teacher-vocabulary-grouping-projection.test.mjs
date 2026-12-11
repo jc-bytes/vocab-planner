@@ -269,6 +269,8 @@ test('all fixture row orders and visible presentation values match the placement
         model.beginRender();
         const expected = items.map(item => ({ item, key: rowSortKey(owner, item, drilldown) }))
             .sort((a, b) => compareKeys(a.key, b.key)).map(({ item }) => item);
+        if (!Object.values(drilldown).some(Boolean)) expected.sort((first, second) => String(first.vocab.name || '').localeCompare(String(second.vocab.name || ''))
+            || String(first.vocab.id || '').localeCompare(String(second.vocab.id || '')));
         const actual = [...items].sort((a, b) => model.compareTeacherVocabularyRowOrder(a, b, drilldown));
         assert.deepEqual(actual.map(item => [item.vocab.id, item.type]), expected.map(item => [item.vocab.id, item.type]));
         for (const { vocab, type } of actual) {

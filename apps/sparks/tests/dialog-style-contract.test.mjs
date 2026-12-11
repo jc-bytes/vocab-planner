@@ -90,7 +90,8 @@ test('shared dialog behavior still owns accessibility and focus lifecycle', () =
 
     const staticDialogs = [...`${studentHtml}\n${teacherHtml}`.matchAll(/<div[^>]*class="[^"]+"[^>]*>/g)]
         .filter(([tag]) => tag.match(/class="([^"]+)"/)?.[1].split(/\s+/).includes('modal'));
-    assert.equal(staticDialogs.length, 5);
+    assert.equal(staticDialogs.length, 4);
+    assert.match(teacherHtml, /<aside id="word-modal" class="word-editor-panel hidden" role="region"/);
     assert.match(teacherHtml, /id="teacher-spark-editor-view" class="view hidden"/);
     for (const [tag] of staticDialogs) {
         assert.match(tag, /role="dialog"/);

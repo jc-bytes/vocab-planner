@@ -155,6 +155,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
+    "@noble/hashes": "2.4.0",
     "@supabase/supabase-js": "^2.49.8",
     "@tanstack/query-core": "5.102.8",
     "@ui-sdk/web": "0.1.0-beta.13",

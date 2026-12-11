@@ -70,8 +70,6 @@ try {
                 continue;
             }
             await page.evaluate(() => teacherApp.showVocabularyLibrary());
-            const choices = () => page.locator('#library-list :is(.teacher-library-choice-card, button.student-vocab-row:not(.student-vocab-unit-row))');
-            for (const label of ['Technology', 'Grade 6', '1st Trimester', 'March']) await choices().filter({ hasText: label }).click();
             if (scenario === 'held-card') {
                 await bounded(entered.promise);
                 await page.getByRole('button', { name: 'Try loading material again' }).first().waitFor({ timeout: 12500 });
@@ -99,7 +97,8 @@ try {
                 console.log('PASS storage quota cannot block cards/rows selection');
                 continue;
             }
-            assert.match(await page.locator('#teacher-vocab-breadcrumb').innerText(), /Technology.*Grade 6.*1st Trimester.*March/is);
+            assert.equal(await page.locator('#teacher-vocab-breadcrumb').isVisible(), false);
+            assert.equal(await page.locator('#library-list .teacher-library-choice-card').count(), 0);
             if (scenario === 'held-catalog') {
                 holdCatalog = true;
                 await page.evaluate(() => { window.__browserRead = teacherApp.loadLibrary({ forceRefresh: true }); });
@@ -128,6 +127,8 @@ try {
             await page.evaluate(async () => { const route = { view: 'vocabulary', subject: teacherApp.subjects[0].slug, grade: '6', trimester: 'IT', month: 'march' }; teacherApp.setRoute(route); await teacherApp.applyRoute(route); });
             await page.waitForFunction(() => [...document.querySelectorAll('#library-list [data-vocab-word-count]')].some(node => node.textContent === '3 words'));
             assert.equal(await page.locator('#library-list .teacher-material-row').count(), 2, 'per-depth rows preference survives reentry');
+            const rowHeights = await page.locator('#library-list .teacher-material-row').evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+            assert.ok(rowHeights.every(height => height >= 44 && height <= 48), `Library rows are compact without shrinking touch targets: ${rowHeights}`);
             await page.locator('[data-teacher-vocab-view-mode=cards]').click();
             await page.waitForFunction(() => document.querySelectorAll('#library-list .teacher-material-item').length === 2);
             await page.locator('#library-list button[aria-label^="More actions"]').first().click();
@@ -139,7 +140,7 @@ try {
             assert.equal(await page.evaluate(() => JSON.stringify(teacherApp.vocabSet)), documentBefore, 'headless draft/catalog preserve active document');
             await page.evaluate(() => teacherApp.disposeLoadedTeacherFeatures());
             await page.evaluate(() => teacherApp.showVocabularyLibrary());
-            await choices().filter({ hasText: 'Technology' }).waitFor();
+            await page.locator('#library-list .teacher-material-item').first().waitFor();
             await page.evaluate(() => teacherApp.showTeacherSection('overview'));
             assert.equal(await page.locator('#teacher-dashboard-view').evaluate(node => node.classList.contains('active')), false);
             console.log('PASS populated hierarchy/cards/rows/search focus/count hydration/edit/draft/headless read/dispose/reopen');

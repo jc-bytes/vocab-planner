@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import { buildStudentInsight, attemptTiming, comparableTrend, activityAttention, capturedAnswerRows } from '../js/teacherStudentInsightModel.js';
 const now = Date.parse('2026-10-05');
 const assignment = (extra={}) => ({ id:'a', kind:'vocabulary', enrolled:true, releaseAt:'2026-10-01', dueAt:'2026-10-03', content:{activitySettings:{requiredActivities:['quiz','matching']}}, progress:[], ...extra });
+test('replacement credit counts once and leaves the replacement score unavailable', () => {
+ const credit = {activityType:'matching',sourceTitle:'Earlier class set',completedAt:'2026-09-22'};
+ const input = assignment({replacementCredits:[credit,credit],progress:[{activity_type:'quiz',score:40,verified:true,is_complete:false}]});
+ const result = buildStudentInsight({assignments:[input]},now);
+ assert.equal(result.summary.required,2);
+ assert.equal(result.summary.completed,1);
+ const matching = result.work[0].activities.find(item=>item.type==='matching');
+ assert.equal(matching.replacementCredit.sourceTitle,'Earlier class set');
+ assert.equal(matching.progress,undefined);
+ input.progress.push({activity_type:'matching',verified:true,is_complete:true});
+ assert.equal(buildStudentInsight({assignments:[input]},now).summary.completed,1);
+});
 test('untouched required work stays in the denominator and past-due count',()=>{
  const {summary,work}=buildStudentInsight({assignments:[assignment()]},now);
  assert.equal(summary.required,2);assert.equal(summary.notStarted,2);assert.equal(summary.overdue,2);assert.equal(work[0].overdue,true);

@@ -85,6 +85,13 @@ export async function runPopulatedTeacherQuizIntegration(html) {
             view.classList.toggle('hidden', view.id !== id);
         });
     };
+    // Keep the compatibility picker isolated from the unified Library host.
+    // Production no longer mounts a separate quiz Library tab.
+    document.querySelector('#vocabulary-assign-panel').insertAdjacentHTML('beforeend', '<div id="quiz-vocab-view-toggle"></div><div id="quiz-library-filters"></div><div id="quiz-vocab-picker"></div>');
+    manager.showTeacherSection = view => {
+        assert(view === 'vocabulary', 'quiz hub returns to the unified Library');
+        manager.switchView('teacher-dashboard-view');
+    };
     manager.refreshIcons = () => {};
     manager.fetchCloudVocabs = async () => [];
     manager.getLocalVocabs = () => catalog;

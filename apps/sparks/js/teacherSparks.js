@@ -65,6 +65,8 @@ export function createTeacherSparksFeature({
         weeklySparkEditorGeneration: 0,
         weeklySparkLifecycleGeneration: 0,
         editingSparkId: null,
+        sparkGradeDrafts: {},
+        sparkQuestionGrade: null,
         sparkModalMode: 'create',
     };
     installInternalMethods(context);
@@ -80,6 +82,8 @@ export function createTeacherSparksFeature({
         context.sparkBrowserGeneration = (context.sparkBrowserGeneration || 0) + 1;
         context.weeklySparkItems = [];
         context.editingSparkId = null;
+        context.sparkGradeDrafts = {};
+        context.sparkQuestionGrade = null;
         context.sparkModalMode = 'create';
         removeListeners();
         query('#spark-form')?.reset?.();

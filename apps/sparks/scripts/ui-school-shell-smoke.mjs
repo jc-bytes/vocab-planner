@@ -82,7 +82,10 @@ try{
   };
   await client.load('platform-admin');
  });
- await page.getByRole('heading',{name:'School settings',exact:true}).waitFor();
+ // Staff return to Home after access refresh; the platform route remains protected.
+ await page.getByRole('heading',{name:'My classes',exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>location.hash),'#/teacher/overview');
+ assert.equal(await page.locator('#teacher-school-name').textContent(),'School b');
  assert.equal(await page.locator('#tab-platform').isVisible(),false);
  await page.evaluate(()=>window.teacherApp.applyRoute({view:'platform'}));
  assert.equal(await page.locator('#teacher-platform-view').isVisible(),false);

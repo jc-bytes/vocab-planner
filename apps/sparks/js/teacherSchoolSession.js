@@ -10,38 +10,41 @@ export function clearTeacherSchoolState(manager) {
     void serverStateQuery.clearAccount(manager.currentUser?.uid || manager.currentUser?.id || 'signed-out');
 }
 
-export function bindTeacherSchoolSession(manager) {
+export function bindTeacherSchoolSession(manager, context = schoolContext) {
     manager.schoolContextUnsubscribe?.();
-    let scope = `${schoolContext.getSchoolId()}:${schoolContext.getGeneration()}`;
-    manager.schoolContextUnsubscribe = schoolContext.subscribe(() => {
-        const next = `${schoolContext.getSchoolId()}:${schoolContext.getGeneration()}`;
+    let scope = `${context.getSchoolId()}:${context.getGeneration()}`;
+    manager.schoolContextUnsubscribe = context.subscribe(() => {
+        const next = `${context.getSchoolId()}:${context.getGeneration()}`;
         if (scope === next) return;
         scope = next;
         clearTeacherSchoolState(manager);
-        updateSchoolNavigation(manager);
+        updateSchoolNavigation(manager, context);
         if (manager.isAuthenticated) {
-            const platform = manager.parseRoute()?.view === 'platform' && schoolContext.getAccess().platformAdmin;
-            manager.setRoute({ view: platform ? 'platform' : 'administration' }, { replace: true });
+            const platform = manager.parseRoute()?.view === 'platform' && context.getAccess().platformAdmin;
+            const staff = context.hasRole('teacher') || context.hasRole('school_admin');
+            const route = { view: platform ? 'platform' : staff ? 'overview' : 'administration' };
+            manager.setRoute(route, { replace: true });
             if (platform) void manager.showPlatformAdministration();
+            else if (staff) void manager.applyRoute(route);
             else void manager.showSchoolAdministration();
-            const generation = schoolContext.getGeneration();
-            const isCurrent = () => generation === schoolContext.getGeneration();
-            if (schoolContext.hasRole('teacher') || schoolContext.hasRole('school_admin')) {
+            const generation = context.getGeneration();
+            const isCurrent = () => generation === context.getGeneration();
+            if (staff) {
                 void Promise.allSettled([manager.loadSubjectSettings({ isCurrent }), manager.loadSchoolCalendarSettings({ isCurrent })]);
             }
         }
     });
-    updateSchoolNavigation(manager);
+    updateSchoolNavigation(manager, context);
 }
 
-export function updateSchoolNavigation(manager) {
-    const staff = schoolContext.hasRole('teacher') || schoolContext.hasRole('school_admin');
+export function updateSchoolNavigation(manager, context = schoolContext) {
+    const staff = context.hasRole('teacher') || context.hasRole('school_admin');
     document.querySelectorAll('#teacher-tabs [data-section]').forEach(button => {
         const section = button.dataset.section;
-        button.hidden = section === 'platform' ? !schoolContext.getAccess().platformAdmin
-            : section !== 'administration' && (!staff || (section === 'settings' && !schoolContext.hasRole('school_admin')));
+        button.hidden = section === 'platform' ? !context.getAccess().platformAdmin
+            : section !== 'administration' && (!staff || (section === 'settings' && !context.hasRole('school_admin')));
     });
-    document.querySelectorAll('[data-publish-material]').forEach(button => { button.hidden = !schoolContext.hasRole('teacher'); button.classList.toggle('hidden', button.hidden); });
+    document.querySelectorAll('[data-publish-material]').forEach(button => { button.hidden = !context.hasRole('teacher'); button.classList.toggle('hidden', button.hidden); });
     const label = document.getElementById('teacher-school-name');
-    if (label) label.textContent = schoolContext.getSchool()?.name || 'Choose a school';
+    if (label) label.textContent = context.getSchool()?.name || 'Choose a school';
 }

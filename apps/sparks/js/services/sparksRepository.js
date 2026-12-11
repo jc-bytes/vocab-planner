@@ -8,7 +8,7 @@ const write = (build, options) => runOwnedMutation(async () => {
     return supabaseService.getClient();
 }, build, { getIdentity: () => serviceMutationIdentity(supabaseService), context: schoolContext, ...options });
 import { cleanUndefined, normalizeTextArray, sparksSchema, timestampToIso, toClientTimestamp } from './supabaseValues.js';
-import { normalizeSparkCheckMode, normalizeSparkQuestions } from '../sparkCheckModel.js';
+import { normalizeSparkCheckMode, normalizeSparkQuestions, hasSparkGradeQuestionSets } from '../sparkCheckModel.js';
 import { readCollection } from './readCollection.js';
 
 export function mapSparkRow(row) {
@@ -35,6 +35,7 @@ export function sparkPayload(spark = {}, id = null) {
         why_it_matters: spark.whyItMatters ?? spark.why_it_matters,
         question: spark.question,
         grade_questions: spark.gradeQuestions ?? spark.grade_questions ?? {},
+        grade_questions_version: hasSparkGradeQuestionSets(spark) ? 1 : undefined,
         check_mode: normalizeSparkCheckMode(spark.checkMode ?? spark.check_mode),
         questions: normalizeSparkQuestions(spark.questions),
         target_grades: normalizeTextArray(spark.targetGrades ?? spark.target_grades ?? ['6', '7', '8', '9']),
@@ -75,7 +76,14 @@ export const sparksRepository = {
     async save(id, spark = {}, options) {
         const schoolId = requireSchoolId();
         const payload = JSON.parse(JSON.stringify(sparkPayload({ ...spark, updatedAt: spark.updatedAt || new Date().toISOString() }, id)));
-        await write(client => sparksSchema(client).from('v_weekly_sparks').insert({ ...payload, school_id: schoolId }), options);
+        try {
+            await write(client => sparksSchema(client).from('v_weekly_sparks').insert({ ...payload, school_id: schoolId }), options);
+        } catch (error) {
+            if (hasSparkGradeQuestionSets(spark) && String(error.message).includes('grade_questions_version')) {
+                throw new Error('Grade-specific questions need the latest database update. This Spark was not saved.');
+            }
+            throw error;
+        }
         return { id, ...spark };
     },
     async update(id, patch = {}, options) {

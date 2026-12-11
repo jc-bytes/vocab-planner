@@ -25,10 +25,10 @@ export function assignmentDate(value) {
         ? new Date(value).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}) : '—';
 }
 
-export function assignmentWhen(assignment, status) {
+export function assignmentWhen(assignment, status, { showScheduledStatus = true } = {}) {
     const shortDate = value => value && Number.isFinite(new Date(value).getTime())
         ? new Date(value).toLocaleDateString(undefined, {month:'short',day:'numeric'}) : '';
-    if (status === 'Scheduled') return `Scheduled · ${shortDate(assignment.release_at)}`;
+    if (status === 'Scheduled') return `${showScheduledStatus ? 'Scheduled · ' : ''}${shortDate(assignment.release_at)}`;
     const due = shortDate(assignment.due_at);
     return due ? `Due ${due}` : status;
 }

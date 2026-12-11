@@ -4880,6 +4880,18 @@ html body header.app-header.student-app-header .student-mobile-profile-btn {
 }
 
 /* Shared student loading system: every placeholder mirrors the page that will replace it. */
+:is(.view.student-page-loading, .view.student-home-loading) :not(.student-page-skeleton, .student-page-skeleton *, .student-dashboard-skeleton, .student-dashboard-skeleton *, :has(.student-page-skeleton, .student-dashboard-skeleton)) {
+    display: none !important;
+}
+
+.student-tab-shell { animation: student-navigation-enter 180ms ease-out; }
+.student-session-loading .student-tab { animation: student-navigation-pending 1.5s ease-in-out infinite; }
+@keyframes student-navigation-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes student-navigation-pending { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .student-tab-shell, .student-session-loading .student-tab { animation: none; }
+}
+
 .student-page-loading > .section-header,
 .student-page-loading > .activity-header,
 #activity-menu-view.student-page-loading > .section-header,

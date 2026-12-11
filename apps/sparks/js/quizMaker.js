@@ -4,12 +4,14 @@ import { installQuizMakerQuestionMethods } from './quizMakerQuestionMethods.js';
 import { installQuizMakerRenderMethods } from './quizMakerRenderMethods.js';
 import { installQuizMakerWordExportMethods } from './quizMakerWordExportMethods.js';
 import { cleanQuizTitle } from './quizMakerTitle.js';
+import { installQuizMakerSparkMethods } from './quizMakerSparkMethods.js';
 
 export class QuizMaker {
     constructor(vocabSet, onClose, options = {}) {
         this.vocabSet = vocabSet;
         this.onClose = onClose;
         this.onStateChange = typeof options.onStateChange === 'function' ? options.onStateChange : null;
+        this.loadSparks = options.loadSparks;
         this.suppressStateSave = true;
         this.disposed = false;
         this.lifecycleGeneration = 0;
@@ -68,3 +70,4 @@ installQuizMakerCoreMethods(QuizMaker);
 installQuizMakerQuestionMethods(QuizMaker);
 installQuizMakerRenderMethods(QuizMaker);
 installQuizMakerWordExportMethods(QuizMaker);
+installQuizMakerSparkMethods(QuizMaker);

@@ -6,7 +6,10 @@ export function renderQuizQuestionCard(q, index, reorder = {}) {
     const pts = q.points !== undefined ? `(${text(q.points)} pts)` : '';
     const questionNumber = Number(reorder.questionNumber) || index;
     const reorderControls = `
-        <div class="quiz-question-reorder" aria-label="Reorder question ${questionNumber}">
+        <div class="quiz-question-reorder" aria-label="Question ${questionNumber} controls">
+            ${q.sourceType === 'spark'
+                ? `<button type="button" class="quiz-question-remove" aria-label="Remove imported question ${questionNumber}" title="Remove this imported question">×</button>`
+                : `<button type="button" class="quiz-question-regenerate" aria-label="Regenerate question ${questionNumber}" title="Regenerate only this question. If all words are used, its source word stays the same.">↻</button>`}
             <button type="button" class="quiz-question-drag-handle" aria-label="Drag question ${questionNumber} to reorder" title="Drag to reorder">↕</button>
             <button type="button" class="quiz-question-move-up" aria-label="Move question ${questionNumber} up" title="Move question up" ${reorder.canMoveUp === false ? 'disabled' : ''}>↑</button>
             <button type="button" class="quiz-question-move-down" aria-label="Move question ${questionNumber} down" title="Move question down" ${reorder.canMoveDown === false ? 'disabled' : ''}>↓</button>

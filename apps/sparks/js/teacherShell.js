@@ -1,6 +1,7 @@
 import { canOpenSchoolSection } from './services/schoolScope.js';
 import { $, $$, refreshIcons } from './main.js';
 import { teacherPageRegistry } from './teacherPageRegistry.js';
+import { beginTeacherPageLoading } from './teacherPageLoading.js';
 
 const TEACHER_SIDEBAR_STORAGE_KEY = 'teacher_sidebar_collapsed';
 const OVERVIEW_PAGE = teacherPageRegistry.get('overview');
@@ -25,6 +26,11 @@ const TEACHER_VIEW_IDS = Object.freeze(Array.from(new Set([
 ])));
 
 class TeacherShellMethods {
+    beginTeacherPageLoading(viewId) {
+        if (!this.authDisabled && !canOpenSchoolSection(this.getSectionForView(viewId))) return () => {};
+        return beginTeacherPageLoading(this, viewId);
+    }
+
     setTeacherSidebarCollapsed(collapsed, { persist = true } = {}) {
         const appContainer = document.querySelector('.app-container');
         const toggle = $('#teacher-sidebar-toggle');
@@ -58,6 +64,7 @@ class TeacherShellMethods {
     }
 
     switchView(viewId, options = {}) {
+        if (this.teacherPageLoading?.viewId !== viewId) this.teacherPageLoading?.finish();
         this.deactivateTeacherWorkspace?.(viewId);
         const targetView = document.getElementById(viewId);
         TEACHER_VIEW_IDS.forEach(id => {
@@ -126,7 +133,10 @@ class TeacherShellMethods {
     }
 
     getSectionForView(viewId) {
-        if ([VOCABULARY_PAGE.viewId, SPARKS_PAGE.viewId, 'teacher-spark-editor-view', 'teacher-editor-view', 'quiz-maker-view'].includes(viewId)) {
+        if (viewId === 'teacher-assignments-view' && this.assignmentWorkspaceOrigin === 'students') return 'students';
+        if (viewId === 'teacher-assignments-view') return 'classes';
+        if (['teacher-quizzes-view', 'quiz-maker-view'].includes(viewId)) return VOCABULARY_PAGE.id;
+        if ([VOCABULARY_PAGE.viewId, SPARKS_PAGE.viewId, 'teacher-spark-editor-view', 'teacher-editor-view'].includes(viewId)) {
             return VOCABULARY_PAGE.id;
         }
         if (['teacher-student-profile-view', 'teacher-progress-view', STUDENTS_PAGE.viewId, GROUPS_PAGE.viewId].includes(viewId)) return 'students';
@@ -185,6 +195,12 @@ class TeacherShellMethods {
         if (sectionId === 'review') {
             sectionId = 'assignments';
             options = { ...options, tab: options.tab || (options.assignmentId ? 'student-work' : 'needs-review') };
+        }
+        if (sectionId === 'assignments' && !options.assignmentId) {
+            sectionId = 'classes';
+            options = { ...options, tab: 'work', workView: ({ 'needs-review': 'needs-review', history: 'history', scheduled: 'upcoming' })[options.tab || options.listTab] || 'current' };
+        } else if (sectionId === 'assignments') {
+            options = { ...options, returnTo: options.returnTo || 'classwork' };
         }
         if (!this.authDisabled && !canOpenSchoolSection(sectionId)) sectionId = 'administration';
         const scoped = this.resolveTeacherClassRoute({ view: sectionId, ...options });

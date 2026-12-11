@@ -5,11 +5,12 @@ import { renderPublishedVocabulary } from './teacherPublishedMaterial.js';
 import { createTeacherNoteButton, createStudentFeedbackEditor, updateTeacherNoteButton } from './teacherStudentFeedbackEditor.js';
 import { assignmentFeedback } from './teacherStudentFeedbackModel.js';
 import { getActivityLabel } from './activityMetadata.js';
-import { buildStudentInsight, attemptTiming, comparableTrend, activityAttention, capturedAnswerRows } from './teacherStudentInsightModel.js';
+import { buildStudentInsight, attemptTiming, activityAttention } from './teacherStudentInsightModel.js';
 import { mountStudentDashboardCharts } from './teacherStudentDashboardCharts.js';
 import { renderStudentDashboard } from './teacherStudentDashboard.js';
-import { assignmentInProgressPeriod, progressActivities } from './teacherClassProgressModel.js';
+import { assignmentInProgressPeriod } from './teacherClassProgressModel.js';
 import { schoolContext } from './services/schoolContext.js';
+import { teacherWorkspaceRepository } from './services/teacherWorkspaceCache.js';
 const text = escapeHtml;
 const formatDate = value => value ? new Date(value).toLocaleString() : 'No deadline';
 const metric = value => value === null || value === undefined ? 'Unavailable' : `${Math.round(Number(value))}%`;
@@ -36,7 +37,7 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
     await import('../css/teacher-assignments.css');
     await import('../css/teacher-student-dashboard.css');
     if (!current()) return;
-    const repository = manager.classroomRepository || classroomRepository;
+    const repository = teacherWorkspaceRepository(manager, manager.classroomRepository || classroomRepository);
     const year = Number(schoolYear);
     manager.studentInsightYear = year;
     host.innerHTML = '<p role="status">Loading assigned work...</p>';
@@ -49,7 +50,9 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
         if (assignmentId && !allData.assignments.length) throw new Error('This assignment is unavailable in the selected class.');
         const period = manager.studentProgressPeriod;
         const timeZone = schoolContext.getSchool()?.timezone || 'UTC';
-        const data = { ...allData, activity: period?.activity || '', assignments: period ? allData.assignments.filter(a => assignmentInProgressPeriod(a, period, timeZone)) : allData.assignments };
+        const periodWork = period ? allData.assignments.filter(a => assignmentInProgressPeriod(a, period, timeZone)
+            && (!period.vocabulary || (a.kind === 'vocabulary' && a.id === period.vocabulary))) : allData.assignments;
+        const data = { ...allData, assignments: periodWork };
         let model = buildStudentInsight(data);
         function renderSummary() {
             if (!overview) return;
@@ -68,17 +71,16 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
         if (period) {
             const controls = document.createElement('div'), label = document.createElement('p'), toggle = document.createElement('button');
             let showAll = false;
-            const activityLabel = progressActivities.find(([id]) => id === period.activity)?.[1];
-            const periodLabel = `Assigned between ${period.from} and ${period.to}, inclusive.${activityLabel ? ` Activity: ${activityLabel}.` : ''} Current completion shown.`;
+            const vocabularyTitle = period.vocabulary ? periodWork[0]?.title : '';
+            const periodLabel = `${vocabularyTitle ? `${vocabularyTitle} · ` : ''}Work available from ${period.from} through ${period.to}.`;
             label.textContent = periodLabel;
             toggle.type = 'button'; toggle.className = 'btn secondary-btn'; toggle.textContent = 'Show all work';
             toggle.addEventListener('click', () => {
                 if (!current()) return;
                 showAll = !showAll;
-                data.activity = showAll ? '' : period.activity || '';
-                data.assignments = showAll ? allData.assignments : allData.assignments.filter(a => assignmentInProgressPeriod(a, period, timeZone));
+                data.assignments = showAll ? allData.assignments : periodWork;
                 model = buildStudentInsight(data); renderSummary(); render(host.querySelector('#student-insight-filter').value);
-                toggle.textContent = showAll ? 'Show selected period' : 'Show all work';
+                toggle.textContent = showAll ? (period.vocabulary ? 'Show selected vocabulary' : 'Show selected period') : 'Show all work';
                 label.textContent = showAll ? 'All work in this class and school year.' : periodLabel;
             });
             controls.append(label, toggle); host.prepend(controls);
@@ -97,13 +99,13 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
                 || filter === 'review' && a.current && a.kind === 'spark' && a.readingStatus === 'Needs review'
                 || filter === 'history' && !a.current || filter === 'pending' && a.current && (!a.known || a.kind === 'spark' && a.readingRequired && !['Completed', 'Needs review'].includes(a.readingStatus) || a.activities.some(r => r.required && r.status !== 'Completed')));
             const expanded = new Set([...list.querySelectorAll('[data-assignment-card] details[open]')].map(details => details.closest('[data-assignment-card]').dataset.assignmentCard));
-            list.innerHTML = work.length ? work.map(a => `<article class="student-insight-assignment" data-assignment-card="${text(a.id)}">
+            list.innerHTML = work.length ? work.map(a => `<article class="student-insight-assignment" data-work-type="${text(a.kind)}" data-assignment-card="${text(a.id)}">
                 <details${expanded.has(a.id) ? ' open' : ''}>
                     <summary><span><strong>${text(a.title)}</strong><small data-insight-lifecycle="${text(a.id)}">${text(a.lifecycle)}${a.overdue ? ' · Past due and unfinished' : ''}</small></span></summary>
                     <div class="student-insight-assignment-body">
                         <p>Available ${text(formatDate(a.releaseAt))} · Due ${text(formatDate(a.dueAt))}</p>
                         ${a.kind === 'spark' ? renderReading(a) : `${!a.known ? '<p>Required activities unavailable.</p>' : ''}
-                            <ul>${a.activities.map(r => `<li><strong>${text(getActivityLabel(r.type))}</strong> · ${r.required ? 'Required' : 'Optional'} · ${text(r.status)}
+                            <ul>${a.activities.map(r => `<li><strong>${text(getActivityLabel(r.type))}</strong> · ${r.required ? 'Required' : 'Optional'} · ${text(r.status)}${r.replacementCredit ? ' with replacement credit from ' + text(r.replacementCredit.sourceTitle) : ''}
                             ${r.progress?.latestAttempt ? `<p>Latest score ${metric(r.progress.latestAttempt.score)} · Latest accuracy ${metric(r.progress.latestAttempt.accuracy)} · ${text(attemptTiming(r.progress.latestAttempt))}</p>` : ''}
                             ${activityAttention(r).length ? `<p>${activityAttention(r).map(text).join(' · ')}</p>` : ''}
                             <button type="button" class="btn secondary-btn" data-insight-assignment="${text(a.id)}" data-insight-activity="${text(r.type)}">Inspect attempts</button></li>`).join('')}</ul>
@@ -159,52 +161,27 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
             const assignment = model.work.find(item => item.id === (button.dataset.insightAssignment || button.dataset.insightVocabulary));
             if (!assignment) return;
             if (button.dataset.insightVocabulary) openDialog(assignment.title).body.append(renderPublishedVocabulary(assignment.content || {}));
-            else void inspectAttempts(assignment, button.dataset.insightActivity);
+            else openSharedWork(assignment, button.dataset.insightActivity);
         };
+        function openSharedWork(assignment, activity) {
+            manager.closeStudentInsightDialog?.();
+            manager.showTeacherSection('assignments', {classId:assignment.classId || classId, assignmentId:assignment.id,
+                studentId, originStudentId:studentId, activity, tab:'student-work', returnTo:'students',
+                progressContext:manager.parseRoute?.()?.progressContext, gradebookContext:manager.parseRoute?.()?.gradebookContext});
+        }
         function openWork(assignmentId, activity, filter = 'all') {
             if (!current()) return;
             host.querySelector('#student-insight-filter').value = filter;
             render(filter);
             manager.setStudentProfileTab('assigned');
             const assignment = model.work.find(a => a.id === assignmentId);
-            if (assignment && activity) void inspectAttempts(assignment, activity);
-            else if (assignment) {
-                const details = [...list.querySelectorAll('[data-assignment-card]')].find(card => card.dataset.assignmentCard === assignment.id)?.firstElementChild;
-                if (details) { details.open = true; details.querySelector('summary').focus(); }
-            }
+            if (assignment) openSharedWork(assignment, activity);
         }
         if (overview) overview.onclick = event => {
             const button = event.target.closest('[data-dashboard-work]');
             if (!button || !current()) return;
             openWork(button.dataset.dashboardWork, button.dataset.dashboardActivity, button.dataset.dashboardFilter);
         };
-        let attemptRequest = 0;
-        async function inspectAttempts(assignment, activity, offset = 0, view = openDialog(`${assignment.title} · ${getActivityLabel(activity)}`)) {
-            const token = ++attemptRequest;
-            const target = view.body;
-            target.id = 'student-insight-attempts';
-            const active = () => current() && token === attemptRequest && view.dialog.open;
-            target.innerHTML = '<p role="status">Loading attempts...</p>';
-            try {
-                const page = await repository.studentAttempts(studentId, assignment.id, activity, offset);
-                if (!active()) return;
-                const trend = offset === 0 ? comparableTrend(page.attempts) : null;
-                target.innerHTML = `<p>${page.total} recorded attempts. Started attempts may have no submitted result.</p>
-                    ${trend ? `<p>Latest accuracy ${trend.latest}%, previous ${trend.previous}% · ${text(trend.label)}.</p>` : ''}
-                    ${(page.attempts || []).map(a => `<article class="student-insight-attempt"><h4>${text(formatDate(a.startedAt))}</h4>
-                        <p>${a.finishedAt ? `Finished ${text(formatDate(a.finishedAt))}` : 'No finished result recorded'} · ${a.mastered ? 'Mastered' : 'Mastery not recorded'}</p>
-                        <p>Score ${metric(a.score)} · Accuracy ${metric(a.accuracy)}${a.metricLabel ? ` · ${text(a.metricLabel)}` : ''} · ${text(attemptTiming(a))}${a.wasLate ? a.isLate ? ' · Activity time limit exceeded' : ' · Time limit excused' : ''}</p>
-                        <p>${a.captureQuality === 'complete' ? 'Captured result' : 'Partial capture: some evidence may be unavailable'}</p>
-                        ${renderCapturedAnswers(activity, a, assignment.content)}
-                        <details><summary>Saved evidence</summary><pre class="student-insight-evidence">${pretty({ actions: { correct: a.correctActions, attempted: a.attemptedActions }, metrics: a.metrics, details: a.details, state: a.state })}</pre></details></article>`).join('') || '<p>No attempts recorded.</p>'}
-                    <div class="teacher-toolbar">${offset > 0 ? '<button type="button" class="btn secondary-btn" data-attempt-page="previous">Previous attempts</button>' : ''}${offset + page.attempts.length < page.total ? '<button type="button" class="btn secondary-btn" data-attempt-page="next">More attempts</button>' : ''}</div>`;
-                target.querySelectorAll('[data-attempt-page]').forEach(button => button.onclick = () => void inspectAttempts(assignment, activity, offset + (button.dataset.attemptPage === 'next' ? 20 : -20), view));
-                target.append(feedbackEditor(model.work.find(a => a.id === assignment.id), activity));
-                view.dialog.scrollTop = 0;
-            } catch (error) {
-                if (active()) target.innerHTML = '<p role="alert">Attempt history could not be loaded. Select Inspect attempts to retry.</p>';
-            }
-        }
     } catch (error) {
         if (!current()) return;
         if (overview) overview.textContent = 'Assigned-work insight unavailable. Recorded activity below does not include untouched assignments.';
@@ -226,10 +203,4 @@ function readingAnswer(question, answer) {
     if (answer === null || answer === undefined || answer === '') return 'No answer recorded';
     return question.type === 'multiple_choice' && question.options?.[Number(answer)] !== undefined
         ? String(question.options[Number(answer)]) : String(answer);
-}
-
-function renderCapturedAnswers(activity, attempt, content) {
-    const rows = capturedAnswerRows(activity, attempt, content);
-    if (!rows.length) return '<p>Individual answers are not available in a readable record for this attempt. Saved evidence may contain additional details.</p>';
-    return `<ul>${rows.map(row => `<li><strong>${text(row.prompt)}</strong><p>Student: ${text(row.answer ?? 'No answer captured')}${row.expected !== null ? `<br>Expected: ${text(row.expected)}` : ''}<br>${row.correct === null ? 'Result unavailable' : row.correct ? 'Correct on the recorded answer' : 'Incorrect on the recorded answer'}</p></li>`).join('')}</ul>`;
 }

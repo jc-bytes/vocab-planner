@@ -1,4 +1,4 @@
-import { initialHash, extendHash, frame, fail, integer, LIMITS, canonical, byteLength, rpcArguments } from './contract.js';
+import { newSecureId, initialHash, extendHash, frame, fail, integer, LIMITS, canonical, byteLength, rpcArguments } from './contract.js';
 import { ScoredTimer } from './scoredTimer.js';
 import { deriveOutcome, validateCorrection } from './adapters.js';
 import { calculateResult, comboSummary, fraction } from './scoring.js';
@@ -7,11 +7,11 @@ import { recoverableState } from './checkpoint.js';
 import {enableReadingDraft,saveReadingEdit} from './readingDraft.js';
 const copy = value => structuredClone(value);
 export class LearningSession {
-    constructor({ attempt, store, owner, now, newId = () => crypto.randomUUID() }) {
+    constructor({ attempt, store, owner, now, newId = () => newSecureId() }) {
         this.attempt=copy(attempt); this.store=store; this.owner=owner; this.newId=newId; this.tail=Promise.resolve();
         this.timer=new ScoredTimer({now,recordedMilliseconds:attempt.state.recordedMilliseconds});
     }
-    static async create({ task, preparationId, ownerUserId, seed, kind='ranked_full', passingTarget=80, startContext=null, predecessorAttemptId=null, writingSnapshot=null, versionedReading=false, store, owner, now, newId=()=>crypto.randomUUID() }) {
+    static async create({ task, preparationId, ownerUserId, seed, kind='ranked_full', passingTarget=80, startContext=null, predecessorAttemptId=null, writingSnapshot=null, versionedReading=false, store, owner, now, newId=()=>newSecureId() }) {
         validateTask(task); integer(passingTarget,1,100);if(!['ranked_full','practice'].includes(kind))fail('INVALID_ATTEMPT_KIND'); const id=newId(), prefixHash=await initialHash(id,task.id);
         const variantId=['crossword','word-search'].includes(task.activity) ? (await chooseVariant(task,id)).variantId : null;
         const attempt={id,variantId,attemptId:id,ownerUserId,task,preparationId,passingTarget,kind,startContext,predecessorAttemptId,writingSnapshot:copy(writingSnapshot),

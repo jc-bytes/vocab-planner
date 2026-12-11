@@ -36,4 +36,4 @@
 .classrooms .class-directory-filters select { box-sizing: border-box; max-width: 100%; }
 @media(max-width:600px) { .classrooms .class-directory-filters label { flex-shrink: 1; } .classrooms .class-directory-filters select { width: 100%; } }
 .classrooms .class-directory button, .classrooms .class-directory summary { box-sizing: border-box; }
-.assignment-directory tbody th, .assignment-directory td:nth-child(2), .class-work-directory tbody th { white-space: nowrap; }
+.assignment-directory tbody th, .assignment-directory td:nth-child(2) { white-space: nowrap; }

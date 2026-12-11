@@ -5,12 +5,17 @@ import { TEACHER_VOCABULARY_CLOUD_QUERY_KEY } from './teacherVocabularyDataMetho
 const VOCABULARY_PAGE = teacherPageRegistry.get('vocabulary');
 export const teacherVocabularyWorkflowMethods = {
 setVocabularyWorkflowTab(mode = 'assign', options = {}) {
+        if (mode === 'quizzes') {
+            if (options.updateRoute !== false) {
+                this.beginTeacherNavigation();
+                this.setRoute({view: 'quizzes'}, {replace: options.replace === true || this.parseRoute?.()?.view === 'quizzes'});
+            }
+            this.showQuizzesView({ updateRoute: options.updateRoute !== false, replaceRoute: true, drilldown: options.drilldown });
+            return;
+        }
         const nextMode = ['review', 'quizzes'].includes(mode) ? mode : 'assign';
         this.vocabularyMode = nextMode;
         if (nextMode !== 'assign') this.deactivateTeacherVocabularyBrowser?.();
-        const scopeLabel = document.querySelector('#teacher-dashboard-view .teacher-library-scope');
-        if (scopeLabel) scopeLabel.textContent = nextMode === 'review'
-            ? 'Word Hunt evidence for the selected class.' : 'Prepare and reuse material for your classes. Editing here does not change already assigned copies.';
         if (options.updateRoute !== false) {
             this.beginTeacherNavigation();
             if (nextMode === 'quizzes') {
@@ -31,8 +36,7 @@ setVocabularyWorkflowTab(mode = 'assign', options = {}) {
 
         [
             ['assign', '#vocabulary-tab-assign', '#vocabulary-assign-panel'],
-            ['review', '#vocabulary-tab-review', '#vocabulary-review-panel'],
-            ['quizzes', '#vocabulary-tab-quizzes', '#vocabulary-quizzes-panel']
+            ['review', '#vocabulary-tab-review', '#vocabulary-review-panel']
         ].forEach(([tabMode, tabSelector, panelSelector]) => {
             const active = tabMode === nextMode;
             const tab = $(tabSelector);

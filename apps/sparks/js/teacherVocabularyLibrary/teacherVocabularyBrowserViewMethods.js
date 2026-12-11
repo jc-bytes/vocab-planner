@@ -1,5 +1,7 @@
 import { filterLibraryItems, renderLibraryControls, renderLibraryEmpty } from '../teacherLibraryControls.js';
 import { $ } from '../main.js';
+import { libraryTopicOptions, materialTopicRecord, matchesLibraryTopic } from '../teacherLibraryTopicModel.js';
+import { renderLibraryTopicCovers, renderLibraryTopicNavigation, showLibraryTopicCovers } from '../teacherLibraryTopicView.js';
 import {
     createVocabularyBreadcrumbButton,
     createVocabularyChoiceCard,
@@ -37,7 +39,7 @@ function createLibraryBrowserOptions(owner, container) {
             const grid = document.createElement('div');
             grid.className = 'vocab-grid trimester-vocab-grid teacher-assignment-grid';
             items
-                .sort((itemA, itemB) => owner.compareVocabPlacement(itemA.vocab, itemB.vocab))
+                .slice().sort((itemA, itemB) => owner.compareTeacherVocabularyRowOrder(itemA, itemB))
                 .forEach(({ vocab, type }) => owner.createLibraryCard(grid, vocab, type));
             target.appendChild(grid);
         }
@@ -59,13 +61,17 @@ export const teacherVocabularyBrowserViewMethods = {
         container.classList.add('teacher-library-browser');
         container.innerHTML = '';
         const state = this.librarySearchState ||= { status: 'current', query: '', grade: '', trimester: '' };
-        renderLibraryControls($('#teacher-library-filters'), { state, onChange: () => {
+        const topics = this.libraryTopicState || { records: [], available: false };
+        const topicOptions = libraryTopicOptions(topics.records, 'vocabulary', this.libraryItems.filter(item => item.type === 'cloud').map(item => item.vocab.id));
+        renderLibraryControls($('#teacher-library-filters'), { state,
+            topics: topicOptions,
+            topicsAvailable: topics.available, onChange: () => {
             if (container.isConnected && this.isBrowserCurrent()) this.renderLibraryBrowser();
         } });
         const items = filterLibraryItems(this.getTeacherVocabularyItemsForDrilldown(this.libraryDrilldown || {}), state, {
             getGrades: item => this.getVocabGrades(item.vocab),
             getTrimester: item => this.getTeacherTrimesterKey(item.vocab)
-        });
+        }).filter(item => !topics.available || matchesLibraryTopic(item.type === 'cloud' ? materialTopicRecord(topics.records, 'vocabulary', item.vocab.id) : null, state.topic));
         const count = $('#teacher-library-result-count');
         if (count) count.textContent = `${items.length} ${items.length === 1 ? 'material' : 'materials'}`;
         container.classList.toggle('teacher-library-folders-rows', this.getTeacherVocabularyViewMode() === 'rows');
@@ -75,10 +81,26 @@ export const teacherVocabularyBrowserViewMethods = {
         const breadcrumb = $('#teacher-vocab-breadcrumb');
         if (breadcrumb) breadcrumb.hidden = !this.libraryDrilldown?.subject;
         renderVocabularyBreadcrumb(this, options);
+        const navigateTopic = topic => {
+            if (!current()) return;
+            state.topic = topic;
+            if (!topic) state.query = '';
+            this.renderLibraryBrowser(container);
+            const focus = topic ? $('#teacher-vocab-breadcrumb .teacher-library-topic-back')
+                : container.querySelector('.teacher-library-topic-cover');
+            focus?.focus({ preventScroll: true });
+        };
+        const topicCovers = !this.libraryDrilldown?.subject && showLibraryTopicCovers(state, topics.available, topicOptions);
+        container.closest('#teacher-dashboard-view')?.classList.toggle('teacher-library-topics-mode', topicCovers);
+        if (!this.libraryDrilldown?.subject) renderLibraryTopicNavigation(breadcrumb, { state: topics.available ? state : {}, onBack: () => navigateTopic('') });
         if (!items.length) {
             renderLibraryEmpty(container, 'No materials match these filters. Clear filters or create a new vocabulary set.');
+        } else if (topicCovers) {
+            renderLibraryTopicCovers(container, { items,
+                getRecord: item => item.type === 'cloud' ? materialTopicRecord(topics.records, 'vocabulary', item.vocab.id) : null,
+                onSelect: navigateTopic });
         } else {
-            renderTeacherVocabularyHierarchy(this, options);
+            options.renderAssignments(container, items);
         }
     },
 

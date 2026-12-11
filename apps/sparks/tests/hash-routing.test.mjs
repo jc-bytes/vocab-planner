@@ -20,6 +20,37 @@ globalThis.window = {
 
 const { parseHashLocation, writeHashLocation } = await import('../js/services/hashRouting.js');
 const { installTeacherRoutingMethods } = await import('../js/teacherRouting.js');
+const { getTeacherStartupRoute } = await import('../js/teacherStartupRoute.js');
+
+test('shared assignment detail routes preserve student selection and Students return filters', () => {
+    class Teacher {}
+    installTeacherRoutingMethods(Teacher);
+    const teacher = new Teacher();
+    const route = {view:'assignments',classId:'6a',assignmentId:'activity',studentId:'student 1',originStudentId:'student 2',
+        activity:'flashcards',tab:'student-work',returnTo:'students',progressContext:{period:'3',search:'Fernanda',offset:20,scroll:240}};
+    const restored = teacher.parseRoute(teacher.buildRoute(route));
+    for (const key of ['view','classId','assignmentId','studentId','originStudentId','activity','tab','returnTo']) assert.equal(restored[key],route[key]);
+    assert.equal(restored.progressContext.search,'Fernanda');
+    assert.equal(restored.progressContext.offset,20);
+    assert.equal(restored.progressContext.scroll,240);
+    assert.equal(teacher.parseRoute('#/teacher/assignments?assignment=work&returnTo=https://bad.test').returnTo,undefined);
+});
+
+test('Review links open Classwork while assignment and student links remain available', () => {
+    class Teacher {}
+    installTeacherRoutingMethods(Teacher);
+    const teacher = new Teacher();
+    assert.deepEqual(teacher.parseRoute('#/teacher/assignments?class=6a&tab=needs-review'), { view: 'classes', classId: '6a', tab: 'work', workView: 'needs-review' });
+    assert.equal(teacher.parseRoute('#/teacher/review?class=6a').workView, 'needs-review');
+    assert.equal(teacher.parseRoute('#/teacher/assignments?class=6a&tab=history').workView, 'history');
+    const route = { view: 'classes', classId: '6a', tab: 'work', workView: 'needs-review' };
+    assert.equal(teacher.parseRoute(teacher.buildRoute(route)).workView, 'needs-review');
+    assert.equal(teacher.buildRoute({view:'review',classId:'6a'}), teacher.buildRoute(route));
+    assert.equal(teacher.parseRoute('#/teacher/review?class=6a&assignment=work&student=one').studentId, 'one');
+    assert.equal(getTeacherStartupRoute('#/teacher/review?class=6a').section, 'classes');
+    assert.equal(getTeacherStartupRoute('#/teacher/assignments?class=6a&assignment=work').label, 'Classwork');
+    assert.equal(getTeacherStartupRoute('#/teacher/assignments?class=6a&assignment=work&returnTo=students').section, 'students');
+});
 
 test('completion board filters and both page positions survive a teacher route round trip', () => {
     class TeacherManager {}
@@ -78,7 +109,7 @@ test('teacher routes keep their public URL contract through the shared parser', 
         vocabularyId: 'week 1'
     });
     assert.deepEqual(teacher.parseRoute('#/teacher/data?tab=export'), {
-        view: 'assignments', tab: 'needs-review'
+        view: 'classes', tab: 'work', workView: 'needs-review'
     });
     assert.equal(teacher.buildRoute({ view: 'data', tab: 'export' }), '#/teacher/settings?tab=export');
     assert.deepEqual(teacher.parseRoute('#/teacher/data-settings?tab=dashboard'), {
@@ -102,12 +133,11 @@ test('teacher routes keep their public URL contract through the shared parser', 
         '#/teacher/vocabulary?grade=7&mode=review'
     );
     assert.deepEqual(teacher.parseRoute('#/teacher/vocabulary?subject=technology&grade=6&trimester=1&month=March&mode=quizzes'), {
-        view: 'vocabulary',
+        view: 'quizzes',
         subject: 'technology',
         grade: '6',
         trimester: '1',
-        month: 'March',
-        mode: 'quizzes'
+        month: 'March'
     });
     assert.deepEqual(teacher.parseRoute('#/teacher/quizzes'), { view: 'quizzes' });
     assert.deepEqual(teacher.parseRoute('#/teacher/quizzes/editor'), { view: 'quiz-editor' });
@@ -138,19 +168,21 @@ test('teacher routes keep their public URL contract through the shared parser', 
     assert.deepEqual(teacher.parseRoute('#/teacher/groups'), { view: 'groups' });
     assert.equal(teacher.buildRoute({ view: 'groups' }), '#/teacher/groups');
     assert.deepEqual(teacher.currentTeacherRouteForView('teacher-groups-view'), { view: 'groups' });
-    assert.equal(teacher.buildRoute({ view: 'quizzes' }), '#/teacher/vocabulary?mode=quizzes');
+    assert.equal(teacher.buildRoute({ view: 'quizzes' }), '#/teacher/quizzes');
     assert.equal(teacher.buildRoute({ view: 'quiz-editor' }), '#/teacher/quizzes/editor');
+    const ownedQuiz = { view: 'quiz-editor', vocabularyId: 'words-one', quizId: 'quiz-one', localCopy: true };
+    assert.equal(teacher.buildRoute(ownedQuiz), '#/teacher/vocabulary/editor/words-one/quiz?copy=local&draft=quiz-one');
+    assert.deepEqual(teacher.parseRoute(teacher.buildRoute(ownedQuiz)), ownedQuiz);
 
     teacher.vocabularyMode = 'quizzes';
     teacher.libraryDrilldown = { subject: 'science', grade: '9', trimester: '3', month: 'October' };
     window.location.hash = '#/teacher/vocabulary?subject=technology&grade=6&trimester=1&month=March&mode=quizzes';
-    assert.deepEqual(teacher.currentTeacherRouteForView('teacher-dashboard-view'), {
-        view: 'vocabulary',
+    assert.deepEqual(teacher.currentTeacherRouteForView('teacher-quizzes-view'), {
+        view: 'quizzes',
         subject: 'technology',
         grade: '6',
         trimester: '1',
-        month: 'March',
-        mode: 'quizzes'
+        month: 'March'
     });
     assert.deepEqual(teacher.libraryDrilldown, {
         subject: 'science', grade: '9', trimester: '3', month: 'October'

@@ -25,6 +25,7 @@ try {
             async removeStudent(id, studentId) { window.calls.push(['remove', id, studentId]); },
             async readAssignment(id) { window.calls.push(['read-published', id]); if (window.holdPublishedRead) return new Promise(resolve=>window.resolvePublishedRead=resolve); if (window.failPublishedOnce) {window.failPublishedOnce=false;throw new Error('Published copy request failed.');} return {content:{kind:'vocabulary',words:[{word:'Published word',definition:'Saved assignment definition.'}]}}; },
             async listAssignments(id) { window.calls.push(['assignments', id]); return window.classWork || [{ id: 'work-one', kind: 'vocabulary', title: 'Vocabulary One', release_at: '2026-09-01T00:00:00Z' }]; },
+            async listReviewResponses() { return []; },
             async inviteStudents(id, emails) { window.calls.push(['invite', id, emails]); },
             async createClass(data) { window.calls.push(['create', data]); },
             async createSubject(name) { window.calls.push(['subject', name]); }
@@ -186,43 +187,61 @@ try {
     await page.evaluate(() => window.workspace.show({classId:'class-a',tab:'work'}));
     await page.getByText('Vocabulary One', { exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Invite students' }).count(), 0);
-    await page.getByRole('button', {name:'View published material Vocabulary One',exact:true}).click();
-    await page.getByRole('dialog').getByText('Saved assignment definition.', {exact:true}).waitFor();
-    await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
-    assert.deepEqual(await page.evaluate(()=>window.calls.find(c=>c[0]==='read-published')),['read-published','work-one']);
-    assert.equal(await page.locator('.class-work-filters:popover-open').count(),0);
-    await page.evaluate(()=>{window.failPublishedOnce=true;});
-    await page.getByRole('button', {name:'View published material Vocabulary One',exact:true}).click();
-    await page.getByRole('dialog').getByText('Published copy request failed.',{exact:true}).waitFor();
-    await page.getByRole('dialog').getByRole('button',{name:'Try again',exact:true}).click();
-    await page.getByRole('dialog').getByText('Saved assignment definition.',{exact:true}).waitFor();
-    await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
-    await page.evaluate(()=>{window.holdPublishedRead=true;});
-    await page.getByRole('button', {name:'View published material Vocabulary One',exact:true}).click();
-    await page.getByRole('dialog').getByText('Loading published material…',{exact:true}).waitFor();
-    await page.evaluate(async()=>{await window.workspace.show({classId:'class-a',tab:'students'});window.resolvePublishedRead({content:{kind:'vocabulary',words:[{word:'Late private word',definition:'Must stay hidden'}]}});window.holdPublishedRead=false;});
-    assert.equal(await page.getByRole('dialog').count(),0);
-    assert.equal(await page.getByText('Late private word',{exact:true}).count(),0);
-    await page.evaluate(()=>window.workspace.show({classId:'class-a',tab:'work'}));
-
+    const vocabulary = page.getByRole('button', {name:'Vocabulary One',exact:true});
+    const vocabularyRow = page.getByRole('row').filter({has: vocabulary});
+    assert.equal(await page.getByRole('columnheader', {name:'Actions',exact:true}).count(), 0);
+    await vocabularyRow.getByRole('cell').last().click();
+    assert.deepEqual(await page.evaluate(()=>window.calls.at(-1)), ['review', {classId:'class-a',assignmentId:'work-one',listTab:'current'}]);
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await vocabulary.press('Enter');
+    assert.deepEqual(await page.evaluate(()=>window.calls.at(-1)), ['review', {classId:'class-a',assignmentId:'work-one',listTab:'current'}]);
+    await page.evaluate(() => { window.calls = window.calls.filter(call => call[0] !== 'review'); });
     await page.getByRole('button', { name: 'Assign material' }).click();
-    await page.getByRole('button', { name: 'Review work Vocabulary One' }).click();
+    await vocabulary.click();
     assert.deepEqual(await page.evaluate(() => window.calls.filter(call => ['publish', 'review'].includes(call[0]))), [
-        ['publish', { classId: 'class-a' }], ['review', { classId: 'class-a', assignmentId: 'work-one' }]
+        ['publish', { classId: 'class-a' }], ['review', { classId: 'class-a', assignmentId: 'work-one', listTab: 'current' }]
     ]);
     await page.evaluate(async () => {
         window.classWork = Array.from({length:23}, (_,i) => ({id:`work-${i}`,kind:i%2?'spark':'vocabulary',title:`Work ${String(i+1).padStart(2,'0')}`,release_at:i===0?'2099-01-01T00:00:00Z':'2026-09-01T00:00:00Z',due_at:i===0?null:'2026-10-20T12:00:00Z',withdrawn:i===1}));
         await window.workspace.show({classId:'class-a',tab:'work'});
     });
     const workTable = page.getByRole('table', {name:'Class work',exact:true});
+    await page.setViewportSize({width:1280, height:800});
+    assert.deepEqual(await workTable.getByRole('columnheader').allTextContents(), ['Title', 'Type', 'Trimester', 'When']);
+    for (const [title, type] of [['Work 03', 'Vocabulary'], ['Work 04', 'Spark']]) {
+        const row = workTable.getByRole('row').filter({has: page.getByRole('button', {name:title, exact:true})});
+        assert.equal(await row.getByRole('cell').first().textContent(), type);
+        assert.equal(await row.getAttribute('data-work-type'),type.toLowerCase());
+        assert.equal(await row.getByRole('rowheader').evaluate(cell => getComputedStyle(cell).boxShadow.includes('inset') && parseFloat(getComputedStyle(cell).paddingInlineStart) >= 10),true,'Type edge leaves room for the title');
+        assert.equal(await row.locator('.class-work-type').evaluate(label => getComputedStyle(label).backgroundColor !== 'rgba(0, 0, 0, 0)'),true,'Type label has a subtle tinted background');
+    }
+    const typeColors = await workTable.locator('[data-work-type]').evaluateAll(rows => [...new Set(rows.map(row => getComputedStyle(row).getPropertyValue('--work-type-color').trim()))]);
+    assert.equal(typeColors.length,2,'Vocabulary and Spark use different type colors');
+    for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({width, height:800});
+        assert.equal(await workTable.getByRole('columnheader', {name:'Type', exact:true}).isVisible(), true);
+        const row = workTable.getByRole('row').filter({has: page.getByRole('button', {name:'Work 04', exact:true})});
+        assert.equal(await row.getByRole('cell', {name:'Spark', exact:true}).isVisible(), true);
+        assert.equal(await workTable.evaluate(table => table.scrollWidth <= table.parentElement.clientWidth + 1), true);
+    }
     assert.equal(await page.getByRole('button', {name:'Current',exact:true}).getAttribute('aria-pressed'), 'true');
     await page.getByText('Work 1–10 of 21', {exact:true}).waitFor();
     assert.equal(await workTable.getByText('Scheduled', {exact:false}).count(), 0);
     await page.getByRole('button', {name:'Upcoming',exact:true}).click();
-    await page.getByText('Work 1–1 of 1', {exact:true}).waitFor();
+    await page.getByText('1 assignment', {exact:true}).waitFor();
     await workTable.getByText('Work 01', {exact:true}).waitFor();
-    await page.getByRole('button',{name:'Assignment details Work 01',exact:true}).click();
-    assert.deepEqual(await page.evaluate(()=>window.calls.filter(c=>c[0]==='review').at(-1)),['review',{classId:'class-a',assignmentId:'work-0',tab:'details'}]);
+    assert.equal(await workTable.getByRole('columnheader',{name:'Available on',exact:true}).count(),1);
+    assert.equal(await workTable.getByText('Scheduled',{exact:false}).count(),0);
+    assert.equal(await page.getByRole('button',{name:'Next work page'}).isVisible(),false);
+    const views = page.getByRole('group', {name:'Work views'});
+    assert.deepEqual(await views.getByRole('button').allTextContents(), ['Current','Needs review','Upcoming','History','All work']);
+    const tabStyle = await views.getByRole('button', {name:'Upcoming'}).evaluate(el => {
+        const style = getComputedStyle(el);
+        return {background: style.backgroundColor, radius: style.borderRadius, underline: style.borderBottomWidth};
+    });
+    assert.deepEqual(tabStyle, {background:'rgba(0, 0, 0, 0)', radius:'0px', underline:'2px'});
+    await workTable.getByRole('button',{name:'Work 01',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>window.calls.filter(c=>c[0]==='review').at(-1)),['review',{classId:'class-a',assignmentId:'work-0',listTab:'current'}]);
     assert.equal(await page.getByLabel('Sort', {exact:true}).inputValue(), 'release-asc');
     await page.getByRole('button',{name:'Filters and sort',exact:true}).click();
     await page.locator('.class-work-filters:popover-open').waitFor();
@@ -233,21 +252,21 @@ try {
     await workTable.getByText('Scheduled',{exact:false}).waitFor();
     assert.equal(await workTable.getByText('Withdrawn · ',{exact:true}).count(),1);
     assert.equal(await workTable.getByRole('columnheader',{name:'When',exact:true}).count(),1);
-    assert.equal(await workTable.locator('tbody tr').filter({hasText:'Work 02'}).locator('td').nth(1).textContent(),'Withdrawn · Due Oct 20');
-    await page.getByRole('button',{name:'Filters and sort',exact:true}).click();
-    await page.getByLabel('Trimester',{exact:true}).selectOption('3');
+    assert.equal(await workTable.locator('tbody tr').filter({hasText:'Work 02'}).locator('td').last().textContent(),'Withdrawn · Due Oct 20');
+    await page.getByLabel('Period',{exact:true}).selectOption('3');
     await page.getByText('Work 1–10 of 22',{exact:true}).waitFor();
     assert.equal(await workTable.getByText('Scheduled',{exact:false}).count(),0);
-    await page.getByLabel('Trimester',{exact:true}).selectOption('outside');
-    await page.getByText('Work 1–1 of 1',{exact:true}).waitFor();
-    await page.getByLabel('Trimester',{exact:true}).selectOption('all');
+    await page.getByLabel('Period',{exact:true}).selectOption('outside');
+    await page.getByText('1 assignment',{exact:true}).waitFor();
+    await page.getByLabel('Period',{exact:true}).selectOption('all');
 
+    await page.getByRole('button',{name:'Filters and sort',exact:true}).click();
     await page.getByLabel('Type',{exact:true}).selectOption('spark');
     await page.getByText('Work 1–10 of 11',{exact:true}).waitFor();
     await page.getByLabel('Sort',{exact:true}).selectOption('title-desc');
     assert.equal(await workTable.locator('tbody th').first().textContent(),'Work 22');
     await page.getByLabel('Status',{exact:true}).selectOption('Withdrawn');
-    await page.getByText('Work 1–1 of 1',{exact:true}).waitFor();
+    await page.getByText('1 assignment',{exact:true}).waitFor();
     await page.getByLabel('Status',{exact:true}).selectOption('all');
     await page.getByLabel('Type',{exact:true}).selectOption('all');
     await page.getByLabel('Sort',{exact:true}).selectOption('release-desc');
@@ -262,9 +281,9 @@ try {
     await page.getByText('Work 21–23 of 23',{exact:true}).waitFor();
     assert.equal(await workTable.locator('tbody tr').count(),3);
     await page.getByRole('searchbox',{name:'Search work'}).fill('Work 02');
-    await page.getByText('Work 1–1 of 1',{exact:true}).waitFor();
-    await page.getByRole('button',{name:'Review work Work 02',exact:true}).click();
-    assert.deepEqual(await page.evaluate(()=>window.calls.filter(call=>call[0]==='review').at(-1)),['review',{classId:'class-a',assignmentId:'work-1'}]);
+    await page.getByText('1 assignment',{exact:true}).waitFor();
+    await workTable.getByRole('button',{name:'Work 02',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>window.calls.filter(call=>call[0]==='review').at(-1)),['review',{classId:'class-a',assignmentId:'work-1',listTab:'current'}]);
     await page.getByRole('searchbox',{name:'Search work'}).fill('missing');
     await page.getByText('No work matches your search.').waitFor();
     await page.evaluate(() => window.workspace.show({classId:'class-a',tab:'students'}));
@@ -325,9 +344,13 @@ try {
     await page.locator('.class-workspace-loading[data-loading-section="students"] .class-loading-skeleton').waitFor();
     assert.equal(await page.getByText('Loading students…',{exact:true}).count(),0);
     assert.equal(await page.getByRole('heading',{name:'Students',exact:true}).count(),1);
+    await page.evaluate(()=>window.loadingResolvers.classes.resolve([{id:'loading-class',name:'Loading test',school_year:2026}]));
+    await page.waitForFunction(()=>Boolean(window.loadingResolvers.students));
     await page.evaluate(() => { window.loadingWorkspace.show({classId:'loading-class',tab:'work'}); });
     await page.locator('.class-workspace-loading[data-loading-section="work"] .class-loading-skeleton').waitFor();
     assert.equal(await page.getByText('Loading work…',{exact:true}).count(),0);
+    await page.evaluate(()=>window.loadingResolvers.classes.resolve([{id:'loading-class',name:'Loading test',school_year:2026}]));
+    await page.waitForFunction(()=>Boolean(window.loadingResolvers.work));
     await page.evaluate(()=>window.loadingResolvers.students.resolve([{studentId:'stale',name:'Stale student',email:'stale@example.org'}]));
     assert.equal(await page.getByText('Stale student',{exact:true}).count(),0);
     await page.evaluate(()=>window.loadingResolvers.work.reject(new Error('Work request failed')));
@@ -349,5 +372,42 @@ try {
     assert.equal(await page.locator('main').textContent(),'');
     assert.equal(await page.getByRole('dialog').count(),0);
     await page.evaluate(async()=>{const {schoolContext}=await import('/js/services/schoolContext.js');schoolContext.clear();const {supabaseService}=await import('/js/supabaseService.js');supabaseService.getClient=window.savedClient;window.loadingWorkspace.destroy();});
-    console.log('Teacher class workspace smoke passed: focused tabs, dialogs, callbacks, missing class and account isolation.');
+    await page.evaluate(async () => {
+        const { createTeacherClassWorkspace } = await import('/js/teacherClassWorkspace.js');
+        window.reviewResponses = ['pending-spark','closed-spark','accepted-spark'].map(assignment_id => ({assignment_id,student_id:'one',revision:assignment_id === 'accepted-spark' ? 1 : 2,evaluation:{needsTeacherReview:true}}));
+        window.reviewWorkspace = createTeacherClassWorkspace({root:document.querySelector('main'),getUserId:()=>window.classOwner,
+            repository:{
+                listClasses:async()=>[{id:'review-class',name:'Review class',canTeach:true,school_year:2026}],
+                listAssignments:async()=>[
+                    {id:'pending-spark',kind:'spark',title:'Pending Spark',release_at:'2026-01-01T00:00:00Z'},
+                    {id:'closed-spark',kind:'spark',title:'Closed Spark',release_at:'2026-01-01T00:00:00Z',close_at:'2026-02-01T00:00:00Z'},
+                    {id:'accepted-spark',kind:'spark',title:'Accepted Spark',release_at:'2026-01-01T00:00:00Z'},
+                    {id:'vocabulary',kind:'vocabulary',title:'Vocabulary',release_at:'2026-01-01T00:00:00Z'}],
+                listReviewResponses:async()=>{if(window.failReviewCounts)throw new Error('Review unavailable');return window.reviewResponses;},
+                assignmentFeedback:async()=>[{student_id:'one',activity_type:'',response_revision:1,review_status:'reviewed'}]
+            },onReview:context=>window.reviewNavigation=context});
+        await window.reviewWorkspace.show({classId:'review-class',workView:'current'});
+    });
+    assert.equal(await page.locator('.class-work-review-count').count(), 1);
+    await page.getByRole('button',{name:'Needs review',exact:true}).click();
+    await page.getByRole('button',{name:'Pending Spark',exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Closed Spark',exact:true}).count(), 1);
+    assert.equal(await page.getByRole('button',{name:'Accepted Spark',exact:true}).count(), 0);
+    assert.equal(await page.getByRole('button',{name:'Vocabulary',exact:true}).count(), 0);
+    await page.getByRole('button',{name:'Pending Spark',exact:true}).click();
+    assert.equal(await page.evaluate(() => window.reviewNavigation.listTab), 'needs-review');
+    for (const width of [320,390,768,1280]) {
+        await page.setViewportSize({width,height:800});
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `Classwork review fits ${width}px`);
+    }
+    await page.evaluate(async () => { window.failReviewCounts = true; await window.reviewWorkspace.show({classId:'review-class',workView:'needs-review'}); });
+    await page.getByRole('button',{name:'Retry review counts',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Current',exact:true}).click();
+    await page.getByRole('button',{name:'Vocabulary',exact:true}).waitFor();
+    await page.evaluate(() => { window.failReviewCounts = false; window.reviewResponses = []; });
+    await page.getByRole('button',{name:'Retry review counts',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('main').getAttribute('aria-busy') === 'false');
+    await page.getByRole('button',{name:'Needs review',exact:true}).click();
+    await page.getByText('No submissions need review.',{exact:true}).waitFor();
+    console.log('Teacher class workspace smoke passed, including review counts, pending/accepted/closed submissions, review-count failure/retry, mobile layout, and assignment navigation.');
 } finally { await browser?.close(); server?.kill(); }

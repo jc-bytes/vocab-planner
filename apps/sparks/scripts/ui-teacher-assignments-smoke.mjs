@@ -9,6 +9,7 @@ try {
     server = await ensureViteServer({ baseUrl, probePath: '/', host, port });
     browser = await chromium.launch(); const context = await browser.newContext({ acceptDownloads: true, timezoneId: 'America/Panama' }); const page = await context.newPage();
     const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => { Object.defineProperty(globalThis.crypto, 'randomUUID', {value:undefined, configurable:true}); });
     const teacherHtml = await readFile(new URL('../teacher.html', import.meta.url), 'utf8');
     const styles = [...teacherHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)].map(match => match[0]).join('');
     await page.route('**/assignment-workspace-fixture', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Assignments fixture</title>${styles}</head><body class="teacher-site"><div class="app-container"><main class="teacher-main"></main></div></body></html>` }));
@@ -26,7 +27,9 @@ try {
             publishMaterial: async payload => { state.calls.push(structuredClone(payload)); if (state.fail) { state.fail = false; throw new Error('Network interrupted'); } return ['new-a', 'new-b']; },
             listAssignments: async classId => assignments.filter(a => !classId || a.class_id === classId),
             getRoster: async classId => classId === 'class-a' ? [{ studentId: 'a', name: 'Ana' }, { studentId: 'b', name: 'Ben' }] : [{ studentId: 'c', name: 'Cora' }],
-            getResults: async () => [{ studentId: 'a', name: 'Ana', activity: 'matching', score: 0, accuracy: 0, complete: false }],
+            readAssignment: async () => ({content:{activitySettings:{requiredActivities:['flashcards','matching'],additionalActivities:['quiz']}}}),
+            listVerifiedVocabularyCompletions: async () => [],
+            getResults: async () => [{ studentId: 'a', name: 'Ana', activity: 'matching', score: 25, accuracy: 75, complete: false }],
             listResponses: async () => [{ revision:1, student_id: 'c', response: 'My private written answer', evaluation: { correct: 1, automaticTotal: 2, needsTeacherReview: true, isComplete:false } }],
             withdrawAssignment: async id => { state.withdrawn = id; }
         };
@@ -46,6 +49,83 @@ try {
             onNavigate: next => { state.navigation.push(next); return state.workspace.show(next); }, onPublish: next => state.publisher.open(next) });
         await state.workspace.show();
     });
+    await page.evaluate(() => window.assignmentSmoke.workspace.show({classId:'class-a', assignmentId:'vocab-a', returnTo:'classwork'}));
+    assert.equal(await page.getByRole('alert').count(), 0, 'Classwork student work must render when randomUUID is unavailable over LAN HTTP');
+    assert.equal(await page.getByRole('table', {name:'Vocabulary A', exact:true}).count(), 1);
+    assert.equal(await page.getByRole('columnheader', {name:'Status', exact:true}).count(), 0);
+    assert.equal(await page.getByRole('img', {name:'Ana: 0 of 2 required tasks complete. Flashcards: 0% done. Not started; Matching: 25% done. In progress', exact:true}).count(), 1);
+    assert.equal(await page.getByRole('img', {name:'Ben: 0 of 2 required tasks complete. Flashcards: 0% done. Not started; Matching: 0% done. Not started', exact:true}).count(), 1);
+    assert.equal(await page.locator('.assignment-task-progress').first().locator('[data-state="in-progress"]').count(), 1);
+    async function assertProgressAlignment() {
+        const rows = await page.locator('.assignment-progress-inline').evaluateAll(elements => elements.map(element => {
+            const bar = element.querySelector('.assignment-task-progress').getBoundingClientRect();
+            const percentage = element.querySelector('.assignment-progress-percentage').getBoundingClientRect();
+            return {left:bar.left,right:bar.right,width:bar.width,percentageLeft:percentage.left,percentageWidth:percentage.width};
+        }));
+        assert.ok(rows.length > 1);
+        for (const row of rows.slice(1)) {
+            for (const key of Object.keys(row)) assert.ok(Math.abs(row[key] - rows[0][key]) < .5,
+                `Bars and percentage columns must align regardless of digit count: ${JSON.stringify(rows)}`);
+        }
+    }
+    for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({width, height:800});
+        await assertProgressAlignment();
+        const progress = page.locator('.assignment-task-progress').first();
+        assert.equal(await progress.isVisible(), true);
+        assert.equal(await progress.locator('[data-state="complete"]').count(), 0);
+        assert.equal(await progress.locator('[title="Matching: 25% done. In progress"]').count(), 1);
+        const percentage = progress.locator('..').locator('.assignment-progress-percentage');
+        assert.equal(await percentage.textContent(), '13%');
+        assert.equal(await percentage.getAttribute('aria-label'), '13% overall activity progress');
+        const barBounds = await progress.boundingBox(), percentageBounds = await percentage.boundingBox();
+        assert.ok(percentageBounds.x >= barBounds.x + barBounds.width);
+        assert.ok(Math.abs(percentageBounds.y + percentageBounds.height / 2 - barBounds.y - barBounds.height / 2) < 1,
+            'Overall percentage stays beside the bar on the same line');
+        const layout = await progress.evaluate(element => ({text:element.textContent, width:element.clientWidth, scrollWidth:element.scrollWidth,
+            segments:[...element.children].map(segment => ({left:segment.getBoundingClientRect().left, right:segment.getBoundingClientRect().right, width:segment.getBoundingClientRect().width}))}));
+        assert.equal(await progress.evaluate(element => {
+            const segments = [...element.children];
+            return element.textContent === '' && element.scrollWidth <= element.clientWidth
+                && segments.every((segment, index) => {
+                    const bounds = segment.getBoundingClientRect();
+                    return Math.abs(bounds.width - segments[0].getBoundingClientRect().width) <= 1
+                        && (!index || Math.abs(bounds.left - segments[index - 1].getBoundingClientRect().right) < 1);
+                });
+        }), true, `Activities form equal, contiguous segments in one bar without separate labels or scrolling: ${JSON.stringify(layout)}`);
+        assert.equal(await progress.locator('[data-state="in-progress"]').evaluate(segment =>
+            Math.abs(parseFloat(getComputedStyle(segment, '::before').width) - segment.clientWidth * .25) < 1
+        ), true, 'Partial work fills only its own activity segment');
+        assert.equal(await page.getByRole('table', {name:'Vocabulary A', exact:true}).evaluate(table => table.scrollWidth <= table.parentElement.clientWidth + 1), true);
+    }
+    await assertNoAccessibilityViolations(page, 'Assignment completion', {include:['#teacher-assignments-view']});
+    for (const completed of [1, 2]) {
+        await page.evaluate(async completed => {
+            const state = window.assignmentSmoke, original = state.repository.listVerifiedVocabularyCompletions;
+            state.repository.listVerifiedVocabularyCompletions = async () => ['matching','flashcards'].slice(0,completed).map(activity_type => ({user_id:'a', activity_type}));
+            try { await state.workspace.show({classId:'class-a', assignmentId:'vocab-a', refresh:true}); }
+            finally { state.repository.listVerifiedVocabularyCompletions = original; }
+        }, completed);
+        const progress = page.locator('.assignment-task-progress').first();
+        assert.equal(await progress.locator('[data-state="complete"]').count(), completed);
+        assert.equal(await progress.locator('[data-state="in-progress"]').count(), 0);
+        assert.match(await progress.getAttribute('aria-label'), new RegExp(`Ana: ${completed} of 2 required tasks complete\\.`));
+        assert.equal(await progress.locator('[title="Matching: 100% done. Complete"]').count(), 1);
+        assert.equal(await progress.locator('..').locator('.assignment-progress-percentage').textContent(), completed === 1 ? '50%' : '100%');
+        for (const width of [320, 390, 1280]) {
+            await page.setViewportSize({width, height:800});
+            await assertProgressAlignment();
+        }
+    }
+    await page.evaluate(async () => {
+        const state = window.assignmentSmoke, original = state.repository.listVerifiedVocabularyCompletions;
+        state.repository.listVerifiedVocabularyCompletions = async () => { throw new Error('Unavailable'); };
+        try { await state.workspace.show({classId:'class-a', assignmentId:'vocab-a', refresh:true}); }
+        finally { state.repository.listVerifiedVocabularyCompletions = original; }
+    });
+    assert.equal(await page.locator('.assignment-task-progress').count(), 0);
+    assert.equal(await page.getByText('Progress unavailable', {exact:true}).count(), 2);
+    await page.evaluate(() => window.assignmentSmoke.workspace.show());
     await page.getByRole('button', { name: 'Assign material', exact: true }).click();
     await page.getByRole('dialog').getByLabel('Saved material').selectOption('1');
     await page.getByRole('dialog').getByLabel('Technology · 6A · 2026', { exact: true }).check();
@@ -72,6 +152,8 @@ try {
     // Cancelling an in-flight withdrawal must not close a new dialog or redraw its old view.
     await page.evaluate(() => { const s = window.assignmentSmoke; s.repository.withdrawAssignment = () => new Promise(resolve => { s.resolveWithdrawal = resolve; }); });
     await page.getByRole('button',{name:'Open Vocabulary A · 6A',exact:true}).click();
+    assert.equal(await page.locator('.assignment-detail-heading').getAttribute('data-work-type'),'vocabulary');
+    assert.equal(await page.locator('.assignment-detail-heading h3').evaluate(element => getComputedStyle(element).borderInlineStartColor),'rgb(103, 213, 245)');
     await page.getByRole('tab', {name:'Details',exact:true}).click();
     await page.getByRole('button', { name: 'Withdraw assignment', exact: true }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Withdraw assignment', exact: true }).click();
@@ -106,14 +188,23 @@ try {
     await page.getByRole('tab',{name:'Current',exact:true}).click();
     // Scope comes from assignment/class IDs, even when two classes share a name.
     await page.evaluate(() => window.assignmentSmoke.workspace.show({ mode: 'review', classId: 'class-a', assignmentId: 'vocab-a' }));
-    assert.equal(await page.getByRole('cell', { name: 'No work submitted', exact: true }).count(), 1);
+    assert.equal(await page.locator('.assignment-task-progress [title="Matching: 25% done. In progress"]').count(), 1);
+    assert.equal(await page.getByRole('columnheader', { name: 'Activity', exact: true }).count(), 0);
+    await page.getByRole('button', {name:'Ana',exact:true}).click();
+    const studentDetail = page.locator('.student-work-detail');
+    await studentDetail.getByRole('button',{name:'Matching, required',exact:true}).waitFor();
+    assert.equal(await studentDetail.getByRole('button',{name:'Flashcards, required',exact:true}).count(), 1);
+    assert.equal(await studentDetail.getByRole('cell',{name:'Not started',exact:true}).count(), 2);
+    assert.equal(await studentDetail.locator('details').count(),0,'The student workspace must not hide its organization in collapsible sections');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await studentDetail.getByRole('button', {name:'Close student details',exact:true}).click();
     assert.equal(await page.getByText('Cora', { exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Export results' }).click();
     await page.getByRole('dialog').getByLabel('Ben', { exact: true }).uncheck();
     assert.equal(await page.getByRole('dialog').getByText('1 of 2 students selected').count(), 1);
     const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download CSV' }).click();
     const csv = await readFile(await (await downloadPromise).path(), 'utf8');
-    assert.ok(csv.includes('"a","Ana"')); assert.ok(!csv.includes('"b","Ben"')); assert.ok(csv.includes('"matching","0","0"'));
+    assert.ok(csv.includes('"a","Ana"')); assert.ok(!csv.includes('"b","Ben"')); assert.ok(csv.includes('"matching","25","75"'));
     await page.getByRole('dialog').getByLabel('Format').selectOption('pdf');
     assert.equal(await page.getByRole('dialog').getByLabel('Include update times').isVisible(), false);
     await page.getByRole('dialog').getByLabel('PDF page layout').selectOption('landscape');
@@ -132,7 +223,8 @@ try {
     await page.getByText('Teacher note saved.',{exact:true}).waitFor();
     assert.equal(await page.getByText('Written answers need teacher review.',{exact:true}).count(),0);
     assert.equal(await page.locator('[data-feedback-student="c"]').innerText(),'In progress');
-    await page.evaluate(()=>window.assignmentSmoke.workspace.show({mode:'review',classId:'class-b',assignmentId:'spark-b'}));
+    await page.evaluate(()=>window.assignmentSmoke.workspace.show({mode:'review',classId:'class-b',assignmentId:'spark-b',refresh:true}));
+    await page.getByLabel('Show work',{exact:true}).selectOption('all');
     await page.getByRole('button',{name:'Teacher note for Cora (saved)',exact:true}).click();
     assert.equal(await page.getByLabel('Note',{exact:true}).inputValue(),'Explain your reasoning.');
     // A note-save response cannot repopulate another teacher's review panel.
@@ -184,11 +276,14 @@ try {
     const feedbackFilters = await page.evaluate(async () => {
         const s = window.assignmentSmoke;
         await s.workspace.show({ mode: 'review', classId: 'class-a', assignmentId: 'vocab-a' });
-        const picker = document.querySelector('select[name="student"]');
-        const filter = value => {
-            document.querySelector('dialog[open] .modal-footer button')?.click();
-            picker.value = value; picker.dispatchEvent(new Event('change'));
-            document.querySelector('.teacher-note-trigger')?.click();
+        const picker = document.querySelector('input[name="student"]');
+        const filter = async value => {
+            picker.value = value === 'a' ? 'Ana' : value === 'b' ? 'Ben' : value; picker.dispatchEvent(new Event('input'));
+            document.querySelector('.assignment-student-summary button').click();
+            const activity = document.querySelector('.student-work-table button'); activity.click();
+            [...document.querySelectorAll('.student-work-tabs button')].find(button=>button.textContent==='Teacher notes').click();
+            const scope = document.querySelector('select[name="note-scope"]'); scope.value='';scope.dispatchEvent(new Event('change'));
+            await new Promise(resolve=>setTimeout(resolve,0));
         };
         const editor = () => document.querySelector('.student-feedback-editor');
         const button = root => [...root.querySelectorAll('button')].find(b => b.textContent === 'Save teacher note');
@@ -196,10 +291,10 @@ try {
         const original = s.saveStudentFeedback;
         let release;
         s.repository.saveStudentFeedback = input => new Promise(resolve => { release = async () => resolve(await original(input)); });
-        filter('b'); const ben = editor(); ben.querySelector('textarea').value = 'Ben unsaved draft';
-        filter('a'); const ana = editor(); ana.querySelector('textarea').value = 'Ana submitted draft'; button(ana).click();
-        filter('b'); const otherDraft = editor().querySelector('textarea').value;
-        filter('a'); const sameEditor = editor() === ana, pending = button(editor()).disabled;
+        await filter('b'); const ben = editor(); ben.querySelector('textarea').value = 'Ben unsaved draft';
+        await filter('a'); const ana = editor(); ana.querySelector('textarea').value = 'Ana submitted draft'; button(ana).click();
+        await filter('b'); const otherDraft = editor().querySelector('textarea').value;
+        await filter('a'); const sameEditor = editor() === ana, pending = button(editor()).disabled;
         ana.querySelector('textarea').value = 'Ana newer unsaved draft';
         await release(); await flush();
         const newerDraft = ana.querySelector('textarea').value;
@@ -207,12 +302,12 @@ try {
         const record = s.notes.find(n => n.student_id === 'a' && n.assignment_id === 'vocab-a');
         const advancedRevision = record.revision, savedDraft = record.note;
         s.repository.saveStudentFeedback = input => new Promise(resolve => { release = async () => resolve(await original(input)); });
-        ana.querySelector('textarea').value = 'Saved while filtered away'; button(ana).click(); filter('b');
-        await release(); await flush(); filter('a');
-        const detachedSave = editor().textContent.includes(`Note revision ${advancedRevision + 1}`);
-        filter('b'); const preservedOther = editor() === ben && editor().querySelector('textarea').value === 'Ben unsaved draft';
+        ana.querySelector('textarea').value = 'Saved while filtered away'; button(ana).click(); await filter('b');
+        await release(); await flush(); await filter('a');
+        const detachedSave = editor().textContent.includes(`Revision ${advancedRevision + 1}`);
+        await filter('b'); const preservedOther = editor() === ben && editor().querySelector('textarea').value === 'Ben unsaved draft';
         s.repository.saveStudentFeedback = original;
-        document.querySelector('dialog[open] .modal-footer button').click();
+        document.querySelector('[aria-label="Close student details"]').click();
         return { sameEditor, pending, otherDraft, newerDraft, savedDraft, advancedRevision, detachedSave, preservedOther };
     });
     assert.equal(feedbackFilters.sameEditor, true); assert.equal(feedbackFilters.pending, true);

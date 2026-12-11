@@ -1,4 +1,3 @@
-import { openPublishedMaterial } from './teacherPublishedMaterial.js';
 import { createAssignmentDialog } from './teacherAssignmentUi.js';
 import '../css/teacher-assignments.css';
 import { bindFloatingActionMenu } from './ui/floatingActionMenu.js';
@@ -12,6 +11,8 @@ import '../css/compact-workspace-table.css';
 import { compactFilter, sortAssignments, assignmentDate, assignmentWhen, assignmentSortOptions, assignmentStatusOptions, assignmentTypeOptions } from './compactAssignmentControls.js';
 import { assignmentTrimester, assignmentTrimesterLabel, assignmentTrimesterOptions } from './assignmentTrimester.js';
 import { assignmentStatus } from './teacherAssignmentResults.js';
+import { loadAssignmentReviewQueue } from './teacherAssignmentReviewQueue.js';
+import { progressTerms, progressMonths, schoolDay, validProgressRange } from './teacherClassProgressModel.js';
 import { mountClassProgress } from './teacherClassProgressView.js';
 import '../css/teacher-class-workspace.css';
 
@@ -25,12 +26,12 @@ function element(tag, text, className) {
 // Navigation and publication are injected so this workspace can move without
 // bringing another screen's data, drafts or lifecycle along with it.
 export function createTeacherClassWorkspace({ root, getUserId, repository = classroomRepository, schoolRepository: schoolData = schoolRepository,
-    onNavigate, onPublish, onReview, onGroups, onStudent, onClassesLoaded, onProgressState, onGradebookState, headerRoot = null, getSchoolCalendar = async () => null }) {
+    onNavigate, onPublish, onReview, onGroups, onStudent, onClassesLoaded, onProgressState, onGradebookState, onWorkState, headerRoot = null, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, closeDialog;
     let route = { classId: null, tab: 'work' };
     const workStates = new Map(), studentStates = new Map();
     let stateOwner, directoryState = {};
-    let externalHeader = null, cachedClasses = null, cachedOwner = null;
+    let externalHeader = null;
     function clearHeader() {
         if (!externalHeader) return;
         externalHeader.remove(); externalHeader = null;
@@ -135,7 +136,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
             count.textContent = `Classes ${filtered.length ? offset + 1 : 0}–${Math.min(offset + 12, filtered.length)} of ${filtered.length}`;
         }
         for (const control of [search, subject, year, state]) control.addEventListener(control === search ? 'input' : 'change', () => { offset = 0; render(); });
-        directory.append(element('p', 'Choose a class to open its current work. Students and Review keep the same selected class.', 'teacher-library-scope'), toolbar, cards, footer); root.append(directory); render();
+        directory.append(toolbar, cards, footer); root.append(directory); render();
     }
     function renderClassHeader(active, id, owner, signal) {
         if (!schoolContext.hasRole('school_admin')) return;
@@ -271,49 +272,91 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
     }
     async function renderWork(active, id, owner, signal, requestedView) {
         const [assignments, calendar] = await Promise.all([repository.listAssignments(active.id, { signal }), getSchoolCalendar({ signal })]);
-        const trimesterOf = assignment => assignmentTrimester(assignment, calendar, active.school_year, schoolContext.getSchool()?.timezone || 'UTC');
+        const timeZone = schoolContext.getSchool()?.timezone || 'UTC';
+        const terms = progressTerms(calendar, active.school_year);
+        const trimesterOf = assignment => assignmentTrimester(assignment, calendar, active.school_year, timeZone);
         if (!current(id, owner)) return;
         const block = element('section', undefined, 'class-directory class-work-directory'); block.setAttribute('aria-label', 'Class work');
-        const saved = workStates.get(active.id) || { view: 'current', search: '', trimester: 'all', status: 'all', type: 'all', sort: 'release-desc', offset: 0 };
-        if (['current','upcoming','history','all'].includes(requestedView)) saved.view = requestedView;
+        const saved = workStates.get(active.id) || { view: 'current', search: '', trimester: 'all', month: '', from: '', to: '', status: 'all', type: 'all', sort: 'release-desc', offset: 0 };
+        if (['current','needs-review','upcoming','history','all'].includes(requestedView)) saved.view = requestedView;
         workStates.set(active.id, saved);
+        let reviewCounts = new Map(), reviewUnavailable = false;
+        try {
+            reviewCounts = await loadAssignmentReviewQueue(repository, assignments.filter(assignment => !assignment.withdrawn && assignmentStatus(assignment) !== 'Scheduled'), { signal });
+        } catch {
+            if (!current(id, owner)) return;
+            reviewUnavailable = true;
+        }
+        if (!current(id, owner)) return;
         const toolbar = element('div', undefined, 'class-directory-toolbar'), filters = element('div', undefined, 'class-directory-filters');
-        const search = element('input'); search.type = 'search'; search.placeholder = 'Search work'; search.setAttribute('aria-label', 'Search work'); filters.append(search); toolbar.append(filters);
+        const periodOptions = assignmentTrimesterOptions.map(([value, label]) => [value, value === 'all' ? 'All periods' : label]);
+        const trimester = compactFilter(filters, 'Period', [...periodOptions, ['custom', 'Custom dates']]);
+        trimester.title = 'Filter by availability date in the school time zone';
+        const month = compactFilter(filters, 'Month', [['', 'All months']]);
+        const search = element('input'); search.type = 'search'; search.placeholder = 'Search work'; search.setAttribute('aria-label', 'Search work'); const searchLabel = element('label', 'Work'); searchLabel.append(search); filters.append(searchLabel); toolbar.append(filters);
         const tools = element('div', undefined, 'class-workspace-actions');
         const filterButton = button('Filters and sort', () => {});
         const advanced = element('div', undefined, 'class-work-filters'); advanced.popover = 'auto';
         filterButton.popoverTargetElement = advanced;
         tools.append(filterButton); toolbar.append(tools);
         const extraFilters = element('div', undefined, 'class-directory-filters'); advanced.append(extraFilters);
-        const trimester = compactFilter(extraFilters, 'Trimester', assignmentTrimesterOptions);
-        trimester.title = 'Based on availability date and the school academic calendar';
         const states = compactFilter(extraFilters, 'Status', assignmentStatusOptions);
         const types = compactFilter(extraFilters, 'Type', assignmentTypeOptions);
         const sort = compactFilter(extraFilters, 'Sort', assignmentSortOptions);
         search.value = saved.search; trimester.value = saved.trimester; states.value = saved.status; types.value = saved.type; sort.value = saved.sort;
+        month.value = saved.month || '';
+        const dates = element('div', undefined, 'class-work-dates');
+        function dateField(label, value) {
+            const wrapper = element('label', label), input = element('input'); input.type = 'date'; input.required = true; input.value = value || '';
+            input.setAttribute('aria-label', label); wrapper.append(input); dates.append(wrapper); return input;
+        }
+        const from = dateField('Available from', saved.from), to = dateField('Available through', saved.to);
+        const applyDates = button('Apply dates', () => {
+            if (!from.reportValidity() || !to.reportValidity()) return;
+            to.setCustomValidity(to.value < from.value ? 'The end date must be on or after the start date.' : '');
+            if (!to.reportValidity()) return;
+            saved.from = from.value; saved.to = to.value; offset = 0; render();
+        });
+        from.addEventListener('input', () => to.setCustomValidity(''));
+        to.addEventListener('input', () => to.setCustomValidity(''));
+        dates.append(applyDates);
+        const dateCaption = element('p', undefined, 'class-work-date-caption'); dateCaption.setAttribute('role', 'status');
+        function syncMonths() {
+            const term = terms.find(item => item.period === trimester.value);
+            const range = term || (trimester.value === 'all' ? { from: `${active.school_year}-01-01`, to: `${active.school_year}-12-31` } : null);
+            const months = progressMonths(range);
+            month.replaceChildren(new Option('All months', ''), ...months.map(item => new Option(item.label, item.id)));
+            month.value = months.some(item => item.id === saved.month) ? saved.month : '';
+            month.parentElement.hidden = !months.length;
+            dates.hidden = trimester.value !== 'custom';
+        }
+        syncMonths();
         let workView = saved.view;
-        const viewBar = element('div', undefined, 'class-work-views');
+        const viewBar = element('div', undefined, 'class-detail-tabs class-work-views');
         viewBar.setAttribute('role', 'group'); viewBar.setAttribute('aria-label', 'Work views');
         const viewOf = assignment => {
             const state = assignmentStatus(assignment);
             return state === 'Scheduled' ? 'upcoming' : ['Closed', 'Withdrawn'].includes(state) ? 'history' : 'current';
         };
         const viewButtons = new Map();
-        for (const [value, label] of [['current', 'Current'], ['upcoming', 'Upcoming'], ['history', 'History'], ['all', 'All work']]) {
-            const total = assignments.filter(assignment => value === 'all' || viewOf(assignment) === value).length;
-            const control = button(`${label} (${total})`, () => {
+        for (const [value, label] of [['current', 'Current'], ['needs-review', 'Needs review'], ['upcoming', 'Upcoming'], ['history', 'History'], ['all', 'All work']]) {
+            const control = button(label, () => {
                 workView = value; offset = 0; states.value = 'all';
                 sort.value = value === 'upcoming' ? 'release-asc' : 'release-desc'; render();
+                onWorkState?.({ classId: active.id, tab: 'work', workView });
             });
-            control.setAttribute('aria-label', label); viewButtons.set(value, control); viewBar.append(control);
+            control.className = 'class-detail-tab'; viewButtons.set(value, control); viewBar.append(control);
         }
-        const viewHelp = element('p', undefined, 'teacher-library-scope');
         tools.append(button('Completion board', () => navigate({ classId: active.id, tab: 'completion' })));
         if (!active.archived && active.canTeach === true && onPublish) tools.append(button('Assign material', () => onPublish({ classId: active.id }), true));
         const scroll = element('div', undefined, 'class-directory-scroll'); scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Work table');
         const table = element('table'); table.setAttribute('aria-label', 'Class work');
         const head = element('thead'), headings = element('tr');
-        for (const label of ['Title', 'Trimester', 'When', 'Actions']) { const cell = element('th', label); cell.scope = 'col'; headings.append(cell); }
+        const columns = ['Title', 'Type', 'Trimester', 'When'].map(label => {
+            const cell = element('th', label); cell.scope = 'col'; return cell;
+        });
+        const whenHeading = columns[3];
+        headings.append(...columns);
         head.append(headings); const body = element('tbody'); table.append(head, body); scroll.append(table);
         let offset = saved.offset;
         const footer = element('div', undefined, 'class-directory-footer'), paging = element('div'), count = element('span'); count.setAttribute('role', 'status');
@@ -322,46 +365,56 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         paging.append(previous, next); footer.append(paging, count);
         function render() {
             const query = search.value.trim().toLocaleLowerCase();
-            const filterCount = [trimester, states, types].filter(control => control.value !== 'all').length;
+            const filterCount = [states, types].filter(control => control.value !== 'all').length;
             filterButton.textContent = filterCount ? `Filters and sort (${filterCount})` : 'Filters and sort';
             for (const [value, control] of viewButtons) control.setAttribute('aria-pressed', String(value === workView));
-            viewHelp.textContent = {
-                current: 'Work students can open now. Upcoming lessons and closed work are in their own views.',
-                upcoming: 'Scheduled work, with the next available activity first.',
-                history: 'Closed and withdrawn work. Saved results remain available.',
-                all: 'Search every assignment in this class.'
-            }[workView];
-            const filtered = sortAssignments(assignments.filter(assignment => (workView === 'all' || viewOf(assignment) === workView)
+            whenHeading.textContent = workView === 'upcoming' ? 'Available on' : 'When';
+            const term = terms.find(item => item.period === trimester.value);
+            const selectedMonth = progressMonths(term || {from: `${active.school_year}-01-01`, to: `${active.school_year}-12-31`}).find(item => item.id === month.value);
+            const range = trimester.value === 'custom' ? {from: saved.from, to: saved.to} : selectedMonth || term;
+            const validDates = validProgressRange(range);
+            dateCaption.hidden = !range;
+            dateCaption.textContent = range ? validDates ? `Work available from ${range.from} through ${range.to}` : 'Choose a start and end date, then apply.' : '';
+            const filtered = sortAssignments(assignments.filter(assignment => (workView === 'all' || (workView === 'needs-review' ? reviewCounts.has(assignment.id) : viewOf(assignment) === workView))
                 && (assignment.title || '').toLocaleLowerCase().includes(query)
-                && (trimester.value === 'all' || trimesterOf(assignment) === trimester.value)
+                && (trimester.value === 'all' || trimester.value === 'custom' || trimesterOf(assignment) === trimester.value)
+                && (!range || validDates && schoolDay(assignment.release_at, timeZone) >= range.from && schoolDay(assignment.release_at, timeZone) <= range.to)
                 && (states.value === 'all' || assignmentStatus(assignment) === states.value)
                 && (types.value === 'all' || assignment.kind === types.value)), sort.value);
             offset = Math.min(offset, Math.max(0, Math.ceil(filtered.length / 10) - 1) * 10);
-            Object.assign(saved, { view: workView, search: search.value, trimester: trimester.value, status: states.value, type: types.value, sort: sort.value, offset });
+            Object.assign(saved, { view: workView, search: search.value, trimester: trimester.value, month: month.value, status: states.value, type: types.value, sort: sort.value, offset });
             states.parentElement.hidden = workView !== 'all';
             body.replaceChildren();
             for (const assignment of filtered.slice(offset, offset + 10)) {
-                const row = element('tr'), title = element('th', assignment.title); title.scope = 'row';
-                const actions = element('td');
-                const preview = button('View material', () => {
+                const row = element('tr', undefined, 'class-work-row'), title = element('th'); title.scope = 'row';
+                row.dataset.workType = assignment.kind;
+                const status = assignmentStatus(assignment);
+                const term = assignmentTrimesterLabel(trimesterOf(assignment));
+                const preview = button(assignment.title, () => {
+                    if (!current(id, owner)) return;
                     closeDialog?.();
-                    closeDialog = openPublishedMaterial({ assignment, repository, signal, isCurrent: () => current(id, owner) });
+                    onReview?.({ classId: active.id, assignmentId: assignment.id, listTab: workView === 'needs-review' ? 'needs-review' : 'current' });
                 });
-                preview.className = 'class-table-link'; preview.setAttribute('aria-label', `View published material ${assignment.title}`); actions.append(preview);
-                if (onReview) {
-                    const scheduled = assignmentStatus(assignment) === 'Scheduled';
-                    const review = button(scheduled ? 'Assignment details' : 'Student work', () => onReview({ classId: active.id, assignmentId: assignment.id, ...(scheduled ? { tab: 'details' } : {}) }));
-                    review.className = 'class-table-link'; review.setAttribute('aria-label', `${scheduled ? 'Assignment details' : 'Review work'} ${assignment.title}`); actions.append(review);
-                }
-                const when = element('td', assignmentWhen(assignment, assignmentStatus(assignment)));
-                if (assignment.due_at && ['Withdrawn', 'Closed'].includes(assignmentStatus(assignment))) when.prepend(element('span', `${assignmentStatus(assignment)} · `));
+                preview.className = 'class-table-link';
+                title.append(preview);
+                if (reviewCounts.has(assignment.id)) title.append(element('span', `${reviewCounts.get(assignment.id)} awaiting review`, 'class-work-review-count'));
+                row.addEventListener('click', event => {
+                    if (preview.contains(event.target)) return;
+                    preview.focus();
+                    preview.click();
+                });
+                const when = element('td', assignmentWhen(assignment, status, { showScheduledStatus: workView !== 'upcoming' }));
+                if (assignment.due_at && ['Withdrawn', 'Closed'].includes(status)) when.prepend(element('span', `${status} · `));
                 when.title = `Available: ${assignmentDate(assignment.release_at)} · Due: ${assignmentDate(assignment.due_at)}`;
-                row.append(title, element('td', assignmentTrimesterLabel(trimesterOf(assignment))), when, actions); body.append(row);
+                const type = assignmentTypeOptions.find(([kind]) => kind === assignment.kind)?.[1] || 'Activity';
+                const typeCell = element('td'); typeCell.append(element('span', type, 'class-work-type'));
+                row.append(title, typeCell, element('td', term), when); body.append(row);
             }
             if (!filtered.length) {
                 const hasFilters = query || trimester.value !== 'all' || states.value !== 'all' || types.value !== 'all';
                 const emptyView = {
                     current: 'No work is available now. Check Upcoming for scheduled work.',
+                    'needs-review': reviewUnavailable ? 'Review counts could not be loaded. Retry or open an assignment from Current or History.' : 'No submissions need review.',
                     upcoming: 'No upcoming work is scheduled.',
                     history: 'No closed or withdrawn work yet.',
                     all: 'No work matches your search.'
@@ -369,14 +422,25 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
                 const message = !assignments.length ? 'No work has been assigned to this class.'
                     : hasFilters ? 'No work matches your search.' : emptyView;
                 const row = element('tr'), cell = element('td', message);
-                cell.colSpan = 4; row.append(cell); body.append(row);
+                cell.colSpan = columns.length; row.append(cell); body.append(row);
             }
             previous.disabled = offset === 0; next.disabled = offset + 10 >= filtered.length;
-            count.textContent = `Work ${filtered.length ? offset + 1 : 0}–${Math.min(offset + 10, filtered.length)} of ${filtered.length}`;
+            paging.hidden = filtered.length <= 10;
+            count.textContent = paging.hidden
+                ? `${filtered.length} ${filtered.length === 1 ? 'assignment' : 'assignments'}`
+                : `Work ${offset + 1}–${Math.min(offset + 10, filtered.length)} of ${filtered.length}`;
         }
         search.addEventListener('input', () => { offset = 0; render(); });
-        for (const control of [trimester, states, types, sort]) control.addEventListener('change', () => { offset = 0; render(); });
-        block.append(viewBar, viewHelp, toolbar, advanced, scroll, footer); root.append(block); render();
+        trimester.addEventListener('change', () => { saved.month = ''; syncMonths(); offset = 0; render(); });
+        month.addEventListener('change', () => { offset = 0; render(); });
+        for (const control of [states, types, sort]) control.addEventListener('change', () => { offset = 0; render(); });
+        block.append(viewBar, toolbar, dates, dateCaption, advanced);
+        if (reviewUnavailable) {
+            const notice = element('p', 'Review counts are unavailable. You can still open assignments. '); notice.setAttribute('role', 'status');
+            notice.append(button('Retry review counts', () => show({ classId: active.id, workView, refresh: true })));
+            block.append(notice);
+        }
+        block.append(scroll, footer); root.append(block); render();
     }
     async function show(context = {}) {
         const { classId = null, tab = 'work', workView, resetWork = false, refresh = false } = context;
@@ -398,10 +462,10 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         let placeholder = createClassWorkspaceLoading({ classId, tab: route.tab, includeNavigation: Boolean(classId) });
         root.append(placeholder);
         try {
-            const classes = classId && !refresh && cachedOwner === owner && cachedClasses
-                ? cachedClasses : await repository.listClasses({ signal });
+            if (refresh) await repository.invalidateWorkspaceCache?.();
             if (!current(id, owner)) return;
-            cachedClasses = classes; cachedOwner = owner;
+            const classes = await repository.listClasses({ signal });
+            if (!current(id, owner)) return;
             onClassesLoaded?.(classes);
             if (!classId) {
                 const [subjects, years] = await Promise.all([repository.listSubjects({ signal }), schoolData.listYears(schoolContext.getSchoolId(), { signal })]);
@@ -456,6 +520,6 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
             }
         }
     }
-    function hide() { clearHeader(); cachedClasses = null; cachedOwner = null; root.removeAttribute('aria-busy'); generation++; controller?.abort(); closeDialog?.(); closeDialog = null; root.replaceChildren(); }
+    function hide() { clearHeader(); root.removeAttribute('aria-busy'); generation++; controller?.abort(); closeDialog?.(); closeDialog = null; root.replaceChildren(); }
     return { show, hide, destroy() { destroyed = true; workStates.clear(); studentStates.clear(); hide(); } };
 }

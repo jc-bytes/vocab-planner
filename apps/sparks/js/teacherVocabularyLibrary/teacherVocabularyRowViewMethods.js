@@ -3,20 +3,21 @@ import { requestWithTimeout } from '../services/requestReliability.js';
 import { createElement } from '../main.js';
 import { loadVocabularyFile } from '../services/vocabularyApi.js';
 import { formatVocabularyCardTitle } from '../vocabularyCardView.js';
+import { materialTopicRecord } from '../teacherLibraryTopicModel.js';
 
 export const teacherVocabularyRowViewMethods = {
 createTeacherVocabularyRowList(columns = []) {
-        return createLibraryRowList(['Name', 'Month', 'Week', 'Type', 'Words']);
+        return createLibraryRowList(['Name', 'Topics', 'Recommended grade', 'Type', 'Words']);
     },
 createTeacherVocabularyRow({ vocab, type }, columns = this.getTeacherVocabularyRowColumns()) {
-        const month = this.getTeacherMonthLabel(this.getTeacherMonthKey(vocab));
-        const week = vocab?.week || this.inferTeacherWeek(vocab) || '';
+        const topic = type === 'cloud' ? materialTopicRecord(this.libraryTopicState?.records, 'vocabulary', vocab.id) : null;
         const purpose = createElement('span', 'student-vocab-purpose student-vocab-row-type', this.getTeacherVocabularyPurpose(vocab, type) || 'Unit');
         const wordCount = this.getTeacherVocabularyWordCount(vocab);
         const count = createElement('span', 'student-vocab-row-progress');
         count.setAttribute('data-vocab-word-count', '');
         count.textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
-        const row = createLibraryRow({primary: formatVocabularyCardTitle(vocab), cells: [month, week ? `Week ${week}` : 'No week', purpose, count], icon: 'arrow-right'});
+        const row = createLibraryRow({primary: formatVocabularyCardTitle(vocab), cells: [topic?.topics?.join(' · ') || 'Unsorted',
+            this.getVocabGrades(vocab).map(grade => this.formatGradeLabel(grade)).join(' · ') || 'Any grade', purpose, count], icon: 'arrow-right'});
         row.classList.add('student-vocab-unit-row');
         const countNode = row.querySelector('[data-vocab-word-count]');
         if (!wordCount && vocab?.path) {
@@ -29,7 +30,7 @@ createTeacherVocabularyRow({ vocab, type }, columns = this.getTeacherVocabularyR
             const actions = createTeacherUnitActions(this, vocab, type);
             const wrapper = createTeacherMaterialItem({ face: row, title: vocab.name || 'Untitled', ...actions });
             wrapper.classList.add('teacher-material-row');
-            row.addEventListener('click', actions.onPreview);
+            row.addEventListener('click', actions.onEdit);
             mount.replaceWith(wrapper);
             this.refreshIcons(wrapper);
             this.hydrateTeacherVocabularyRowWordCounts(wrapper);

@@ -54,3 +54,34 @@ test('paginated permission failures retain HTTP status for stale-content retirem
     } };
     await assert.rejects(readCollection(async () => ({}), () => query, { order: [['id']] }), error => error === failure && error.status === 403);
 });
+
+test('assignment results attach paginated evidence only after assignment authorization', async () => {
+    const calls = [];
+    const details = {evidence:{answeredCount:1,totalCount:4}};
+    const client = {
+        rpc(name, args) {
+            calls.push([name, args]);
+            return {data:[{studentId:'a',activity:'quiz',accuracy:100},{studentId:'b',activity:'quiz'}]};
+        },
+        from(table) {
+            calls.push(table);
+            const query = {
+                select(columns) { assert.equal(columns, 'user_id,activity_type,details'); return this; },
+                eq(column, value) { assert.equal(column, 'assignment_id'); assert.equal(value, 'assignment-a'); return this; },
+                order() { return this; },
+                range(start) { calls.push(start); return this; },
+                abortSignal() { return Promise.resolve({data:[{user_id:'a',activity_type:'quiz',details}],count:1}); }
+            };
+            return query;
+        }
+    };
+    const repository = createClassroomRepository(async () => client, () => 'school-a');
+    const records = await repository.getResults('assignment-a');
+    assert.deepEqual(records[0].details, details);
+    assert.equal(records[1].details, undefined);
+    assert.deepEqual(calls, [['assignment_results_v1',{p_assignment_id:'assignment-a'}],'student_activity_progress',0]);
+    client.rpc = () => ({error:new Error('Assignment unavailable')});
+    calls.length = 0;
+    await assert.rejects(repository.getResults('assignment-a'), /Assignment unavailable/);
+    assert.deepEqual(calls, []);
+});

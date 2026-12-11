@@ -140,6 +140,8 @@ getTeacherVocabularyWeekOrder(vocab = {}) {
 compareTeacherVocabularyRowOrder(itemA, itemB, drilldown = this.libraryDrilldown || {}) {
         const vocabA = itemA.vocab;
         const vocabB = itemB.vocab;
+        if (!Object.values(drilldown).some(Boolean)) return String(vocabA.name || '').localeCompare(String(vocabB.name || ''))
+            || String(vocabA.id || '').localeCompare(String(vocabB.id || ''));
 
         if (!drilldown.subject) {
             const subjectCompare = getSubjectBySlug(this.getSubjects(), getVocabSubjectSlug(vocabA)).name

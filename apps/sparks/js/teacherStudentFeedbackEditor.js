@@ -22,17 +22,19 @@ export function updateTeacherNoteButton(button, context, saved) {
 
 // Shared by the student profile and class assignment review. Notes are teacher-only.
 export function createStudentFeedbackEditor({ repository, assignmentId, studentId, activityType = '', kind,
-    responseRevision = null, feedback = null, isCurrent = () => true, onSaved = () => {} }) {
+    responseRevision = null, feedback = null, draft = null, compact = false, isCurrent = () => true, onSaved = () => {} }) {
     const host = node('fieldset', undefined, 'student-feedback-editor');
     host.append(node('legend', activityType ? 'Teacher activity note' : 'Teacher note and review'));
-    host.append(node('p', 'Saved for teachers of this class.'));
+    if (!compact) host.append(node('p', 'Saved for teachers of this class.'));
+    else { host.classList.add('student-feedback-editor--compact'); host.title = 'Only teachers of this class can see these notes.'; }
     const label = node('label', 'Note'); const note = node('textarea');
     note.rows = 3; note.maxLength = 4000; note.name = 'teacher-note'; label.append(note); host.append(label);
     const canReview = kind === 'spark' && !activityType && responseRevision !== null;
     const review = canReview ? selectField(host, 'Submission review', 'review-status', [
         ['unreviewed', 'Awaiting review'], ['reviewed', 'Reviewed and accepted'], ['needs_revision', 'Needs revision']
     ]) : null;
-    if (canReview) host.append(node('p', 'Review applies to this submission. Incorrect automatic answers still need correction.'));
+    if (canReview && !compact) host.append(node('p', 'Review applies to this submission. Incorrect automatic answers still need correction.'));
+    if (canReview) review.title = 'Review applies to this submission. Incorrect automatic answers still need correction.';
     const saved = node('p'); host.append(saved);
     const status = node('p'); status.setAttribute('role', 'status'); host.append(status);
     const controls = node('div', undefined, 'teacher-toolbar'); host.append(controls);
@@ -45,8 +47,16 @@ export function createStudentFeedbackEditor({ repository, assignmentId, studentI
         if (historyButton) historyButton.disabled = !record;
         if (review && !preserveReview) review.value = record?.response_revision === responseRevision ? record.review_status : 'unreviewed';
         saved.textContent = record ? `Saved ${new Date(record.updated_at).toLocaleString()} · ${record.authorName || 'Teacher'} · Note revision ${revision}${canReview && record.response_revision && record.response_revision !== responseRevision ? ' · Note refers to a different submission revision' : ''}` : 'No saved teacher note.';
+        if (compact) { saved.title = saved.textContent; saved.textContent = record ? `Saved · Revision ${revision}${canReview && record.response_revision !== responseRevision ? ' · Earlier submission' : ''}` : ''; }
     }
     apply(feedback);
+    if (draft) {
+        note.value = draft.note;
+        if (review && draft.reviewStatus) review.value = draft.reviewStatus;
+    }
+    host.getDraft = () => ({note: note.value, reviewStatus: review?.value || 'unreviewed'});
+    host.hasUnsavedChanges = () => note.value !== (feedback?.note || '')
+        || Boolean(review && review.value !== (feedback?.response_revision === responseRevision ? feedback.review_status : 'unreviewed'));
     const save = action('Save teacher note', async () => {
         if (!isCurrent() || save.disabled || !note.reportValidity()) return;
         const id = ++generation; save.disabled = true; reload.disabled = true; status.textContent = 'Saving...';
