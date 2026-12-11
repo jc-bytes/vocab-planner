@@ -359,7 +359,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                         case 'administration':
                             await this.showSchoolAdministration(routeToApply);
                             break;
-                        case VOCABULARY_PAGE.id:
+                        case VOCABULARY_PAGE.id: {
                             const routeDrilldown = {
                                 subject: routeToApply.subject || null,
                                 grade: routeToApply.grade || null,
@@ -388,7 +388,8 @@ export function installTeacherRoutingMethods(TeacherManager) {
                                 this.getTeacherLibrary().catch(error => console.warn('Could not warm vocabulary library cache:', error));
                             }
                             break;
-                        case 'editor':
+                        }
+                        case 'editor': {
                             const editorNavigation = navigationToApply;
                             const currentLocalCopy = this.teacherVocabularyLocalCopyDocumentGeneration != null
                                 && this.teacherVocabularyLocalCopyDocumentGeneration === this.teacherVocabularyDocumentGeneration;
@@ -401,6 +402,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                                 this.showEditor();
                             }
                             break;
+                        }
                         case STUDENTS_PAGE.id:
                             await this.showClassStudentsView(routeToApply);
                             break;
@@ -430,7 +432,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                             this.setRoute({ ...routeToApply, view: VOCABULARY_PAGE.id, mode: 'assign' }, { replace: true });
                             await this.showVocabularyLibrary();
                             break;
-                        case 'quiz-editor':
+                        case 'quiz-editor': {
                             const quizLocalCopy = this.teacherVocabularyLocalCopyDocumentGeneration != null
                                 && this.teacherVocabularyLocalCopyDocumentGeneration === this.teacherVocabularyDocumentGeneration;
                             if (routeToApply.vocabularyId && (routeToApply.vocabularyId !== this.vocabSet?.id || Boolean(routeToApply.localCopy) !== quizLocalCopy)) {
@@ -443,6 +445,7 @@ export function installTeacherRoutingMethods(TeacherManager) {
                             if (!this.isTeacherNavigationCurrent(navigationToApply)) break;
                             await this.openQuizMaker({ returnTo: 'editor', restoreDraft: true, quizId: routeToApply.quizId });
                             break;
+                        }
                         case SETTINGS_PAGE.id:
                             await this.showDataManagementView({ area: routeToApply.view, tab: routeToApply.tab });
                             break;

@@ -80,7 +80,7 @@ export const sparksRepository = {
             await write(client => sparksSchema(client).from('v_weekly_sparks').insert({ ...payload, school_id: schoolId }), options);
         } catch (error) {
             if (hasSparkGradeQuestionSets(spark) && String(error.message).includes('grade_questions_version')) {
-                throw new Error('Grade-specific questions need the latest database update. This Spark was not saved.');
+                throw new Error('Grade-specific questions need the latest database update. This Spark was not saved.', { cause: error });
             }
             throw error;
         }

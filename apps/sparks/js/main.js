@@ -35,6 +35,29 @@ export const escapeHtml = (value = '') => String(value)
 const modalState = new WeakMap();
 const managedModals = new Set();
 const modalTrapStack = [];
+let modalRemovalObserver = null;
+let modalRemovalObserverActive = false;
+
+function syncModalRemovalObserver() {
+    if (typeof MutationObserver === 'undefined' || !document.documentElement) return;
+    if (managedModals.size > 0) {
+        if (!modalRemovalObserver) {
+            modalRemovalObserver = new MutationObserver(pruneDisconnectedModalTraps);
+        }
+        if (!modalRemovalObserverActive) {
+            modalRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+            modalRemovalObserverActive = true;
+        }
+    } else if (modalRemovalObserverActive && modalRemovalObserver) {
+        modalRemovalObserver.disconnect();
+        modalRemovalObserverActive = false;
+    }
+}
+
+function detachModalVisibilityObserver(state) {
+    state?.visibilityObserver?.disconnect();
+    if (state) state.visibilityObserver = null;
+}
 
 function resolveElement(elementOrSelector) {
     return typeof elementOrSelector === 'string'
@@ -63,10 +86,10 @@ function pruneDisconnectedModalTraps() {
 
         const state = modalState.get(modal);
         state?.trap?.deactivate({ returnFocus: false });
-        state?.visibilityObserver?.disconnect();
-        if (state) state.visibilityObserver = null;
+        detachModalVisibilityObserver(state);
         managedModals.delete(modal);
     }
+    syncModalRemovalObserver();
 }
 
 function createModalTrap(modal, content, state) {
@@ -86,9 +109,19 @@ function createModalTrap(modal, content, state) {
     });
 }
 
-if (typeof MutationObserver !== 'undefined' && document.documentElement) {
-    const modalRemovalObserver = new MutationObserver(pruneDisconnectedModalTraps);
-    modalRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+function ensureModalVisibilityObserver(modal, state) {
+    if (state.visibilityObserver || typeof MutationObserver === 'undefined') return;
+    state.visibilityObserver = new MutationObserver(() => {
+        if (modal.classList.contains('hidden')) {
+            if (state.trap?.active) {
+                state.trap.deactivate({ returnFocus: false });
+            }
+            detachModalVisibilityObserver(state);
+            managedModals.delete(modal);
+            syncModalRemovalObserver();
+        }
+    });
+    state.visibilityObserver.observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
 
 function ensureModalLabel(modal) {
@@ -129,15 +162,6 @@ export function setupModal(elementOrSelector, options = {}) {
     if (!state.trap) {
         state.trap = createModalTrap(modal, content, state);
     }
-    if (!state.visibilityObserver && typeof MutationObserver !== 'undefined') {
-        state.visibilityObserver = new MutationObserver(() => {
-            if (modal.classList.contains('hidden') && state.trap?.active) {
-                state.trap.deactivate({ returnFocus: false });
-            }
-        });
-        state.visibilityObserver.observe(modal, { attributes: true, attributeFilter: ['class'] });
-    }
-    managedModals.add(modal);
 
     if (modal.dataset.modalReady === 'true') return modal;
     modal.dataset.modalReady = 'true';
@@ -178,6 +202,9 @@ export function openModal(elementOrSelector, options = {}) {
     state.initialFocus = options.initialFocus || null;
 
     modal.classList.remove('hidden');
+    managedModals.add(modal);
+    ensureModalVisibilityObserver(modal, state);
+    syncModalRemovalObserver();
     state.trap.activate();
 
     return modal;
@@ -190,6 +217,9 @@ export function closeModal(elementOrSelector, options = {}) {
     const state = getModalState(modal);
     const wasOpen = !modal.classList.contains('hidden');
     modal.classList.add('hidden');
+    detachModalVisibilityObserver(state);
+    managedModals.delete(modal);
+    syncModalRemovalObserver();
 
     if (wasOpen) {
         state.trap?.deactivate({ returnFocus: options.restoreFocus !== false });

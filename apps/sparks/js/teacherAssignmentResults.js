@@ -67,7 +67,7 @@ export function vocabularyStudentRows(rows, settings, completions) {
 export function csvCell(value) {
     const text = String(value ?? '');
     // Neutralize formula prefixes, including when preceded by whitespace.
-    return `"${(/^[\s]*[=+@\-]|^[\t\r\n]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
+    return `"${(/^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
 }
 export function assignmentResultsCsv({ rows, studentIds, kind, includeDates = true, className, assignmentTitle }) {
     const selected = new Set(studentIds);

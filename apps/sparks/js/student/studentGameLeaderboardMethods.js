@@ -163,9 +163,7 @@ export class StudentGameLeaderboard {
             state.inFlight = null;
             if (this.destroyed || syncGeneration !== this.syncGeneration) {
                 state.pending = null;
-                return;
-            }
-            if (state.pending?.immediate) {
+            } else if (state.pending?.immediate) {
                 void this.flushHighScore(gameId);
             } else if (state.pending) {
                 this.scheduleHighScoreFlush(gameId, SCORE_CHECKPOINT_INTERVAL_MS);

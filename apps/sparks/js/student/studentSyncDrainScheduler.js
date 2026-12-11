@@ -46,7 +46,7 @@ export class StudentSyncDrainScheduler {
         this.active.set(owner, state);
         state.promise = Promise.resolve().then(async () => {
             try {
-                do {
+                while (true) {
                     state.controller = new AbortController();
                     let failure;
                     try { await state.request.runCycle(state.controller.signal); }
@@ -57,7 +57,7 @@ export class StudentSyncDrainScheduler {
                     }
                     state.request = state.next;
                     state.next = null;
-                } while (true);
+                }
             } finally {
                 if (this.active.get(owner) === state) this.active.delete(owner);
                 if (!this.isCurrent(owner)) this.history.delete(owner);

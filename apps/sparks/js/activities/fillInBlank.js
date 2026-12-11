@@ -241,7 +241,7 @@ export class FillInBlankActivity {
         const wrapper = createElement('div', 'fib-wrapper');
 
         // Construct sentence
-        let sentence = '';
+        let sentence;
         if (this.currentWord.example) {
             // Replace word in example (case insensitive)
             const regex = new RegExp(this.currentWord.word, 'gi');

@@ -67,7 +67,7 @@ async handleStudentCsvImportFiles(fileList) {
         const files = Array.from(fileList || []).filter(file => /\.csv$/i.test(file.name));
         if (files.length === 0) return;
 
-        let records = [];
+        let records;
         try {
             this.updateStudentImportStatus(`Reading ${files.length} CSV file${files.length === 1 ? '' : 's'}...`);
             const recordGroups = await Promise.all(files.map(file => this.parseStudentCsvFile(file)));
@@ -94,8 +94,8 @@ async handleStudentCsvImportFiles(fileList) {
         }
 
         const importButton = $('#import-student-csv-btn');
-        let created = 0;
-        let failed = [];
+        let created;
+        let failed;
 
         try {
             if (importButton) importButton.disabled = true;

@@ -3,8 +3,11 @@ import { bytes, sha256 } from './contract.js';
 const retentionMs = 30 * 24 * 60 * 60 * 1000;
 
 export function needsRetentionCheck(attempt, now) {
-    return attempt.confirmed && !Number.isFinite(attempt.deliveryCompactedAt)
-        && (!Number.isFinite(attempt.confirmedAt) || now - attempt.confirmedAt >= retentionMs);
+    return (
+        attempt.confirmed &&
+        !Number.isFinite(attempt.deliveryCompactedAt) &&
+        (!Number.isFinite(attempt.confirmedAt) || now - attempt.confirmedAt >= retentionMs)
+    );
 }
 
 // Runs when the student next opens their local learning history. Hash outside
@@ -19,7 +22,8 @@ export async function compactConfirmedAttempt(db, owner, id, now, assertOwner) {
     if (Number.isFinite(original.confirmedAt)) {
         const rows = await db.getAllFromIndex(outbox, 'ownerAttempt', key);
         for (const row of rows) {
-            if (row.status === 'accepted') hashes.set(row.id, row.responseHash ?? await sha256(bytes(row.response)));
+            if (row.status === 'accepted')
+                hashes.set(row.id, row.responseHash ?? (await sha256(bytes(row.response))));
         }
     }
     assertOwner(owner);
@@ -38,19 +42,39 @@ export async function compactConfirmedAttempt(db, owner, id, now, assertOwner) {
             attempt.confirmedAt = now;
         } else {
             const rows = await operations.index('ownerAttempt').getAll(key);
-            const terminal = (attempt.readingDevice && attempt.serverHead?.sequence===2) || rows.find(row =>
-                (row.kind === 'submit' && row.status === 'accepted' && row.response?.status === 'confirmed')
-                || (row.status === 'superseded' && row.reason === 'accepted_prefix'
-                    && row.reconciledHead?.hash === attempt.serverHead?.hash
-                    && row.reconciledHead?.revision === attempt.serverHead?.revision));
-            if (!attempt.result || !terminal || attempt.syncStatus === 'held'
-                || rows.some(row => !['accepted', 'superseded'].includes(row.status)
-                    || (row.status === 'accepted' && !hashes.has(row.id)))) {
+            const terminal =
+                (attempt.readingDevice && attempt.serverHead?.sequence === 2) ||
+                rows.find(
+                    row =>
+                        (row.kind === 'submit' &&
+                            row.status === 'accepted' &&
+                            row.response?.status === 'confirmed') ||
+                        (row.status === 'superseded' &&
+                            row.reason === 'accepted_prefix' &&
+                            row.reconciledHead?.hash === attempt.serverHead?.hash &&
+                            row.reconciledHead?.revision === attempt.serverHead?.revision)
+                );
+            if (
+                !attempt.result ||
+                !terminal ||
+                attempt.syncStatus === 'held' ||
+                rows.some(
+                    row =>
+                        !['accepted', 'superseded'].includes(row.status) ||
+                        (row.status === 'accepted' && !hashes.has(row.id))
+                )
+            ) {
                 await tx.done;
                 return attempt;
             }
             for (const row of rows) {
-                const marker = {ownerUserId: owner, attemptId: id, id: row.id, kind: row.kind, status: row.status};
+                const marker = {
+                    ownerUserId: owner,
+                    attemptId: id,
+                    id: row.id,
+                    kind: row.kind,
+                    status: row.status
+                };
                 if (row.status === 'accepted') marker.responseHash = hashes.get(row.id);
                 if (row.supersededBy) marker.supersededBy = row.supersededBy;
                 if (row.reason) marker.reason = row.reason;
@@ -62,7 +86,7 @@ export async function compactConfirmedAttempt(db, owner, id, now, assertOwner) {
             attempt.eventHashes = [];
             // The result view and full retries use the frozen task, scored
             // outcomes and writing snapshot. Keep those available offline.
-            attempt.state = {...attempt.state, draft: {}};
+            attempt.state = { ...attempt.state, draft: {} };
         }
         assertOwner(owner);
         await attempts.put(attempt);
@@ -70,7 +94,9 @@ export async function compactConfirmedAttempt(db, owner, id, now, assertOwner) {
         await tx.done;
         return attempt;
     } catch (error) {
-        try { tx.abort(); } catch {}
+        try {
+            tx.abort();
+        } catch {}
         await tx.done.catch(() => {});
         throw error;
     }

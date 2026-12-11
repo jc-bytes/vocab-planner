@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { GATED_TESTS, LOCAL_SERVICE_CHECKS, discoverTestFiles, selectPortableTests, selectVmFreeChecks, reachableScripts } from '../scripts/lib/testInventory.mjs';
+import { GATED_TESTS, LOCAL_SERVICE_CHECKS, discoverTestFiles, partitionPortableTests, selectPortableTests, selectVmFreeChecks, reachableScripts } from '../scripts/lib/testInventory.mjs';
 
 const files = await discoverTestFiles(fileURLToPath(new URL('./', import.meta.url)));
 const scripts = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).scripts;
@@ -78,4 +78,15 @@ test('VM-free validation keeps every ordinary source check and explicitly exclud
     assert.ok(!reachableScripts(scripts, 'test:vm-free').has('test:completion-board:database'));
     assert.throws(() => selectVmFreeChecks(commands.filter(command => !command.includes('ui-section-recovery'))), /Registered local-service check is missing/);
     assert.throws(() => selectVmFreeChecks([...commands, 'unclassified custom command']), /Classify/);
+});
+
+test('portable fast/heavy partition covers every portable test exactly once without overlap', async () => {
+    const directory = fileURLToPath(new URL('./', import.meta.url));
+    const portable = selectPortableTests(files);
+    const { fast, heavy } = await partitionPortableTests(directory, files);
+    assert.ok(fast.length > 0);
+    assert.ok(heavy.length > 0);
+    assert.deepEqual([...fast, ...heavy].sort(), portable);
+    const heavySet = new Set(heavy);
+    assert.deepEqual(fast.filter(name => heavySet.has(name)), []);
 });

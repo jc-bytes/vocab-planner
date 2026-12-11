@@ -379,7 +379,7 @@ export class StudentActivityLauncher {
             return this.activities.getPrioritizedWords(type, Math.min(limit, words.length), words);
         };
 
-        let activityInstance = null;
+        let activityInstance;
         try {
             const featureContext = type === 'illustration'
                 ? this.createIllustrationFeatureContext({ vocab, settings, options, unitId, isCurrentLaunch, replaceActivityRoute })

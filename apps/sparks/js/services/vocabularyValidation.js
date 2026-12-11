@@ -74,8 +74,8 @@ export function parseVocabularyJson(text) {
     let value;
     try {
         value = JSON.parse(text);
-    } catch (_error) {
-        throw new Error('File contains invalid JSON');
+    } catch (error) {
+        throw new Error('File contains invalid JSON', { cause: error });
     }
 
     const result = safeParse(vocabularySchema, value);

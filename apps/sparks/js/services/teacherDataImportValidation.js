@@ -35,13 +35,13 @@ export function parseTeacherDataExport(text) {
     let data;
     try {
         data = JSON.parse(text);
-    } catch (_error) {
-        throw new Error('File contains invalid JSON');
+    } catch (error) {
+        throw new Error('File contains invalid JSON', { cause: error });
     }
 
     try {
         return parse(teacherDataExportSchema, data);
     } catch (error) {
-        throw new Error(`Invalid export format: ${validationMessage(error)}`);
+        throw new Error(`Invalid export format: ${validationMessage(error)}`, { cause: error });
     }
 }

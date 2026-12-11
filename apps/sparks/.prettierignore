@@ -1,0 +1,8 @@
+node_modules/
+dist-desktop/
+src-tauri/
+js/games/
+supabase/
+view-models/
+view-results/
+package-lock.json

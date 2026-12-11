@@ -311,7 +311,7 @@ export class StudentProgressSyncQueue {
         }
         const earlyRetries=additional.map(state=>state?.retryAt).filter(value=>Number.isFinite(value));
         if(earlyRetries.length)this.scheduleRetry({ownerUserId,generation},Math.min(...earlyRetries)-this.scheduler.now());
-        let pending = [];
+        let pending;
         try {
             await imageDB.reviveRetryableSyncActions({ ownerUserId });
         } catch (error) {
@@ -370,8 +370,8 @@ export class StudentProgressSyncQueue {
 
         if (!this.cloud.isCurrentOwner(ownerUserId, options)
             || generation !== this.cloud.cloudGeneration) return;
-        let remaining = [];
-        let failed = [];
+        let remaining;
+        let failed;
         try {
             remaining = await imageDB.getPendingSyncActions({ ownerUserId, includeDeferred: true });
             failed = await imageDB.getFailedSyncActions({ ownerUserId });

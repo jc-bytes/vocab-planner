@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const GATED_TESTS = Object.freeze({
@@ -47,6 +47,22 @@ export function selectPortableTests(files) {
         }
     }
     return unique.filter(name => !Object.hasOwn(GATED_TESTS, name));
+}
+
+const HEAVY_PORTABLE_TEST_PATTERN = /(?:@electric-sql\/pglite|helpers\/learningPostgres\.mjs|from ['"]playwright['"])/;
+
+export async function partitionPortableTests(directory, files) {
+    const portable = selectPortableTests(files);
+    const fast = [];
+    const heavy = [];
+    await Promise.all(portable.map(async name => {
+        const source = await readFile(join(directory, name), 'utf8');
+        if (HEAVY_PORTABLE_TEST_PATTERN.test(source)) heavy.push(name);
+        else fast.push(name);
+    }));
+    fast.sort();
+    heavy.sort();
+    return Object.freeze({ fast: Object.freeze(fast), heavy: Object.freeze(heavy) });
 }
 
 export function reachableScripts(scripts, root) {
