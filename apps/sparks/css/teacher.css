@@ -1386,8 +1386,7 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > mai
 .subject-manager-row .subject-color-input::-webkit-color-swatch-wrapper { padding: 0; }
 .subject-manager-row .subject-color-input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .subject-manager-row .subject-color-input::-moz-color-swatch { border: 0; border-radius: 50%; }
-.teacher-site .subject-manager-row input[type="text"],
-.teacher-site .subject-manager-row input[type="number"] {
+.teacher-site .subject-manager-row input[type="text"] {
     height: 36px;
     min-height: 36px;
     padding: 0 10px;
@@ -1399,20 +1398,31 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > mai
     color: #f1f5f9;
     transition: background-color 140ms ease, border-color 140ms ease;
 }
-.teacher-site .subject-manager-row input[type="number"] {
-    color: #94a3b8;
-    font-variant-numeric: tabular-nums;
+.subject-order-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
 }
-.teacher-site .subject-manager-row input[type="text"]:hover,
-.teacher-site .subject-manager-row input[type="number"]:hover {
-    background-color: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.08);
+.subject-order-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
 }
-.teacher-site .subject-manager-row input[type="text"]:focus,
-.teacher-site .subject-manager-row input[type="number"]:focus {
-    background-color: rgba(0, 0, 0, 0.28);
-    border-color: rgba(129, 140, 248, 0.65);
-}
+.subject-order-btn svg { width: 14px; height: 14px; }
+.subject-order-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: #f8fafc; }
+.subject-order-btn:disabled { opacity: 0.22; cursor: default; }
+.subject-order-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .subject-manager-row .subject-active-toggle {
     display: inline-flex;
     align-items: center;
@@ -5880,14 +5890,11 @@ html body.teacher-site .app-container:has(#teacher-tab-shell:not(.hidden)) > .te
 .teacher-site .secondary-btn { border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); color: #cbd5e1; }
 .teacher-site .secondary-btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.07); color: #f8fafc; }
 .teacher-site .text-btn { border-radius: 8px; }
-.teacher-site input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.subject-name-input):not(.subject-order-input),
+.teacher-site input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.subject-name-input),
 .teacher-site select { background-color: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px; color: #e2e8f0; }
-.teacher-site .subject-manager-row input.subject-name-input,
-.teacher-site .subject-manager-row input.subject-order-input { background-color: transparent; border: 1px solid transparent; box-shadow: none; }
-.teacher-site .subject-manager-row input.subject-name-input:hover,
-.teacher-site .subject-manager-row input.subject-order-input:hover { background-color: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.09); }
-.teacher-site .subject-manager-row input.subject-name-input:focus,
-.teacher-site .subject-manager-row input.subject-order-input:focus { background-color: rgba(0, 0, 0, 0.28); border-color: rgba(129, 140, 248, 0.65); }
+.teacher-site .subject-manager-row input.subject-name-input { background-color: transparent; border: 1px solid transparent; box-shadow: none; }
+.teacher-site .subject-manager-row input.subject-name-input:hover { background-color: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.09); }
+.teacher-site .subject-manager-row input.subject-name-input:focus { background-color: rgba(0, 0, 0, 0.28); border-color: rgba(129, 140, 248, 0.65); }
 .teacher-site input:not([type="checkbox"]):not([type="radio"]):focus,
 .teacher-site select:focus { border-color: rgba(129, 140, 248, 0.65); }
 /* Anchor unified Settings button at the bottom of the sidebar right above connectivity & sign out. */

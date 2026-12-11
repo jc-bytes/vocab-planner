@@ -91,12 +91,27 @@ export const teacherSubjectSettingsMethods = {
         this.subjects = subjects;
         container.innerHTML = '';
 
+        const moveSubject = (fromIndex, delta) => {
+            const toIndex = fromIndex + delta;
+            if (toIndex < 0 || toIndex >= this.subjects.length) return;
+            const next = [...this.subjects];
+            [next[fromIndex], next[toIndex]] = [next[toIndex], next[fromIndex]];
+            this.subjects = next.map((item, i) => ({ ...item, sortOrder: (i + 1) * 10 }));
+            this.renderSubjectManager();
+            this.updateSubjectSelect();
+            const movedBtn = container.children[toIndex]?.querySelector(delta < 0 ? '.subject-move-up' : '.subject-move-down');
+            movedBtn?.focus();
+        };
+
         subjects.forEach((subject, index) => {
             const row = createElement('div', 'subject-manager-row');
             row.innerHTML = `
                 <input type="text" class="subject-name-input" value="${escapeHtml(subject.name)}" aria-label="Subject name">
                 <input type="color" class="subject-color-input" value="${escapeHtml(subject.color)}" aria-label="Subject color">
-                <input type="number" class="subject-order-input" value="${escapeHtml(subject.sortOrder)}" aria-label="Subject order">
+                <div class="subject-order-controls">
+                    <button type="button" class="subject-order-btn subject-move-up" aria-label="Move ${escapeHtml(subject.name)} up" title="Move up"${index === 0 ? ' disabled' : ''}><i data-lucide="arrow-up" aria-hidden="true"></i></button>
+                    <button type="button" class="subject-order-btn subject-move-down" aria-label="Move ${escapeHtml(subject.name)} down" title="Move down"${index === subjects.length - 1 ? ' disabled' : ''}><i data-lucide="arrow-down" aria-hidden="true"></i></button>
+                </div>
                 <label class="subject-active-toggle">
                     <input type="checkbox" class="subject-active-input"${subject.active ? ' checked' : ''}>
                     <span class="subject-active-label">${subject.active ? 'Active' : 'Inactive'}</span>
@@ -110,9 +125,8 @@ export const teacherSubjectSettingsMethods = {
             row.querySelector('.subject-color-input')?.addEventListener('input', event => {
                 this.subjects[index].color = event.target.value;
             });
-            row.querySelector('.subject-order-input')?.addEventListener('input', event => {
-                this.subjects[index].sortOrder = Number(event.target.value) || ((index + 1) * 10);
-            });
+            row.querySelector('.subject-move-up')?.addEventListener('click', () => moveSubject(index, -1));
+            row.querySelector('.subject-move-down')?.addEventListener('click', () => moveSubject(index, 1));
             row.querySelector('.subject-active-input')?.addEventListener('change', event => {
                 this.subjects[index].active = event.target.checked;
                 const label = row.querySelector('.subject-active-label');
@@ -121,6 +135,7 @@ export const teacherSubjectSettingsMethods = {
 
             container.appendChild(row);
         });
+        this.refreshIcons?.(container);
     },
 
     addSubjectFromForm() {
@@ -163,7 +178,7 @@ export const teacherSubjectSettingsMethods = {
         const subjects = this.getSubjects()
             .map((subject, index) => normalizeSubject({
                 ...subject,
-                sortOrder: Number(subject.sortOrder) || ((index + 1) * 10)
+                sortOrder: (index + 1) * 10
             }, index));
 
         try {
