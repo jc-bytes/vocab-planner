@@ -2,6 +2,8 @@
 <html lang="en">
 
 <head>
+  <script type="module" src="./assets/studentEarlyShell-GF9hMrL3.js"></script>
+
     <meta charset="UTF-8">
     <link rel="icon" type="image/x-icon" href="./assets/favicon-CohL1dna.ico?v=sparks-transparent-20261015">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,35 +11,40 @@
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self' blob: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321; base-uri 'self'; form-action 'self'; object-src 'none'">
     <title>Vocabulary Master - Student</title>
-  <script type="module" crossorigin src="./assets/student-Dr7972pQ.js"></script>
+  <script type="module" crossorigin src="./assets/student-DOw032Vs.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-YP0FEG5d.js">
   <link rel="modulepreload" crossorigin href="./assets/hashRouting-BNJM9-yV.js">
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-M8DPJa5q.js">
-  <link rel="modulepreload" crossorigin href="./assets/studentLibraryStyleLoader-BT_mcOeq.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentLibraryStyleLoader-BziU49G0.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentEarlyShell-GF9hMrL3.js">
   <link rel="modulepreload" crossorigin href="./assets/lucide-XemkFsdx.js">
   <link rel="modulepreload" crossorigin href="./assets/supabase-vendor-D0xo5piM.js">
   <link rel="modulepreload" crossorigin href="./assets/supabase-config-BFZ3rJh-.js">
   <link rel="modulepreload" crossorigin href="./assets/random-utils-BaA2Aqxn.js">
-  <link rel="modulepreload" crossorigin href="./assets/sectionRead-DpIf5_np.js">
-  <link rel="modulepreload" crossorigin href="./assets/vocabularyRepository-BDG-Vdt0.js">
+  <link rel="modulepreload" crossorigin href="./assets/sectionRead-DPgNPO1Y.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocabularyValidation-Nk7ik5pO.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocabularyRepository-CVLrskbM.js">
   <link rel="modulepreload" crossorigin href="./assets/app-shared-S9Mcoojb.js">
   <link rel="modulepreload" crossorigin href="./assets/dateUtils-rmhkkvm7.js">
-  <link rel="modulepreload" crossorigin href="./assets/sparkCheckModel-CdMB8EfU.js">
-  <link rel="modulepreload" crossorigin href="./assets/sparkModel-CZVGyqe0.js">
+  <link rel="modulepreload" crossorigin href="./assets/sparkCheckModel-BrtgyNan.js">
+  <link rel="modulepreload" crossorigin href="./assets/sparkModel-CElDJ6W8.js">
   <link rel="modulepreload" crossorigin href="./assets/studentActivityStateValues-BahWF7_V.js">
   <link rel="modulepreload" crossorigin href="./assets/student-storage-policy-DkPFarJB.js">
-  <link rel="modulepreload" crossorigin href="./assets/vocabularyCardView-CHuM5P9n.js">
-  <link rel="modulepreload" crossorigin href="./assets/studentActivities-BR-Qrhoh.js">
+  <link rel="modulepreload" crossorigin href="./assets/vocabularyCardView-DEU3d9Tl.js">
+  <link rel="modulepreload" crossorigin href="./assets/studentActivities-DGvzcndw.js">
   <link rel="modulepreload" crossorigin href="./assets/classWritingStorage-S4lRfsF-.js">
-  <link rel="modulepreload" crossorigin href="./assets/student-storage-CDUbEcSO.js">
-  <link rel="modulepreload" crossorigin href="./assets/sparkResponsesRepository-Dn_LQ9kr.js">
+  <link rel="modulepreload" crossorigin href="./assets/student-storage-ywsaWvBn.js">
+  <link rel="modulepreload" crossorigin href="./assets/sparkResponsesRepository-by_3VgTz.js">
   <link rel="modulepreload" crossorigin href="./assets/activityProgressVersions-DA2kDp79.js">
   <link rel="modulepreload" crossorigin href="./assets/studentArcadeTimeStorage-L3SQC5-R.js">
   <link rel="modulepreload" crossorigin href="./assets/optionalPreferences-hb7S6jHh.js">
+  <link rel="modulepreload" crossorigin href="./assets/activityMetadata-C4K0p82d.js">
+  <link rel="modulepreload" crossorigin href="./assets/teacherClassProgressModel-mGmutEmt.js">
+  <link rel="modulepreload" crossorigin href="./assets/classProgressReportRoute-D9coSdUc.js">
   <link rel="modulepreload" crossorigin href="./assets/tabNavigation-CVomcPss.js">
   <link rel="stylesheet" crossorigin href="./assets/hashRouting-BSCDfPHR.css">
-  <link rel="stylesheet" crossorigin href="./assets/student-DobA_Z58.css">
-  <link rel="stylesheet" crossorigin href="./assets/containers-B5kAQKuS.css">
+  <link rel="stylesheet" crossorigin href="./assets/student-CkNcsUjQ.css">
+  <link rel="stylesheet" crossorigin href="./assets/containers-CvfSfSkY.css">
 </head>
 
 <body class="student-site">
@@ -70,6 +77,11 @@
                         aria-selected="false" aria-label="Sparks" title="Sparks" data-tooltip="Sparks" data-section="sparks">
                         <i data-lucide="sparkles"></i>
                         <span>Sparks</span>
+                    </button>
+                    <button class="teacher-tab student-tab" id="student-tab-my-progress" type="button" role="tab"
+                        aria-selected="false" aria-label="My Progress" title="My Progress" data-tooltip="My Progress" data-section="my-progress">
+                        <i data-lucide="chart-no-axes-combined"></i>
+                        <span>My Progress</span>
                     </button>
                     <button class="teacher-tab student-tab" id="student-tab-arcade" type="button" role="tab"
                         aria-selected="false" aria-label="Arcade" title="Arcade" data-tooltip="Arcade" data-section="arcade">
@@ -420,6 +432,20 @@
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <section id="student-my-progress-view" class="view hidden">
+                <div class="section-header page-header">
+                    <h1 class="page-header__title">My Progress</h1>
+                </div>
+                <div id="student-my-progress" class="progress-report-details"></div>
+            </section>
+
+            <section id="student-progress-report-view" class="view hidden">
+                <div class="section-header page-header">
+                    <h1 class="page-header__title">Progress report</h1>
+                </div>
+                <div id="student-progress-report" class="progress-report-details"></div>
             </section>
 
             <!-- View: General Technology Sparks -->
