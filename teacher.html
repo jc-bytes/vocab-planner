@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-  <script type="module" src="./assets/teacherEarlyShell-RX8_KRRh.js"></script>
+  <script type="module" src="./assets/teacherEarlyShell-JRGz1qE0.js"></script>
 
     <meta charset="UTF-8">
     <link rel="icon" type="image/x-icon" href="./assets/favicon-CohL1dna.ico?v=sparks-transparent-20261015">
@@ -11,11 +11,11 @@
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self' blob: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321; base-uri 'self'; form-action 'self'; object-src 'none'">
     <title>Vocabulary Master - Teacher</title>
-  <script type="module" crossorigin src="./assets/teacher-ClrX9tnv.js"></script>
+  <script type="module" crossorigin src="./assets/teacher-CR98PYs4.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-YP0FEG5d.js">
-  <link rel="modulepreload" crossorigin href="./assets/hashRouting-BNJM9-yV.js">
+  <link rel="modulepreload" crossorigin href="./assets/hashRouting-Cqu4ZqjW.js">
   <link rel="modulepreload" crossorigin href="./assets/preload-helper-M8DPJa5q.js">
-  <link rel="modulepreload" crossorigin href="./assets/teacherEarlyShell-RX8_KRRh.js">
+  <link rel="modulepreload" crossorigin href="./assets/teacherEarlyShell-JRGz1qE0.js">
   <link rel="modulepreload" crossorigin href="./assets/lucide-XemkFsdx.js">
   <link rel="modulepreload" crossorigin href="./assets/icons-EGSUQoZV.js">
   <link rel="modulepreload" crossorigin href="./assets/desktop-Bqy8ZlAF.js">
@@ -31,9 +31,9 @@
   <link rel="modulepreload" crossorigin href="./assets/classWorkspaceLoading-BDKN3-jk.js">
   <link rel="modulepreload" crossorigin href="./assets/floatingActionMenu-D_XCZlMa.js">
   <link rel="modulepreload" crossorigin href="./assets/tabNavigation-CVomcPss.js">
-  <link rel="stylesheet" crossorigin href="./assets/hashRouting-BSCDfPHR.css">
+  <link rel="stylesheet" crossorigin href="./assets/hashRouting-ffqZo4er.css">
   <link rel="stylesheet" crossorigin href="./assets/classWorkspaceLoading-ve4NBL-T.css">
-  <link rel="stylesheet" crossorigin href="./assets/teacher-IMy6q6E0.css">
+  <link rel="stylesheet" crossorigin href="./assets/teacher-Cgr3qJGM.css">
   <link rel="stylesheet" crossorigin href="./assets/containers-CvfSfSkY.css">
   <link rel="stylesheet" crossorigin href="./assets/floating-action-menu-CRluIyNe.css">
   <link rel="stylesheet" crossorigin href="./assets/learning-library-appearance-Dvv36rbh.css">
@@ -73,24 +73,40 @@
                         <span>Library</span>
                     </button>
                     <button class="teacher-tab primary-nav__item" id="tab-settings" type="button" role="tab" aria-selected="false"
-                        aria-controls="teacher-data-management-view" data-section="settings" data-tooltip="Settings">
+                        aria-controls="teacher-data-management-view" data-section="settings" data-tooltip="Settings" title="Learning, school, and platform settings">
                         <i data-lucide="settings"></i>
                         <span>Settings</span>
                     </button>
-                    <button class="teacher-tab primary-nav__item" id="tab-administration" type="button" role="tab" aria-selected="false"
-                        aria-controls="teacher-administration-view" data-section="administration" data-tooltip="School settings">
-                        <i data-lucide="sliders-horizontal"></i><span>School settings</span>
+                </div>
+                <div id="teacher-settings-rail" class="teacher-settings-rail hidden" role="navigation" aria-label="Settings navigation">
+                    <button type="button" id="teacher-settings-back-btn" class="teacher-settings-rail__back" title="Back to app">
+                        <i data-lucide="arrow-left" aria-hidden="true"></i><span>Back to app</span>
                     </button>
-                    <button class="teacher-tab primary-nav__item" id="tab-platform" type="button" role="tab" aria-selected="false"
-                        aria-controls="teacher-platform-view" data-section="platform" data-tooltip="Platform" hidden>
-                        <i data-lucide="shield-user"></i><span>Platform</span>
-                    </button>
+                    <div class="teacher-settings-rail__group" data-settings-group="learning">
+                        <p class="teacher-settings-rail__heading">Learning</p>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="subjects" title="Subjects"><i data-lucide="layers" aria-hidden="true"></i><span>Subjects</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="settings" data-settings-tab="gamification" title="Coins &amp; Rewards"><i data-lucide="coins" aria-hidden="true"></i><span>Coins &amp; Rewards</span></button>
+                    </div>
+                    <div class="teacher-settings-rail__group" data-settings-group="school">
+                        <p class="teacher-settings-rail__heading">School</p>
+                        <button type="button" class="teacher-settings-rail__item" id="settings-rail-administration" data-settings-nav="administration" data-settings-tab="members" data-settings-role="school_manage" title="Members"><i data-lucide="users" aria-hidden="true"></i><span>Members</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="invitations" title="Invitations"><i data-lucide="user-plus" aria-hidden="true"></i><span>Invitations</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="years" data-settings-role="school_admin" title="Academic Years"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Academic Years</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="administration" data-settings-tab="history" data-settings-role="school_manage" title="Audit History"><i data-lucide="activity" aria-hidden="true"></i><span>Audit History</span></button>
+                    </div>
+                    <div class="teacher-settings-rail__group" data-settings-group="platform" hidden>
+                        <p class="teacher-settings-rail__heading">Platform</p>
+                        <button type="button" class="teacher-settings-rail__item" id="settings-rail-platform" data-settings-nav="platform" data-settings-tab="schools" title="Schools"><i data-lucide="graduation-cap" aria-hidden="true"></i><span>Schools</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="administrators" title="Administrators"><i data-lucide="shield-user" aria-hidden="true"></i><span>Administrators</span></button>
+                        <button type="button" class="teacher-settings-rail__item" data-settings-nav="platform" data-settings-tab="history" title="Platform History"><i data-lucide="file-text" aria-hidden="true"></i><span>Platform History</span></button>
+                    </div>
                 </div>
             </nav>
 
             <div class="header-actions">
                 <div id="teacher-auth-controls" class="teacher-auth-controls">
                     <span id="teacher-cloud-status" class="status-dot" role="status" title="Signed out" aria-label="Signed out" data-state="offline"></span>
+                    <span id="teacher-cloud-status-label" class="teacher-cloud-status-label" aria-hidden="true"></span>
                     <button id="teacher-sign-out-btn" class="btn text-btn icon-btn" title="Sign out" aria-label="Sign out" style="display:none;">
                         <i data-lucide="log-out"></i>
                     </button>
@@ -119,7 +135,7 @@
             <section id="teacher-loading-view" class="view active">
                 <div class="teacher-session-loading">
                     <div class="loading-spinner teacher-session-loading__spinner"></div>
-                    <p class="teacher-session-loading__message">Loading session...</p>
+                    <p class="teacher-session-loading__message">Loading teacher workspace…</p>
                 </div>
             </section>
 
@@ -156,8 +172,8 @@
             </section>
 
             <!-- View: Overview -->
-            <section id="teacher-administration-view" class="view hidden" role="tabpanel" aria-labelledby="tab-administration"></section>
-            <section id="teacher-platform-view" class="view hidden" role="tabpanel" aria-labelledby="tab-platform"></section>
+            <section id="teacher-administration-view" class="view hidden" role="tabpanel" aria-labelledby="settings-rail-administration"></section>
+            <section id="teacher-platform-view" class="view hidden" role="tabpanel" aria-labelledby="settings-rail-platform"></section>
             <section id="teacher-classes-view" class="view hidden" role="tabpanel" aria-labelledby="tab-classes"></section>
             <section id="teacher-assignments-view" class="view hidden" role="tabpanel" aria-labelledby="tab-assignments"></section>
             <section id="teacher-overview-view" class="view hidden" role="tabpanel" aria-labelledby="tab-overview"></section>
@@ -1093,29 +1109,24 @@
                 <div id="data-subjects-section" class="data-tab-content active" role="tabpanel" aria-labelledby="data-tab-subjects">
                     <section class="teacher-panel data-settings-panel">
                         <div class="teacher-panel-header">
-                            <div>
-                                <h3>Subjects</h3>
-                                <p>Create and organize subjects used by vocabulary sets.</p>
-                            </div>
-                            <button id="save-subjects-btn" class="btn primary-btn">
-                                <i data-lucide="save"></i>
-                                Save Subjects
-                            </button>
+                            <h3>Subjects</h3>
+                            <button id="save-subjects-btn" class="btn primary-btn">Save changes</button>
                         </div>
                         <div class="teacher-settings-grid teacher-settings-grid--actions">
                             <div class="form-group">
-                                <label for="new-subject-name">New Subject</label>
+                                <label for="new-subject-name">New subject</label>
                                 <input type="text" id="new-subject-name" placeholder="e.g., Science">
                             </div>
                             <div class="form-group">
                                 <label for="new-subject-color">Color</label>
-                                <input type="color" id="new-subject-color" value="#16a34a">
+                                <input type="color" id="new-subject-color" value="#16a34a" class="subject-color-swatch">
                             </div>
                             <button id="add-subject-btn" class="btn secondary-btn" type="button">
                                 <i data-lucide="plus"></i>
-                                Add Subject
+                                Add subject
                             </button>
                         </div>
+                        <div class="subject-manager-head" aria-hidden="true"><span></span><span>Subject</span><span>Order</span><span>Status</span></div>
                         <div id="subjects-manager-list" class="subjects-manager-list"></div>
                         <div id="subjects-save-status" class="teacher-inline-status"></div>
                     </section>
@@ -1124,20 +1135,14 @@
                 <div id="data-gamification-section" class="data-tab-content" role="tabpanel" aria-labelledby="data-tab-gamification" style="display: none;">
                     <section class="teacher-panel data-settings-panel">
                         <div class="teacher-panel-header">
-                            <div>
-                                <h3>Coin Settings</h3>
-                                <p>School-wide Arcade costs are managed by a school administrator.</p>
-                            </div>
-                            <button id="save-gamification-btn" disabled class="btn primary-btn">
-                                <i data-lucide="save"></i>
-                                Save Settings
-                            </button>
+                            <h3>Coins &amp; Rewards</h3>
+                            <button id="save-gamification-btn" disabled class="btn primary-btn">Save changes</button>
                         </div>
-                        <div class="teacher-settings-grid">
+                        <div class="teacher-settings-grid teacher-settings-grid--compact">
                             <div class="form-group">
                                 <label for="global-exchange-rate">Game Cost (Coins/Min)</label>
                                 <input type="number" id="global-exchange-rate" disabled min="1" max="10000" value="10">
-                                <small>Cost to play games per minute.</small>
+                                <small>Coins spent per minute of Arcade play.</small>
                             </div>
                         </div>
                         <div id="gamification-save-status" class="teacher-inline-status"></div>
