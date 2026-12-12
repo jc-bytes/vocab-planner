@@ -10,7 +10,7 @@
     justify-content: center;
     z-index: 100;
     padding: var(--spacing-md);
-    background: rgba(6, 10, 20, 0.72);
+    background: var(--color-overlay);
     backdrop-filter: blur(6px);
 }
 
@@ -24,10 +24,10 @@
     max-height: min(88vh, 900px);
     overflow-y: auto;
     padding: var(--spacing-lg);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
     border-radius: 14px;
-    background: #131b2e;
-    box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.85);
+    background: var(--color-surface-container-low, var(--color-surface));
+    box-shadow: var(--shadow-dialog);
 }
 
 .modal-header {

@@ -18,12 +18,12 @@
     min-width: min(300px, calc(100vw - 40px));
     max-width: min(400px, calc(100vw - 40px));
     padding: 0.85rem 1.1rem;
-    border: 1px solid color-mix(in srgb, var(--toast-status-color) 32%, rgba(255, 255, 255, 0.08));
+    border: 1px solid color-mix(in srgb, var(--toast-status-color) 32%, var(--color-border));
     border-inline-start: 3px solid var(--toast-status-color);
     border-radius: 10px;
     color: var(--color-text);
-    background: color-mix(in srgb, var(--toast-status-color) 14%, rgba(16, 22, 36, 0.96));
-    box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    background: color-mix(in srgb, var(--toast-status-color) 14%, var(--color-surface-container-low, var(--color-background)));
+    box-shadow: var(--shadow-dialog);
     backdrop-filter: blur(14px);
     pointer-events: auto;
     cursor: pointer;
