@@ -3423,22 +3423,16 @@ select:focus,
         stroke-width: 2.1 !important;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span,
-.student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-vocabulary span {
+    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span {
         font-size: 0 !important;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after,
-.student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-vocabulary span::after {
+    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
         font-size: 1rem !important;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
         content: "Dashboard";
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-vocabulary span::after {
-        content: "Units";
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
@@ -3699,13 +3693,11 @@ select:focus,
         color: #eef3ff !important;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span,
-.student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-vocabulary span {
+    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span {
         font-size: inherit !important;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after,
-.student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-vocabulary span::after {
+    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
         content: none !important;
     }
 

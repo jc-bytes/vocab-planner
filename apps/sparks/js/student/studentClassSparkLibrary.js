@@ -10,19 +10,20 @@ function node(tag, text, className) {
     if (className) el.className = className;
     return el;
 }
-export function sparkBreadcrumb(route, navigate) {
+export function sparkBreadcrumb(route, navigate, { backView = 'sparks' } = {}) {
     const nav = node('nav', '', 'teacher-library-breadcrumb breadcrumb student-spark-breadcrumb');
-    nav.setAttribute('aria-label', 'Sparks location');
+    const inClasswork = backView === 'units';
+    nav.setAttribute('aria-label', inClasswork ? 'Classwork location' : 'Sparks location');
     const crumb = (label, target, active) => {
         if (nav.childNodes.length) {
             const separator = node('span', '/', 'teacher-library-breadcrumb-separator breadcrumb__separator'); separator.setAttribute('aria-hidden', 'true'); nav.append(separator);
         }
         const el = node(active ? 'span' : 'button', label, active ? 'teacher-library-breadcrumb-current breadcrumb__current' : 'teacher-library-crumb-btn breadcrumb__item');
         if (active) el.setAttribute('aria-current', 'page');
-        else { el.type = 'button'; el.addEventListener('click', () => navigate({ view: 'sparks', ...target })); }
+        else { el.type = 'button'; el.addEventListener('click', () => navigate({ view: backView, ...target })); }
         nav.append(el);
     };
-    crumb('Sparks', { all: true }, !route.trimester && !route.sparkId);
+    crumb(inClasswork ? 'Classwork' : 'Sparks', { all: true }, !route.trimester && !route.sparkId);
     if (route.trimester) crumb(trimesterLabels[route.trimester] || 'Other dates', { trimester: route.trimester }, !route.month && !route.sparkId);
     if (route.month) crumb(sparkMonthLabel(route.month), { trimester: route.trimester, month: route.month }, !route.sparkId);
     if (route.sparkId) crumb('Read and answer', {}, true);

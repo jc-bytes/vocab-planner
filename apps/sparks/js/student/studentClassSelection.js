@@ -11,6 +11,7 @@ export class StudentClassSelection {
         this.sm = manager;
         this.repository = repository;
         this.classes = [];
+        this.assignments = [];
         this.vocabs = [];
         this.selectedId = null;
         this.generation = 0;
@@ -27,6 +28,7 @@ export class StudentClassSelection {
         this.loadedAt = 0;
         this.ready = false;
         this.classes = [];
+        this.assignments = [];
         this.vocabs = [];
         this.selectedId = null;
         this.pending = null;
@@ -84,17 +86,19 @@ export class StudentClassSelection {
             const selectedId = classes.find(c => c.id === preferred)?.id
                 || classes.find(c => c.schoolId === schoolContext.getSchoolId())?.id || classes[0]?.id || null;
             const selected = classes.find(c => c.id === selectedId);
+            let assignments = [];
             let vocabs = [];
             if (selected) {
                 if (selected.schoolId && schoolContext.getSchoolId() !== selected.schoolId) schoolContext.select(selected.schoolId);
                 schoolGeneration = schoolContext.getGeneration();
-                const assignments = await this.repository.listAssignments(selected.id, { signal });
+                assignments = await this.repository.listAssignments(selected.id, { signal });
                 const available = assignments.filter(a => a.kind === 'vocabulary' && !assignmentUnavailableMessage(a) && new Date(a.release_at) <= new Date());
                 vocabs = await Promise.all(available.map(async a => assignmentVocabulary(await this.repository.readAssignment(a.id, { signal }))));
             }
             if (current() && schoolGeneration === schoolContext.getGeneration()) {
                 this.classes = classes; this.invitations = invitations; this.schoolInvitations = schoolInvitations;
                 this.selectedId = selectedId; this.saveSelection(selected);
+                this.assignments = assignments;
                 this.vocabs = vocabs; this.loadedAt = Date.now();
                 this.hasSnapshot = true; this.snapshotClassId = selectedId;
                 this.readySchoolGeneration = schoolGeneration;
@@ -112,7 +116,7 @@ export class StudentClassSelection {
         try { await pending; }
         catch (error) {
             if (current() && ([401, 403].includes(Number(error?.status ?? error?.statusCode)) || error?.code === '42501')) {
-                this.classes = []; this.vocabs = []; this.invitations = []; this.schoolInvitations = [];
+                this.classes = []; this.assignments = []; this.vocabs = []; this.invitations = []; this.schoolInvitations = [];
                 this.hasSnapshot = false; this.snapshotClassId = null; this.loadedAt = 0;
             }
             throw error;
@@ -134,6 +138,7 @@ export class StudentClassSelection {
         const selected = this.classes.find(c => c.id === id);
         this.saveSelection(selected);
         if (selected.schoolId && schoolContext.getSchoolId() !== selected.schoolId) schoolContext.select(selected.schoolId);
+        this.assignments = [];
         this.vocabs = [];
         this.pending = null;
         this.sm.resetStudentVocabularyDrilldown();

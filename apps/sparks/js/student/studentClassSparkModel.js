@@ -19,6 +19,7 @@ export function getReleasedClassSparks(assignments, calendar, now = Date.now()) 
             const date = getPanamaDateValue(new Date(item.release_at));
             const placement = calculateVocabularyPlacement(date, calendar);
             return { ...item, date, trimester: placement?.trimester || 'other', month: placement?.month || 'other',
+                week: placement?.week || null,
                 closed: Boolean(item.close_at && Date.parse(item.close_at) <= now) };
         }).sort((a,b) => Date.parse(b.release_at) - Date.parse(a.release_at) || String(a.id).localeCompare(String(b.id)));
 }

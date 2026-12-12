@@ -104,6 +104,7 @@ export async function showStudentClassSparks(routing, route = routing.sm.parseRo
         }
         const navigate = next => sm.navigateTo(next);
         if (!route.sparkId) {
+            routing.sparkReturnView = 'sparks';
             const staged = document.createElement('div');
             const incomplete = await renderClassSparkLibrary(staged, {items, route, navigate, repository, signal, current, viewMode:routing.sparkViewMode});
             if (!current()) return;
@@ -112,9 +113,10 @@ export async function showStudentClassSparks(routing, route = routing.sm.parseRo
             root.dataset.loadedScope = JSON.stringify([owner, school, classId, route, routing.sparkViewMode]);
             return;
         }
+        const breadcrumbOptions = { backView: routing.sparkReturnView === 'units' ? 'units' : 'sparks' };
         const selectedSpark = items.find(item => item.id === route.sparkId);
         if (!selectedSpark) {
-            root.replaceChildren(sparkBreadcrumb({}, navigate), element('p', 'This Spark is not available for this class.', 'teacher-empty-state'));
+            root.replaceChildren(sparkBreadcrumb({}, navigate, breadcrumbOptions), element('p', 'This Spark is not available for this class.', 'teacher-empty-state'));
             return;
         }
         const [assignment, responses] = await Promise.all([
@@ -124,7 +126,7 @@ export async function showStudentClassSparks(routing, route = routing.sm.parseRo
         if(!sm.isTeacherUnitPreview && !sm.authDisabled && sm.currentUser && !selectedSpark.closed && assignment.content?.questions?.some(q=>q.type==='multiple_choice')){
             const {mountReadingLearning}=await import('./studentLearningResults.js');if(!current())return;
             const scoredRoot=element('article',undefined,'student-current-class-spark');
-            root.replaceChildren(sparkBreadcrumb({trimester:selectedSpark.trimester,month:selectedSpark.month,sparkId:selectedSpark.id},navigate),scoredRoot);
+            root.replaceChildren(sparkBreadcrumb({trimester:selectedSpark.trimester,month:selectedSpark.month,sparkId:selectedSpark.id},navigate,breadcrumbOptions),scoredRoot);
             const runtime=await mountReadingLearning(sm,scoredRoot,{source:{kind:'assignment',id:assignment.id},grade:Number(sm.studentProfile?.grade),isCurrent:current,signal});
             if(runtime){if(!current()){await runtime.destroy();return;}sm.activities.session.activityInstance=runtime;signal.addEventListener('abort',()=>void runtime.destroy(),{once:true});navigation?.addEventListener('abort',()=>void runtime.destroy(),{once:true});return;}
         }
@@ -143,7 +145,7 @@ export async function showStudentClassSparks(routing, route = routing.sm.parseRo
             saveResponse: (answer, revision) => repository.saveResponse(assignment.id, answer, revision, { ownerUserId: owner, signal })
         });
         const location = {trimester:selectedSpark.trimester,month:selectedSpark.month,sparkId:selectedSpark.id};
-        root.replaceChildren(sparkBreadcrumb(location, navigate), card);
+        root.replaceChildren(sparkBreadcrumb(location, navigate, breadcrumbOptions), card);
     } catch (error) {
         if (!current()) return;
         if (!stylesReady && !styleCurrent()) return;

@@ -10,9 +10,12 @@ export class StudentActivityBrowserNavigation {
     }
 
     getAutomaticStudentVocabularyLocation(trimesterGroups) {
+        const buildMonths = items => this.browser.buildClassworkMonthGroups
+            ? this.browser.buildClassworkMonthGroups(items)
+            : this.activities.schedule.buildVocabularyMonthGroups(items);
         const stored = this.sm.getStoredStudentVocabularyLocation();
         const storedMonths = trimesterGroups.has(stored.trimester)
-            ? this.activities.schedule.buildVocabularyMonthGroups(trimesterGroups.get(stored.trimester))
+            ? buildMonths(trimesterGroups.get(stored.trimester))
             : null;
         if (storedMonths?.has(stored.month)) return stored;
 
@@ -21,7 +24,7 @@ export class StudentActivityBrowserNavigation {
         );
         const currentTrimester = this.activities.calendar.getCurrentTrimesterKey();
         const currentTrimesterMonths = trimesterGroups.has(currentTrimester)
-            ? this.activities.schedule.buildVocabularyMonthGroups(trimesterGroups.get(currentTrimester))
+            ? buildMonths(trimesterGroups.get(currentTrimester))
             : null;
 
         if (currentTrimesterMonths?.has(currentMonth)) {
@@ -29,8 +32,8 @@ export class StudentActivityBrowserNavigation {
         }
 
         const candidates = [];
-        trimesterGroups.forEach((vocabs, trimester) => {
-            this.activities.schedule.buildVocabularyMonthGroups(vocabs).forEach((_monthVocabs, month) => {
+        trimesterGroups.forEach((items, trimester) => {
+            buildMonths(items).forEach((_monthItems, month) => {
                 if (month !== 'other') candidates.push({ trimester, month });
             });
         });
@@ -62,8 +65,8 @@ export class StudentActivityBrowserNavigation {
         }
 
         const nav = createElement('nav', 'teacher-library-breadcrumb breadcrumb');
-        nav.setAttribute('aria-label', 'Vocabulary location');
-        const rootButton = this.createStudentBreadcrumbButton('Vocabulary', () => {
+        nav.setAttribute('aria-label', 'Classwork location');
+        const rootButton = this.createStudentBreadcrumbButton('Classwork', () => {
             this.sm.studentVocabularyDrilldown = { trimester: null, month: null };
             this.sm.navigateTo({ view: 'units', all: true });
         });

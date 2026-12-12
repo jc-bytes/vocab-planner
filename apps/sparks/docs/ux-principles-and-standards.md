@@ -145,6 +145,8 @@ Run every UI change against these 8 questions before considering it done:
   - Anchored Ember `What’s next?` to the left of the desktop top bar as a quiet ghost pill so the right-side HUD (`Class`, `Arcade Time`, `Level / XP`, student name) never shifts horizontally across tabs.
   - Aligned Student shell chrome (`#0a0e18`), slate main panel (`#101624`), borderless sidebar tabs, and calm `"This Week"` card with the Visual Craft standard while keeping the Celestial hero card unmistakable.
   - Softened harsh acid-yellow accents (`--color-xp`, Arcade Time, sidebar Coins) to warm luminous gold (`#fbbf24`), upgraded shared `.toast` notifications to dark-glass with semantic left borders, and fixed a sidebar refresh padding transition jitter.
+  - Fixed Required Path SVG connector alignment (`--required-count` now reflects visible playable steps, higher specificity grid columns, opaque locked step masks) so dashed curves meet circle centers cleanly with zero dangling tails.
+  - Merged Student `Units` and `Sparks` into a unified **`Classwork`** sidebar tab (4-tab Student rail matching Teacher's `Classwork`), showing Vocabulary Units and Sparks mixed chronologically by week with distinct cyan/orchid visual cues, automatic `All | Vocabulary | Sparks` filter pills when both exist, and seamless Spark reader breadcrumbs.
 - **Final Teacher Inner-Page Polish:**
   - Applied dark-glass modals (`#131b2e`, hairline borders, blurred backdrops) across shared `.modal`, Classwork/Class Settings/Assign/Export/Student Activities dialogs, and filter popovers.
   - Updated Library Vocabulary/Quizzes/Sparks cards and rows to calm neutral-dark slate while preserving cyan/orchid work-type left accents (`Contrast 12.41:1`).

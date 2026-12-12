@@ -107,7 +107,7 @@ try {
             unavailable = false;
             await homeRecovery.getByRole('button',{name:'Try again',exact:true}).click();
             await homeRecovery.waitFor({state:'detached'});
-            await page.locator('#student-tab-sparks').click();
+            await page.evaluate(() => window.studentApp.navigateTo({ view: 'sparks' }));
             await page.locator('#student-sparks-library .student-spark-library-grid, #student-sparks-library .student-spark-row-list').waitFor();
             failPath = '/class_assignments';
             await page.evaluate(() => window.studentApp.navigateTo(window.studentApp.parseRoute()));

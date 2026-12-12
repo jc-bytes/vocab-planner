@@ -18,15 +18,8 @@ export const STUDENT_SECTIONS = Object.freeze([
         id: 'vocabulary',
         tabId: 'student-tab-vocabulary',
         rootRoute: 'units',
-        viewIds: ['vocab-selection-view', 'activity-menu-view', 'activity-view'],
-        routePrefixes: ['units', 'unit/']
-    }),
-    defineSection({
-        id: 'sparks',
-        tabId: 'student-tab-sparks',
-        rootRoute: 'sparks',
-        viewIds: ['student-sparks-view'],
-        routePrefixes: ['sparks']
+        viewIds: ['vocab-selection-view', 'activity-menu-view', 'activity-view', 'student-sparks-view'],
+        routePrefixes: ['units', 'unit/', 'sparks']
     }),
     defineSection({
         id: 'my-progress',

@@ -4,6 +4,7 @@ import { reportActivityLabel, reportRunningAccuracy } from '../classProgressRepo
 import { formatVocabularyPurpose, getVocabularyPurposeClass, scheduleFirstVocabularyPreload } from './studentVocabularyPresentation.js';
 import { createLibraryChoiceCard, createLibraryRowList, createLibraryRow } from '../learningLibraryView.js';
 import { createVocabularyCard, formatVocabularyCardTitle, formatVocabularyCardDescription } from '../vocabularyCardView.js';
+import { formatClassSparkHeading } from './studentClassSparkModel.js';
 import { createElement, escapeHtml, refreshIcons } from '../main.js';
 import { getSubjectBySlug, getVocabSubjectSlug, preloadVocabularyFile } from '../services/vocabularyApi.js';
 
@@ -80,6 +81,68 @@ export class StudentActivityBrowserCards {
         if (vocab.assignmentId) card.dataset.assignmentId = vocab.assignmentId;
         this.markEmberUnit(card, vocab);
         return card;
+    }
+
+    createSparkCard(spark) {
+        const heading = formatClassSparkHeading(spark.title);
+        const monthLabel = this.schedule.getMonthLabel(spark.month);
+        const weekNumber = spark.week || Number(heading.context.match(/Week (\d+)/)?.[1]) || null;
+        const scheduleLabel = weekNumber ? `${monthLabel} Week ${weekNumber}` : monthLabel;
+        const statusLabel = spark.closed ? 'Closed · Review' : 'Open';
+        const description = spark.closed
+            ? 'Review the passage and your saved response.'
+            : 'Read the passage and check your understanding.';
+        const card = createElement('button', 'card option-card student-vocab-card student-spark-card student-classwork-spark-card');
+        card.type = 'button';
+        card.dataset.workType = 'spark';
+        card.dataset.sparkId = String(spark.id);
+        card.setAttribute('aria-label', `${heading.title}. Spark. ${scheduleLabel}. ${statusLabel}.`);
+        card.innerHTML = `<div class="student-vocab-card-head"><span class="student-vocab-icon" aria-hidden="true"><i data-lucide="sparkles"></i></span><span class="student-vocab-card-meta"><span class="student-vocab-schedule">${escapeHtml(scheduleLabel)}</span><span class="student-vocab-completion-label">${escapeHtml(statusLabel)}</span></span></div><div class="student-vocab-copy"><h3>${escapeHtml(heading.title)}</h3><span class="student-vocab-purpose is-spark">Spark</span><p data-vocab-description>${escapeHtml(description)}</p></div><span class="student-vocab-required-progress"><span class="student-vocab-required-progress-copy"><span>Spark activity</span><strong>${spark.closed ? 'Review' : 'Read & answer'}</strong></span></span>`;
+        card.addEventListener('click', () => {
+            if (this.sm.routing) this.sm.routing.sparkReturnView = 'units';
+            this.sm.navigateTo({
+                view: 'sparks',
+                trimester: spark.trimester,
+                month: spark.month,
+                sparkId: spark.id
+            });
+        });
+        return card;
+    }
+
+    createSparkRow(spark) {
+        const heading = formatClassSparkHeading(spark.title);
+        const monthLabel = this.schedule.getMonthLabel(spark.month);
+        const weekNumber = spark.week || Number(heading.context.match(/Week (\d+)/)?.[1]) || null;
+        const weekLabel = weekNumber ? `Week ${weekNumber}` : 'No week';
+        const statusLabel = spark.closed ? 'Closed' : 'Open';
+        const subLabel = spark.closed ? 'Review' : 'Spark';
+        const row = createElement('button', 'student-vocab-row student-vocab-unit-row student-classwork-spark-row');
+        row.type = 'button';
+        row.dataset.workType = 'spark';
+        row.dataset.sparkId = String(spark.id);
+        row.setAttribute('aria-label', `${heading.title}. Spark. ${monthLabel} ${weekLabel}. ${statusLabel}.`);
+        row.innerHTML = `
+            <strong>${escapeHtml(heading.title)}</strong>
+            <span class="student-vocab-row-month">${escapeHtml(monthLabel)}</span>
+            <span class="student-vocab-row-week">${escapeHtml(weekLabel)}</span>
+            <span class="student-vocab-purpose student-vocab-row-type is-spark">Spark</span>
+            <span class="student-vocab-row-progress">
+                <strong>${escapeHtml(statusLabel)}</strong>
+                <small>${escapeHtml(subLabel)}</small>
+            </span>
+            <i data-lucide="arrow-right"></i>
+        `;
+        row.addEventListener('click', () => {
+            if (this.sm.routing) this.sm.routing.sparkReturnView = 'units';
+            this.sm.navigateTo({
+                view: 'sparks',
+                trimester: spark.trimester,
+                month: spark.month,
+                sparkId: spark.id
+            });
+        });
+        return row;
     }
 
     async renderVocabularyAccuracy(grid, vocabs) {

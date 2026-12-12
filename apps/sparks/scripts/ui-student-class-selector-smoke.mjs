@@ -99,8 +99,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#student-subject-picker .student-subject-trigger')?.disabled === false);
     await page.unroute('**/rest/v1/rpc/my_teaching_classes_v1', pauseClasses);
 
-    await page.locator('#student-tab-sparks').click();
-    for (let level=0; level<3; level++) { await page.locator('#student-sparks-library .student-spark-library-choice').first().waitFor(); await page.locator('#student-sparks-library .student-spark-library-choice').first().click(); }
+    await page.locator('#vocab-list .student-classwork-spark-card, #vocab-list .student-classwork-spark-row').first().waitFor();
+    await page.locator('#vocab-list .student-classwork-spark-card, #vocab-list .student-classwork-spark-row').first().click();
     await page.locator('#student-sparks-library .student-class-spark-questions textarea').waitFor();
     assert.equal(await page.locator('#student-sparks-library select').count(), 0, 'No school selector or management controls');
     assert.equal(await page.locator('#student-sparks-library').getByText('Audit Technology · Audit 6A', {exact:true}).count(), 0);

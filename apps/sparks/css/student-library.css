@@ -1487,3 +1487,82 @@
     overflow-wrap: anywhere;
     color: var(--color-text-muted);
 }
+
+/* Unified Student Classwork (Vocabulary + Sparks mixed by week). */
+#vocab-selection-view .student-classwork-month-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+}
+
+#vocab-selection-view .student-classwork-month-bar .student-unit-list-heading {
+    margin: 0;
+}
+
+#vocab-selection-view .student-classwork-filter {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+#vocab-selection-view .student-classwork-filter-chip {
+    min-height: 36px;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+#vocab-selection-view .student-classwork-filter-chip:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+    color: var(--color-text);
+}
+
+#vocab-selection-view .student-classwork-filter-chip[aria-pressed="true"] {
+    border-color: rgba(173, 198, 255, 0.45);
+    background: rgba(173, 198, 255, 0.14);
+    color: #f8fafc;
+}
+
+#vocab-selection-view .student-classwork-filter-chip:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+#vocab-selection-view .student-classwork-spark-card {
+    border-color: rgba(214, 163, 255, 0.24);
+    border-top-color: rgba(214, 163, 255, 0.5);
+    background:
+        linear-gradient(155deg, rgba(214, 163, 255, 0.1), transparent 54%),
+        rgba(28, 22, 68, 0.9);
+}
+
+#vocab-selection-view .student-classwork-spark-card:hover {
+    border-color: rgba(214, 163, 255, 0.48);
+    background:
+        linear-gradient(155deg, rgba(214, 163, 255, 0.14), transparent 54%),
+        rgba(34, 26, 78, 0.96);
+}
+
+#vocab-selection-view .student-classwork-spark-card .student-vocab-icon {
+    color: #d6a3ff;
+}
+
+#vocab-selection-view .student-vocab-purpose.is-spark {
+    border-color: rgba(214, 163, 255, 0.34);
+    background: rgba(214, 163, 255, 0.14);
+    color: #e9d5ff;
+}
+
+#vocab-selection-view .student-classwork-spark-row {
+    border-inline-start: 3px solid #d6a3ff;
+}

@@ -265,7 +265,7 @@ test('shell view mapping and persisted scroll keys preserve their contracts', ()
 
     assert.equal(shell.getStudentSectionForView('main-menu-view'), 'today');
     assert.equal(shell.getStudentSectionForView('vocab-selection-view'), 'vocabulary');
-    assert.equal(shell.getStudentSectionForView('student-sparks-view'), 'sparks');
+    assert.equal(shell.getStudentSectionForView('student-sparks-view'), 'vocabulary');
     assert.equal(shell.getStudentSectionForView('activity-menu-view'), 'vocabulary');
     assert.equal(shell.getStudentSectionForView('activity-view'), 'vocabulary');
     assert.equal(shell.getStudentSectionForView('arcade-view'), 'arcade');
