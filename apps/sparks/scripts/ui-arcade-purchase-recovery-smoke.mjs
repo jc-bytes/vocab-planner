@@ -98,7 +98,7 @@ try {
             stale = await context.newPage(); await login(stale); await purchaseController(stale, 'stale-tab-client');
         }
         const calls = [], recoveries = [];
-        await context.route('**/rest/v1/rpc/recover_student_arcade_minute_owned_v1', async route => {
+        await context.route('**/rest/v1/rpc/v2_recover_arcade_minute', async route => {
             const payload = route.request().postDataJSON();
             assert.equal(payload.p_expected_user_id, ownerId);
             recoveries.push(payload);
@@ -106,7 +106,7 @@ try {
             assert.equal(response.status(), 200);
             return route.fulfill({ response });
         });
-        await context.route('**/rest/v1/rpc/start_student_arcade_minute_owned_v1', async route => {
+        await context.route('**/rest/v1/rpc/v2_start_arcade_minute', async route => {
             const payload = route.request().postDataJSON();
             assert.match(payload.p_event_id, /^[A-Za-z0-9:_-]{8,240}$/);
             calls.push(payload); events.add(payload.p_event_id);

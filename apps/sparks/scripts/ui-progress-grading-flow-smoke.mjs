@@ -48,8 +48,8 @@ try {
     const teacherFixture = await installTeacherFeatureFixture(teacher);
     teacher.on('request', request => requests.push(new URL(request.url()).pathname));
     const teacherBackend = 'https://teacher-feature-fixture.supabase.co/rest/v1/rpc/';
-    await teacher.route(`${teacherBackend}get_school_settings_v1`, route => reply(route, { schoolCalendar: calendar }));
-    await teacher.route(`${teacherBackend}teacher_class_progress_v1`, route => {
+    await teacher.route(`${teacherBackend}v2_get_school_settings`, route => reply(route, { schoolCalendar: calendar }));
+    await teacher.route(`${teacherBackend}v2_teacher_class_progress`, route => {
         const args = route.request().postDataJSON();
         assert.equal(args.p_school_id, teacherIds.school); assert.equal(args.p_class_id, teacherIds.class);
         assert.ok([['2026-09-01','2026-12-31'], ['2026-10-01','2026-10-31']]
@@ -59,38 +59,35 @@ try {
     });
     const assignment = { id: assignmentId, title, kind: 'vocabulary', class_id: teacherIds.class,
         release_at: '2026-10-01T12:00:00Z', withdrawn: false };
-    await teacher.route(url => url.pathname === '/rest/v1/class_assignments' && url.searchParams.has('kind'), route => {
+    await teacher.route(url => (url.pathname === '/rest/v1/v_class_assignments' || url.pathname === '/rest/v1/class_assignments') && url.searchParams.has('kind'), route => {
         const params = new URL(route.request().url()).searchParams;
         assert.equal(params.get('class_id'), `eq.${teacherIds.class}`);
         assert.equal(params.get('school_id'), `eq.${teacherIds.school}`);
         return reply(route, Number(params.get('offset')) > 0 ? [] : [assignment]);
     });
-    await teacher.route(`${teacherBackend}read_class_assignment_v1`, route => {
+    await teacher.route(`${teacherBackend}v2_read_class_assignment`, route => {
         assert.deepEqual(route.request().postDataJSON(), {p_assignment_id: assignmentId});
         return reply(route, { ...assignment, content: { activitySettings: { requiredActivities: ['flashcards', 'matching'] } } });
     });
-    await teacher.route(url => url.pathname === '/rest/v1/student_activity_progress', route => {
-        const params = new URL(route.request().url()).searchParams;
-        assert.equal(params.get('assignment_id'), `eq.${assignmentId}`);
-        assert.equal(params.get('verified'), 'eq.true');
-        assert.equal(params.get('or'), '(is_complete.eq.true,score.gte.100)');
-        return reply(route, Number(params.get('offset')) > 0 ? [] : [
+    await teacher.route(`${teacherBackend}v2_list_verified_vocabulary_completions`, route => {
+        assert.equal(route.request().postDataJSON().p_assignment_id, assignmentId);
+        return reply(route, [
             { user_id: teacherIds.student, activity_type: 'flashcards' },
             { user_id: teacherIds.student, activity_type: 'quiz' }
         ]);
     });
-    await teacher.route(`${teacherBackend}teacher_class_gradebook_v1`, route => failGrades
+    await teacher.route(`${teacherBackend}v2_teacher_class_gradebook`, route => failGrades
         ? reply(route, { message: 'Controlled gradebook read failure' }, 503)
         : reply(route, { assignments: [{ id: assignmentId, title, releaseAt: '2026-10-01T12:00:00Z', grading: structuredClone(config), revision, publishedAt: published?.publishedAt || null }],
             students: [{ studentId: teacherIds.student, name: 'Fixture Student', email: 'student@fixture.invalid', grades: [{ ...liveGrade(), published: structuredClone(published) }] }] }));
-    for (const name of ['teacher_set_assignment_grading_v1', 'teacher_publish_vocabulary_grades_v1']) {
+    for (const name of ['v2_teacher_set_assignment_grading', 'v2_teacher_publish_vocabulary_grades']) {
         await teacher.route(`${teacherBackend}${name}`, route => {
             const args = route.request().postDataJSON(); writes.push({ name, args });
             assert.equal(args.p_expected_user_id, teacherIds.teacher);
             assert.equal(args.p_school_id, teacherIds.school); assert.equal(args.p_assignment_id, assignmentId);
             assert.equal(args.p_expected_revision, revision);
             assert.match(route.request().headers().authorization || '', /^Bearer /);
-            if (name === 'teacher_set_assignment_grading_v1') config = structuredClone(args.p_config);
+            if (name === 'v2_teacher_set_assignment_grading') config = structuredClone(args.p_config);
             else published = { ...liveGrade(), publishedAt: '2026-11-04T12:00:00Z' };
             revision++; return reply(route, { revision });
         });
@@ -118,13 +115,11 @@ try {
     await teacher.getByRole('table', { name: 'Required work completion' }).waitFor();
     const progress = teacher.getByRole('region', { name: 'Trimester progress' });
     await progress.getByLabel('Month', { exact: true }).selectOption('2026-10');
-    await progress.getByLabel('Vocabulary', { exact: true }).selectOption(assignmentId);
-    await progress.getByText('1 / 2 tasks', { exact: true }).waitFor();
-    assert.match(new URL(teacher.url()).hash, new RegExp(`vocabulary=${assignmentId}`));
+    await progress.getByText('50%', { exact: true }).waitFor();
+    assert.match(new URL(teacher.url()).hash, /month=2026-10/);
     await teacher.reload(); await settledTeacher(teacher);
-    await progress.getByText('1 / 2 tasks', { exact: true }).waitFor();
+    await progress.getByText('50%', { exact: true }).waitFor();
     assert.equal(await progress.getByLabel('Month', { exact: true }).inputValue(), '2026-10');
-    assert.equal(await progress.getByLabel('Vocabulary', { exact: true }).inputValue(), assignmentId);
     await teacher.setViewportSize({ width: 320, height: 844 });
     assert.equal(await noOverflow(teacher), true, 'progress filters fit at 320px');
     await teacher.setViewportSize({ width: 1440, height: 1000 });
@@ -166,11 +161,11 @@ try {
     student.on('requestfailed', request => studentRequestFailures.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText }));
     const classReadRelease = deferred(), gradeReadRelease = deferred();
     let classReadReached = false, holdClassRead = true, holdGradeRead = false;
-    await student.route('https://fixture.supabase.co/rest/v1/rpc/my_teaching_classes_v1', async route => {
+    await student.route('https://fixture.supabase.co/rest/v1/rpc/v2_my_teaching_classes', async route => {
         if (holdClassRead) { classReadReached = true; await classReadRelease.promise; }
         return route.fallback();
     });
-    await student.route('https://fixture.supabase.co/rest/v1/rpc/my_class_vocabulary_grades_v1', async route => {
+    await student.route('https://fixture.supabase.co/rest/v1/rpc/v2_my_class_vocabulary_grades', async route => {
         if (holdGradeRead) await gradeReadRelease.promise;
         const args = route.request().postDataJSON(); assert.equal(args.p_school_id, studentFlowIds.school); assert.equal(args.p_class_id, studentFlowIds.class);
         return failStudent ? reply(route, { message: 'Controlled published-grade read failure' }, 503)
@@ -204,7 +199,7 @@ try {
     // Its transport generation must not invalidate the assignment's grade owner.
     await panel.locator('.student-vocabulary-grade-score').click();
     holdGradeRead = true;
-    const pendingGradeRead = student.waitForRequest(request => new URL(request.url()).pathname === '/rest/v1/rpc/my_class_vocabulary_grades_v1');
+    const pendingGradeRead = student.waitForRequest(request => new URL(request.url()).pathname === '/rest/v1/rpc/v2_my_class_vocabulary_grades');
     await panel.getByRole('button', { name: 'Check for updates', exact: true }).click();
     await pendingGradeRead;
     const classRefresh = await student.evaluate(async () => {

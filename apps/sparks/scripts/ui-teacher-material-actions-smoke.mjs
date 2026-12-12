@@ -67,18 +67,18 @@ try {
         page.on('dialog', async dialog => { dialogs.push({ type: dialog.type(), message: dialog.message() }); await dialog.accept(); });
         await page.route(url => /\/(?:rest|auth|storage|functions)\/v1\//.test(url.pathname) && url.hostname !== backend,
             route => { forbidden.push(route.request().url()); return route.abort(); });
-        await page.route(`https://${backend}/rest/v1/rpc/list_vocabulary_metadata_school_v1`, route => {
+        await page.route(`https://${backend}/rest/v1/rpc/v2_list_vocabulary_metadata`, route => {
             metadataReads++; return route.fulfill({ status: 200, headers, json: deleted ? [] : [cloud] });
         });
-        if (scenario === 'role') await page.route(`https://${backend}/rest/v1/rpc/my_school_access_v1`, route => route.fulfill({
+        if (scenario === 'role') await page.route(`https://${backend}/rest/v1/rpc/v2_my_school_access`, route => route.fulfill({
             status: 200, headers, json: { platformAdmin: false,
                 schools: [{ id: ids.school, name: 'Fixture school', active: true, roles: ['school_admin'] }] }
         }));
         // Optional path-backed imported draft retains face/count coverage without a public catalogue read.
         await page.route('**/vocabularies/material-action-remote.json*', route => route.fulfill({ json: { ...remote,
             words: ['Device', 'Router', 'Switch'].map(word => ({ word, definition: `A ${word.toLowerCase()} connects computers.` })) } }));
-        await page.route(`https://${backend}/rest/v1/rpc/preview_vocabulary_change_v1`, route => route.fulfill({ status: 200, headers, json: { token: 'fixture-reviewed-archive' } }));
-        await page.route(`https://${backend}/rest/v1/rpc/apply_vocabulary_change_v1`, async route => {
+        await page.route(`https://${backend}/rest/v1/rpc/v2_preview_vocabulary_change`, route => route.fulfill({ status: 200, headers, json: { token: 'fixture-reviewed-archive' } }));
+        await page.route(`https://${backend}/rest/v1/rpc/v2_apply_vocabulary_change`, async route => {
             const request = route.request().postDataJSON();
             deletes.push({ id: `eq.${request.p_material_id}`, school: `eq.${request.p_school_id}` });
             if (scenario === 'cloud-stale-ack') { entered.resolve(); await release.promise; }

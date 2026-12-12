@@ -72,6 +72,7 @@ try {
             ensureAuthenticated() { return true; }
             switchView(viewId, options) { this.currentView = viewId; this.viewOptions = options; }
             setActiveTeacherTab(area) { this.activeSection = area; }
+            syncTeacherSettingsRail() {}
             setRoute(route, options) { this.routes.push({ route, options }); }
             parseRoute() { return this.routes.at(-1)?.route || null; }
             loadSubjectSettings() { return Promise.resolve(); }

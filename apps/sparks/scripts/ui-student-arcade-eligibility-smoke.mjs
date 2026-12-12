@@ -27,7 +27,7 @@ try {
         const held = scenario.startsWith('held-') || scenario === 'cancel-held';
         if (held) fixture.holdReads();
         let fail = scenario === 'failed-retry';
-        if (fail) await page.route('https://fixture.supabase.co/rest/v1/rpc/read_class_assignment_v1', route => fail
+        if (fail) await page.route('https://fixture.supabase.co/rest/v1/rpc/v2_read_class_assignment', route => fail
             ? route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
                 body: JSON.stringify({ code: 'FIXTURE_UNAVAILABLE', message: 'Controlled assignment read unavailable' }) }) : route.fallback());
         await page.goto(`${baseUrl}/student.html#/arcade`);
@@ -38,7 +38,7 @@ try {
             if (['held-resume', 'held-launch', 'held-restart', 'held-purchase'].includes(scenario)) {
                 await page.evaluate(async scenario => { const g = await studentApp.getGames(); g.gameTimeRemaining = 60; window.arcadeAccessAttempt = scenario === 'held-resume' ? g.startGame('galactic-breaker') : scenario === 'held-launch' ? g.launchGame('galactic-breaker') : scenario === 'held-restart' ? g.lifecycle.restartCurrentGame('galactic-breaker') : g.requestAdditionalTime(); }, scenario);
                 assert.equal(await page.locator('#game-stage').evaluate(el => el.classList.contains('hidden')), true);
-                assert.equal(fixture.calls.filter(call => call.name === 'start_student_arcade_minute_owned_v1').length, 0);
+                assert.equal(fixture.calls.filter(call => call.name === 'v2_start_arcade_minute').length, 0);
             }
             if (scenario === 'cancel-held') {
                 await page.evaluate(() => studentApp.navigateTo({ view: 'menu' }));
@@ -70,7 +70,7 @@ try {
         }
         if (scenario.startsWith('held-') && !['held-incomplete', 'held-eligible'].includes(scenario)) {
             assert.equal(await page.evaluate(() => window.arcadeAccessAttempt), false);
-            assert.equal(fixture.calls.filter(call => call.name === 'start_student_arcade_minute_owned_v1').length, 0);
+            assert.equal(fixture.calls.filter(call => call.name === 'v2_start_arcade_minute').length, 0);
         }
         assert.deepEqual(fixture.errors, []);
         console.log(`${scenario}: real Arcade readiness and route ownership passed`);
@@ -81,7 +81,7 @@ try {
         const page = await browser.newPage();
         const fixture = await installStudentAssignedFlowFixture(page);
         const lookups = [];
-        await page.route('https://fixture.supabase.co/rest/v1/rpc/recover_student_arcade_minute_owned_v1', route => {
+        await page.route('https://fixture.supabase.co/rest/v1/rpc/v2_recover_arcade_minute', route => {
             lookups.push(route.request().postDataJSON());
             const data = scenario === 'paid-blocked' ? { receiptFound: true, purchase: { minuteSeconds: 60, coinCost: 10,
                 coinWallet: { userId: fixture.ids.user, coins: 0 }, arcadeTime: { userId: fixture.ids.user, availableSeconds: 0 } } }
@@ -107,7 +107,7 @@ try {
         assert.equal(lookups[0].p_expected_user_id, fixture.ids.user);
         assert.equal(lookups[0].p_client_id, 'receipt-client');
         assert.equal(lookups[0].p_event_id, 'arcade-minute:browser-unknown');
-        assert.equal(fixture.calls.filter(call => call.name === 'start_student_arcade_minute_owned_v1').length, 0);
+        assert.equal(fixture.calls.filter(call => call.name === 'v2_start_arcade_minute').length, 0);
         if (scenario === 'paid-blocked') {
             assert.equal(result.error, undefined);
             assert.equal(result.seconds, 60);

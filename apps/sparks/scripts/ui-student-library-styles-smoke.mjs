@@ -21,9 +21,9 @@ async function fixture(page) {
     f.detail.vocabularyPlacement = { ...f.detail.vocabularyPlacement, assignedDate: '2026-10-22', week: 4 };
     const spark = { id: sparkId, class_id: f.ids.class, kind: 'spark', title: 'Reliable library source', release_at: '2026-10-22T12:00:00Z' };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': 'content-range' };
-    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/class_assignments', route => route.fulfill({
+    await page.route(url => url.hostname === 'fixture.supabase.co' && (url.pathname === '/rest/v1/class_assignments' || url.pathname === '/rest/v1/v_class_assignments'), route => route.fulfill({
         headers: { ...headers, 'content-range': '0-1/2' }, json: [spark, { id: f.ids.assignment, class_id: f.ids.class, kind: 'vocabulary', title: f.detail.title, release_at: '2026-10-22T12:00:00Z' }] }));
-    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/rpc/read_class_assignment_v1', route => route.fulfill({ headers,
+    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/rpc/v2_read_class_assignment', route => route.fulfill({ headers,
         json: route.request().postDataJSON()?.p_assignment_id === sparkId ? { ...spark, content: { sparkText: 'A reliable source supports its claim with evidence.', whyItMatters: 'Check the source.', question: 'What supports a claim?', checkMode: 'reading_only' } } : f.detail }));
     await page.clock.setFixedTime(new Date('2026-10-25T15:00:00Z'));
     return f;

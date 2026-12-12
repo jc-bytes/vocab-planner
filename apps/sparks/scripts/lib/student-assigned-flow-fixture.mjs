@@ -45,13 +45,14 @@ export async function installStudentAssignedFlowFixture(page, { startEnrolled = 
             subjectName: 'Technology', className: '9A', teacherName: 'Fixture teacher', schoolYear: 2026 }];
         else if (name === 'accept_class_invitation_v1' || name === 'v2_accept_class_invitation') { enrolled = true; data = { classId: ids.class }; }
         else if (name === 'read_class_assignment_v1' || name === 'v2_read_class_assignment') { if (holdRead) await new Promise(resolve => { releaseRead = resolve; }); data = detail; }
-        else if (name === 'get_own_student_progress_v2' || name === 'get_own_student_progress_summary_v2' || name === 'v2_get_own_progress' || name === 'v2_get_own_progress_summary') data = progress;
+        else if (name === 'get_own_student_progress_v2' || name === 'get_own_student_progress_summary_v2' || name === 'v2_get_own_student_progress' || name === 'v2_get_own_summary' || name === 'v2_get_own_progress' || name === 'v2_get_own_progress_summary') data = progress;
         else if (name === 'my_class_vocabulary_grades_v1' || name === 'v2_my_class_vocabulary_grades') data = { grades: [] };
         else if (name === 'get_own_arcade_time_v1' || name === 'v2_get_own_arcade_time') data = { seconds: 0, balance: 0 };
-        else if (name === 'start_versioned_activity_progress_owned_v1' || name === 'v2_start_activity_session') data = {
+        else if (name === 'start_versioned_activity_progress_owned_v1' || name === 'v2_start_activity_attempt' || name === 'v2_start_activity_session') data = {
             attemptId: '66666666-6666-4666-8666-666666666666', minimumSeconds: 0, progressProtocol: 1, progressRevision: 0
         };
         else if (name === 'start_student_activity_attempt_owned_v1') data = { attemptId: '66666666-6666-4666-8666-666666666666', minimumSeconds: 0 };
+        else if (name === 'v2_read_unit_draft') data = { status: 'ready', revision: 0, work: { states: {}, wordHunt: {} } };
         else if (/invitations/.test(name)) data = [];
         else if (name === 'get_school_settings_v1' || name === 'v2_get_school_settings') data = { schoolCalendar: { schoolYear: 2026 } };
         else if (name === 'vocabularies' || name === 'v_vocabularies' || name === 'subjects' || name === 'v_subjects' || name === 'teacher_subjects' || name === 'v_teacher_subjects' || name === 'weekly_sparks' || name === 'v_weekly_sparks' || name === 'class_assignment_responses' || name === 'v_class_assignment_responses') data = [];
@@ -59,19 +60,19 @@ export async function installStudentAssignedFlowFixture(page, { startEnrolled = 
         else if (/submit_|claim_|report_|spend_|start_/.test(name)) data = {};
         const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS',
             'access-control-expose-headers': 'content-range', 'content-type': 'application/json', 'content-range': data?.length ? `0-${data.length - 1}/${data.length}` : '0-0/0' };
-        if (publishedLearning && name === 'get_student_learning_result_owned_v1') {
+        if (publishedLearning && (name === 'get_student_learning_result_owned_v1' || name === 'v2_learning_get_student_result')) {
             await route.fulfill({status:200,headers,body:JSON.stringify({status:'ok',attempts:[],nextAfterId:null})});return;
         }
-        if (publishedLearning && name === 'prepare_student_learning_task_owned_v1') {
+        if (publishedLearning && (name === 'prepare_student_learning_task_owned_v1' || name === 'v2_learning_prepare')) {
             const task={id:'88888888-8888-4888-8888-888888888888',contractVersion:'learning-results-v1',activity:'matching',sharedTargetMilliseconds:60000,appearances:5,words:words.map((word,index)=>({...word,id:`word-${index}`}))};
             const content={task,source:detail.content,contextKey:`assignment:${ids.assignment}`,target:80,startContext:{},writing:null};
             const preparationId='99999999-9999-4999-8999-999999999999';
             await route.fulfill({status:200,headers,body:JSON.stringify({preparationId,ownerUserId:ids.user,task,content,manifestHash:createHash('sha256').update(canonical(content)).digest('hex'),passingTarget:80,startContext:{}})});return;
         }
-        if (publishedLearning && /(?:claim_student_learning_attempt|save_student_learning_checkpoint|submit_student_learning_result)_owned_v1/.test(name)) {
+        if (publishedLearning && /(?:claim_student_learning_attempt|save_student_learning_checkpoint|submit_student_learning_result)_owned_v1|^v2_learning_(?:claim|checkpoint|submit)$/.test(name)) {
             await route.fulfill({status:503,headers,body:JSON.stringify({code:'FIXTURE_OFFLINE_DELIVERY',message:'This launch fixture leaves evidence pending; SQL delivery is verified separately.'})});return;
         }
-        if (name === 'get_student_learning_result_owned_v1' || name === 'prepare_student_learning_task_owned_v1') {
+        if (name === 'get_student_learning_result_owned_v1' || name === 'prepare_student_learning_task_owned_v1' || name === 'v2_learning_get_student_result' || name === 'v2_learning_prepare') {
             await route.fulfill({ status: 404, headers, body: JSON.stringify({ code: 'PGRST202', message: 'Learning results are not installed in this legacy-flow fixture.' }) });
             return;
         }

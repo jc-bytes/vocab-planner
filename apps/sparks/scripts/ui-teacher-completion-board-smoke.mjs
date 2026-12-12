@@ -18,7 +18,7 @@ try {
     const fixture = await installTeacherFeatureFixture(page);
     let incomplete = false, hold = false, pageGone = false, notifyHeld;
     const requests = [];
-    await page.route('**/rest/v1/rpc/teacher_class_completion_board_v1', async route => {
+    await page.route('**/rest/v1/rpc/v2_teacher_class_completion_board', async route => {
         const args = route.request().postDataJSON(); requests.push(args);
         if (hold) await new Promise(resolve => { release = resolve; notifyHeld?.(); });
         let report;
@@ -35,20 +35,20 @@ try {
         if (incomplete && report.cells) report.cells.pop();
         await route.fulfill({ json: report });
     });
-    await page.route('**/rest/v1/rpc/class_roster_v1', route => route.fulfill({ json: students }));
-    await page.route('**/rest/v1/rpc/get_student_progress_school_v3', async route => {
+    await page.route('**/rest/v1/rpc/v2_class_roster', route => route.fulfill({ json: students }));
+    await page.route('**/rest/v1/rpc/v2_get_student_progress', async route => {
         const args = route.request().postDataJSON();
         const id = Object.values(args).find(value => students.some(student => student.studentId === value)) || ids.student;
         await route.fulfill({ json: { id, studentProfile: { name: students.find(student => student.studentId === id).name }, units: {} } });
     });
-    await page.route('**/rest/v1/profiles?**', async route => {
+    await page.route('**/rest/v1/v_profiles?**', async route => {
         const query = new URL(route.request().url()).searchParams.get('user_id') || '';
         const student = students.find(student => query.includes(student.studentId));
         const [first_name, ...rest] = (student?.name || 'Fixture Teacher').split(' ');
         await route.fulfill({ json: { user_id: student?.studentId || ids.teacher, first_name, last_name: rest.join(' '),
             role: student ? 'student' : 'teacher', email: student ? 'student@fixture.invalid' : 'teacher@fixture.invalid' } });
     });
-    await page.route('**/rest/v1/rpc/teacher_student_insight_v1', async route => {
+    await page.route('**/rest/v1/rpc/v2_teacher_student_insight', async route => {
         const args = route.request().postDataJSON();
         await route.fulfill({ json: { assignments: columns.map(column => ({ ...column,
             ...facts(args.p_student_id, column.id), enrolled: true })) } });

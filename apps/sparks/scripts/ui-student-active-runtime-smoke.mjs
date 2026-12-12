@@ -34,7 +34,7 @@ try {
         unit.scores.quiz = { latestAttempt: { attemptId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
             finishedAt: '2026-10-02T12:00:00Z', score: 40, mastered: false, captureQuality: 'complete' } };
         const writes = () => fixture.calls.map(call => call.name)
-            .filter(name => /^(start_versioned_activity_progress|save_versioned_activity_progress)_owned_v1$/.test(name));
+            .filter(name => /^(?:v2_start_activity_attempt|v2_save_versioned_activity_progress|(?:start|save)_versioned_activity_progress_owned_v1)$/.test(name));
         await page.goto(activityUrl('flashcards'));
         await page.getByRole('button', { name: 'Completed', exact: true }).waitFor();
         // Production can retain just the first-attempt evidence for the finished board.
@@ -52,7 +52,7 @@ try {
         assert.deepEqual(writes(), [], 'Opening a scored but unmastered result must not start another attempt');
         await page.getByRole('button', { name: 'Try again', exact: true }).click();
         await page.getByText(/^Question 1 of /).waitFor();
-        assert.deepEqual(writes(), ['start_versioned_activity_progress_owned_v1'], 'An explicit retry starts one fresh attempt');
+        assert.deepEqual(writes(), ['v2_start_activity_attempt'], 'An explicit retry starts one fresh attempt');
         await context.close();
         console.log('Completed Flashcards and finished Quiz reopen without writes. An explicit Quiz retry starts one attempt.');
         const draftContext = await browser.newContext({ serviceWorkers: 'block' }), draftPage = await draftContext.newPage();
@@ -64,7 +64,7 @@ try {
         await draftPage.goto(activityUrl('flashcards'));
         await draftPage.waitForFunction(() => window.studentApp?.activityInstance?.answeredCards?.size === 1);
         assert.equal(await draftPage.evaluate(() => studentApp.activityInstance.readOnly), false);
-        assert.equal(draftFixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 1,
+        assert.equal(draftFixture.calls.filter(call => call.name === 'v2_start_activity_attempt').length, 1,
             'A newer unfinished checkpoint still opens through the editable attempt flow');
         await draftContext.close();
         console.log('A newer unfinished Flashcards checkpoint opens for editing.');
@@ -248,12 +248,12 @@ try {
                     diagnostic: sessionStorage.getItem('sparks:last-activity-startup-error') })));
                 throw error;
             }
-            assert.equal(fixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 1, 'only the fresh same-hash launch may verify');
+            assert.equal(fixture.calls.filter(call => call.name === 'v2_start_activity_attempt').length, 1, 'only the fresh same-hash launch may verify');
             assert.deepEqual(fixture.errors, []);
             console.log('Home to same-hash activity replaces the held startup with exactly one fresh verified launch.');
             await context.close(); continue;
         }
-        assert.equal(fixture.calls.filter(call => call.name === 'start_versioned_activity_progress_owned_v1').length, 0);
+        assert.equal(fixture.calls.filter(call => call.name === 'v2_start_activity_attempt').length, 0);
         assert.equal(await page.evaluate(() => studentApp.activities.progressPersistence.runtime), null);
         assert.equal(await page.evaluate(() => studentApp.activityInstance), null);
         assert.equal(new URL(page.url()).hash, '#/menu');

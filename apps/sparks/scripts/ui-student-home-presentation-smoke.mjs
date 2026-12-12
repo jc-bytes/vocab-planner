@@ -24,7 +24,7 @@ try {
         let releaseClassRead;
         if (route === 'unit') {
             const released = new Promise(resolve => { releaseClassRead = resolve; });
-            await page.route('**/rest/v1/rpc/my_teaching_classes_v1', async route => { await released; await route.fallback(); });
+            await page.route('**/rest/v1/rpc/v2_my_teaching_classes', async route => { await released; await route.fallback(); });
         }
         const requests = [];
         page.on('request', request => { const path = new URL(request.url()).pathname; if (optional.has(path)) requests.push(path); });

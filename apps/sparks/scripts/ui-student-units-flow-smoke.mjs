@@ -32,7 +32,7 @@ try {
     const state = await page.evaluate(() => ({ assignment: studentApp.currentVocab.assignmentId, type: studentApp.currentActivityType,
         words: studentApp.currentVocab.words.length, unitKey: studentApp.activities.getUnitProgressKey(studentApp.currentVocab) }));
     assert.deepEqual(state, { assignment: fixture.ids.assignment, type: 'matching', words: 10, unitKey: `assignment:${fixture.ids.assignment}` });
-    const verification = fixture.calls.find(call => call.name === 'start_versioned_activity_progress_owned_v1');
+    const verification = fixture.calls.find(call => call.name === 'v2_start_activity_attempt');
     assert.equal(verification?.args.p_expected_user_id, fixture.ids.user);
     assert.equal(verification.args.p_unit_key, state.unitKey);
     assert.equal(verification.args.p_activity_type, 'matching');
@@ -85,7 +85,7 @@ try {
     await retryPage.goto(`${baseUrl}/student.html#/units`);
     await retryPage.getByRole('button').filter({ hasText: retryFixture.detail.title }).first().waitFor();
     let failedRead = false;
-    await retryPage.route('https://fixture.supabase.co/rest/v1/rpc/read_class_assignment_v1', async route => {
+    await retryPage.route('https://fixture.supabase.co/rest/v1/rpc/v2_read_class_assignment', async route => {
         if (failedRead) return route.fallback();
         failedRead = true;
         await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Temporary connection failure', code: 'PGRST000' }) });
@@ -104,6 +104,6 @@ try {
     const selected=await scoredPage.locator('.learning-match-column').first().getByRole('button').first().innerText();
     await scoredPage.locator('.learning-match-column').first().getByRole('button',{name:selected,exact:true}).click();await scoredPage.locator('.learning-match-column').nth(1).getByRole('button',{name:`Meaning of ${selected.toLowerCase()}`,exact:true}).click();
     await scoredPage.getByText('1 of 50 original answers saved. Passing target: 80%.',{exact:true}).waitFor();
-    assert.equal(scored.calls.some(call=>['start_student_activity_attempt_owned_v1','start_versioned_activity_progress_owned_v1'].includes(call.name)),false,'published scoring bypasses legacy attempt writes');assert.ok(scored.calls.some(call=>call.name==='prepare_student_learning_task_owned_v1'));assert.deepEqual(scored.errors,[]);await scoredPage.close();
+    assert.equal(scored.calls.some(call=>['start_student_activity_attempt_owned_v1','start_versioned_activity_progress_owned_v1','v2_start_activity_attempt'].includes(call.name)),false,'published scoring bypasses legacy attempt writes');assert.ok(scored.calls.some(call=>call.name==='v2_learning_prepare'));assert.deepEqual(scored.errors,[]);await scoredPage.close();
     console.log('Actual student Units → published vocabulary → activity menu → Matching controller passed; transient activity vocabulary failures recover without sign-out; no activity completed.');
 } finally { await browser?.close(); server?.kill(); }

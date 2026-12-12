@@ -12,7 +12,7 @@ try {
     const page = await browser.newPage();
     const fixture = await installStudentAssignedFlowFixture(page);
     let unavailable = true;
-    await page.route('https://fixture.supabase.co/rest/v1/rpc/my_school_access_v1', route => unavailable
+    await page.route('https://fixture.supabase.co/rest/v1/rpc/v2_my_school_access', route => unavailable
         ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Temporary school access failure' }) })
         : route.fallback());
     await page.goto(`${baseUrl}/student.html#/units`);

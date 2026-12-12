@@ -35,7 +35,7 @@ try {
             if (url.hostname === 'teacher-feature-fixture.supabase.co' && ['PUT', 'PATCH', 'DELETE'].includes(request.method())) mutations.push(url.pathname);
             if (url.pathname.includes('/rpc/') && /\/(?:save|submit|update|delete|create|publish|claim|report|spend)_/.test(url.pathname)) mutations.push(url.pathname);
         });
-        await page.route('https://teacher-feature-fixture.supabase.co/rest/v1/rpc/list_vocabulary_metadata_school_v1', async route => {
+        await page.route('https://teacher-feature-fixture.supabase.co/rest/v1/rpc/v2_list_vocabulary_metadata', async route => {
             if (holdCatalog) { entered.resolve(); await release.promise; }
             await route.fulfill({ json: [] });
         });

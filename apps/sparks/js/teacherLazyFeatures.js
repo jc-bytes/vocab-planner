@@ -221,7 +221,7 @@ const featureDefinitions = {
                         manager.setActiveTeacherTab(area);
                     },
                     syncSettingsRail(area, tab) {
-                        manager.syncTeacherSettingsRail(area, tab);
+                        manager.syncTeacherSettingsRail?.(area, tab);
                     },
                     writeDataRoute(area, tab, options = {}) {
                         manager.setRoute({ view: area, tab }, options);

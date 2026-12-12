@@ -89,7 +89,7 @@ try {
     let releaseClasses;
     const classesReady = new Promise(resolve => { releaseClasses = resolve; });
     const pauseClasses = async route => { await classesReady; await route.continue(); };
-    await page.route('**/rest/v1/rpc/my_teaching_classes_v1', pauseClasses);
+    await page.route('**/rest/v1/rpc/v2_my_teaching_classes', pauseClasses);
     await page.reload({ waitUntil: 'domcontentloaded' });
     const loadingSelector = page.locator('#student-subject-picker .student-subject-trigger');
     await loadingSelector.waitFor();
@@ -97,7 +97,7 @@ try {
     await page.screenshot({ path: `${output}/refresh-loading.png`, fullPage: true });
     releaseClasses();
     await page.waitForFunction(() => document.querySelector('#student-subject-picker .student-subject-trigger')?.disabled === false);
-    await page.unroute('**/rest/v1/rpc/my_teaching_classes_v1', pauseClasses);
+    await page.unroute('**/rest/v1/rpc/v2_my_teaching_classes', pauseClasses);
 
     await page.locator('#vocab-list .student-classwork-spark-card, #vocab-list .student-classwork-spark-row').first().waitFor();
     await page.locator('#vocab-list .student-classwork-spark-card, #vocab-list .student-classwork-spark-row').first().click();

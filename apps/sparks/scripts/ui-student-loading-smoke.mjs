@@ -15,11 +15,11 @@ try {
  await context.route('**/student.html*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("connect-src 'self'",`connect-src 'self' ${config.url}`)});});
  page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
  let releaseClasses;const classGate=new Promise(resolve=>releaseClasses=resolve);
- const hold=async route=>{await classGate;await route.continue();};await page.route('**/rest/v1/rpc/my_teaching_classes_v1',hold);
+ const hold=async route=>{await classGate;await route.continue();};await page.route('**/rest/v1/rpc/v2_my_teaching_classes',hold);
  await page.goto(`${baseUrl}/student.html#/menu`);await page.locator('#login-email').fill(AUDIT_STUDENT_EMAIL);await page.locator('#login-password').fill(AUDIT_PASSWORD);await page.locator('#student-login-form button[type=submit]').click();
  await page.locator('#main-menu-view.active .student-dashboard-skeleton').waitFor();await mkdir(out,{recursive:true});await page.screenshot({path:`${out}/dashboard.png`,fullPage:true});
  assert.equal(await page.locator('#student-subject-picker .student-loading-line').count(),1);
- releaseClasses();await page.waitForFunction(()=>document.querySelector('#main-menu-view')?.getAttribute('aria-busy')==='false');await page.unroute('**/rest/v1/rpc/my_teaching_classes_v1',hold);
+ releaseClasses();await page.waitForFunction(()=>document.querySelector('#main-menu-view')?.getAttribute('aria-busy')==='false');await page.unroute('**/rest/v1/rpc/v2_my_teaching_classes',hold);
  for(const [route,kind] of [['menu','dashboard'],['units','months'],['units?trimester=IIIT&month=october','units'],['unit/assignment.test','unit'],['units?trimester=IIIT&month=october','rows'],['units?trimester=IIIT','month-rows'],['sparks','months'],['sparks?spark=test','sparks'],['arcade','arcade'],['unit/assignment.test/activity/flashcards','activity']]) {
   await page.evaluate(kind=>localStorage.setItem('student_vocabulary_view_mode',kind.endsWith('rows')?'rows':'cards'),kind);
   let releaseSettings;const gate=new Promise(resolve=>releaseSettings=resolve);

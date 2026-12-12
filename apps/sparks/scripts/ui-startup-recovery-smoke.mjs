@@ -28,7 +28,7 @@ try {
             await route.fulfill({ response, body: html });
         });
         let unavailable = true, reads = 0, failureStatus = 503;
-        await context.route('**/rest/v1/rpc/my_school_access_v1', route => {
+        await context.route('**/rest/v1/rpc/v2_my_school_access', route => {
             reads++;
             return unavailable ? route.fulfill({ status: failureStatus, json: { message: 'Temporary local test outage' } }) : route.continue();
         });

@@ -46,7 +46,7 @@ try {
             await page.locator('#teacher-student-profile-view.active #student-profile-content:not(.hidden)').waitFor();
             assert.match(await page.locator('#detail-student-name').innerText(), /Fixture Student/);
             assert.equal(requests.length, 1);
-            assert.ok(f.calls.includes('class_roster_v1')); assert.ok(f.calls.includes('get_student_progress_school_v3'));
+            assert.ok(f.calls.includes('v2_class_roster')); assert.ok(f.calls.includes('v2_get_student_progress'));
             await page.evaluate(() => teacherApp.clearStudentProgressSessionState());
             assert.deepEqual(await page.evaluate(() => teacherApp.allStudentData), []);
         }

@@ -66,7 +66,7 @@ try {
         window.sparkSchoolRoles = [];
         supabaseService.init = async () => {};
         supabaseService.getClient = () => ({ rpc(name) {
-            if (name !== 'my_school_access_v1') throw new Error(`Unexpected fixture RPC: ${name}`);
+            if (name !== 'v2_my_school_access' && name !== 'my_school_access_v1') throw new Error(`Unexpected fixture RPC: ${name}`);
             const result = { data: { platformAdmin: false, schools: [{ id: 'school-smoke', active: true, roles: window.sparkSchoolRoles }] }, error: null };
             const query = { then(resolve) { return Promise.resolve(result).then(resolve); }, abortSignal() { return query; } };
             return query;

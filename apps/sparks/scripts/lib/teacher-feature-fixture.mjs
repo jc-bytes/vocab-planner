@@ -28,7 +28,7 @@ export async function installTeacherFeatureFixture(page) {
         else if (name === 'list_student_identity_roster_school_v1' || name === 'v2_list_student_identity_roster') data = roster;
         else if (name === 'list_student_progress_summaries_school_v1' || name === 'v2_list_student_progress_summaries') data = { items: roster, total: 1, limit: 100, offset: 0 };
         else if (name === 'list_student_roster_filters_school_v1' || name === 'v2_list_student_roster_filters') data = { grades: ['6'], classes: [{ grade: '6', section: 'A' }] };
-        else if (name === 'get_student_progress_school_v3' || name === 'v2_get_student_progress_school') data = roster[0];
+        else if (name === 'get_student_progress_school_v3' || name === 'v2_get_student_progress' || name === 'v2_get_student_progress_school') data = roster[0];
         else if (name === 'teacher_student_insight_v1' || name === 'v2_teacher_student_insight') data = { assignments: [] };
         await route.fulfill({ status: 200, json: data, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-expose-headers': 'content-range', 'content-range': '0-0/1' } });
     });

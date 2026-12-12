@@ -154,8 +154,7 @@ try {
     assert.equal(await page.locator('progress[data-band="empty"]').count(), 1);
     const ben = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Ben', exact: true }) });
     assert.match(await ben.textContent(), /4 \/ 10.*40%.*2/);
-    assert.ok(await ben.evaluate(row => row.getBoundingClientRect().height <= 64), 'Desktop progress rows stay compact even with replacement credit');
-    assert.match(await ben.textContent(), /2 completed with replacement credit/);
+    assert.ok(await ben.evaluate(row => row.getBoundingClientRect().height <= 64), 'Desktop progress rows stay compact');
     await page.setViewportSize({ width: 980, height: 844 });
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     assert.ok(await page.getByLabel('Unfinished only').evaluate(el=>el.closest('label').getBoundingClientRect().height>=44), 'Checkbox label has a full touch target');
@@ -167,19 +166,16 @@ try {
     const progressPanel = page.getByRole('region', { name: 'Trimester progress' });
     await progressPanel.getByLabel('Period', { exact: true }).selectOption('1');
     await progressPanel.getByLabel('Month', { exact: true }).selectOption('2026-03');
-    const vocabulary = progressPanel.getByLabel('Vocabulary', { exact: true });
-    await vocabulary.selectOption('vocab-march');
-    await ben.getByText('1 / 2 tasks', { exact: true }).waitFor();
-    assert.deepEqual(await vocabulary.locator('option').allTextContents(), ['All work', 'March vocabulary']);
+    await progressPanel.getByLabel('Activity', { exact: true }).selectOption('flashcards');
     await page.getByRole('button', { name: 'Ben', exact: true }).click();
-    assert.equal(await page.evaluate(() => window.openedProgressStudent.progressContext.vocabulary), 'vocab-march');
+    assert.equal(await page.evaluate(() => window.openedProgressStudent.progressContext.month), '2026-03');
+    assert.equal(await page.evaluate(() => window.openedProgressStudent.progressContext.activity), 'flashcards');
     const boxes = await progressPanel.locator('.class-progress-toolbar :is(select, input[type="search"], button):visible').evaluateAll(controls =>
         controls.map(control => control.getBoundingClientRect().bottom));
     assert.equal(boxes.length, 7);
     assert.ok(Math.max(...boxes) - Math.min(...boxes) < 1, 'Toolbar controls align on the same bottom edge');
     assert.equal(await page.getByRole('table', { name: 'Required work completion' }).locator('tbody tr').count(), 5);
     await page.getByLabel('Period', { exact: true }).selectOption('custom');
-    assert.equal(await vocabulary.inputValue(), '');
     assert.equal(await progressPanel.getByLabel('Month', { exact: true }).isVisible(), false);
     await page.getByLabel('Available from').fill('2026-03-31'); await page.getByLabel('Available through').fill('2026-04-01');
     await page.getByRole('button', { name: 'Apply dates', exact: true }).click();

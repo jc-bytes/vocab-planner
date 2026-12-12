@@ -14,9 +14,9 @@ try {
   if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
   const result=await handle(route.request().postDataJSON());return route.fulfill({status:result.status||200,headers,json:result.data});
  });
- await route('vocabulary_publication_state_v1',()=>({data:{name:'Cells',revision:3,publicationErrors:[],assignments:[{id:'a',className:'6A',title:'Cells',hasLibraryChanges:true,hasWork:true},{id:'b',className:'6B',title:'Cells',hasLibraryChanges:true,hasWork:false}]}}));
- await route('preview_vocabulary_change_v1',request=>({data:{token:'reviewed',request:request.p_request,assignments:request.p_request.assignmentIds.map(id=>({id})),requiredActivities:['flashcards','matching','quiz'],notice:'Completed work and published grades remain saved.'}}));
- await route('apply_vocabulary_change_v1',request=>{
+ await route('v2_vocabulary_publication_state',()=>({data:{name:'Cells',revision:3,publicationErrors:[],assignments:[{id:'a',className:'6A',title:'Cells',hasLibraryChanges:true,hasWork:true},{id:'b',className:'6B',title:'Cells',hasLibraryChanges:true,hasWork:false}]}}));
+ await route('v2_preview_vocabulary_change',request=>({data:{token:'reviewed',request:request.p_request,assignments:request.p_request.assignmentIds.map(id=>({id})),requiredActivities:['flashcards','matching','quiz'],notice:'Completed work and published grades remain saved.'}}));
+ await route('v2_apply_vocabulary_change',request=>{
   calls.push(request);if(fail){fail=false;return {status:503,data:{message:'Connection interrupted. Retry the same reviewed request.'}};}
   return {data:{changes:[{assignmentId:'a'}],studentRecordsDeleted:0}};
  });

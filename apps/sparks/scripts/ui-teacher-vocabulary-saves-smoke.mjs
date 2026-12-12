@@ -30,15 +30,25 @@ try {
         page.on('request', request => requests.push(new URL(request.url()).pathname));
         await page.route(url => /\/(?:rest|auth|storage|functions)\/v1\//.test(url.pathname) && url.hostname !== host,
             route => { forbidden.push(route.request().url()); return route.abort(); });
-        await page.route(`https://${host}/rest/v1/rpc/save_vocabulary_revision_v1`, async route => {
+        await page.route(`https://${host}/rest/v1/rpc/v2_save_material`, async route => {
             if (route.request().method() !== 'POST') return route.fallback();
-            posts.push({ ...route.request().postDataJSON().p_payload, school_id: route.request().postDataJSON().p_school_id }); entered.resolve();
+            const req = route.request().postDataJSON();
+            const auth = route.request().headers().authorization || '';
+            const tokenSub = auth.startsWith('Bearer ') ? JSON.parse(Buffer.from(auth.split('.')[1] || '', 'base64url').toString('utf8')).sub : undefined;
+            const payload = req.p_payload || {
+                id: req.p_slug, name: req.p_title, description: req.p_description,
+                grades: (req.p_grades || []).map(String), trimester: req.p_trimester,
+                month: req.p_month, week: req.p_week, teacher_subject_id: req.p_subject_id,
+                words: req.p_content?.words || [], activity_settings: req.p_content?.activitySettings || {},
+                owner_id: tokenSub
+            };
+            posts.push({ ...payload, school_id: req.p_school_id }); entered.resolve();
             const reopened = scenario.startsWith('reopened-');
             if (['publish', 'initial-quota-healthy', 'stale-session'].includes(scenario) || (reopened && posts.length === 1)) await release.promise;
             if (['dual-failure-publish', 'initial-quota-failure', 'stale-session'].includes(scenario)
                 || (scenario === 'reopened-failure' && posts.length === 1))
                 return route.fulfill({ status: 403, headers, json: { code: '42501', message: 'Fixture cloud unavailable.' } });
-            return route.fulfill({ status: 200, headers, json: { ...route.request().postDataJSON().p_payload, content_revision: route.request().postDataJSON().p_expected_revision + 1 } });
+            return route.fulfill({ status: 200, headers, json: { ...payload, content_revision: (req.p_expected_revision ?? 0) + 1 } });
         });
         try {
             await page.goto(`${baseUrl}/teacher.html#/teacher/overview`);

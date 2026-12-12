@@ -43,7 +43,7 @@ try {
             if (request.url().startsWith('https://fixture.supabase.co/rest/v1/')
                 && ['PATCH', 'PUT', 'DELETE'].includes(request.method())) mutations.push(new URL(request.url()).pathname);
         });
-        await page.route('https://fixture.supabase.co/rest/v1/weekly_sparks?**', async route => {
+        await page.route(/https:\/\/fixture\.supabase\.co\/rest\/v1\/(?:v_)?weekly_sparks\?/, async route => {
             const request = route.request(), url = new URL(request.url());
             assert.equal(request.method(), 'GET', 'Spark fixture permits reads only');
             assert.equal(url.searchParams.get('school_id'), `eq.${fixture.ids.school}`, 'actual repository preserves school scope');
@@ -62,7 +62,7 @@ try {
                     : outcome === 'empty' ? [] : [sparkRow(subject)]) });
         });
         // A returning learner's real cloud snapshot avoids the unrelated first-login bonus write.
-        await page.route(/https:\/\/fixture\.supabase\.co\/rest\/v1\/rpc\/get_own_student_progress(?:_summary)?_v2$/, route => route.fulfill({
+        await page.route(/https:\/\/fixture\.supabase\.co\/rest\/v1\/rpc\/(?:v2_get_own_student_progress|v2_get_own_summary|get_own_student_progress(?:_summary)?_v2)$/, route => route.fulfill({
             contentType: 'application/json', body: JSON.stringify({ user_id: fixture.ids.user, coins: 1,
                 coinData: { balance: 1, giftCoins: 0, totalEarned: 1, totalSpent: 0, totalGifted: 0 }, coinHistory: [],
                 studentProfile: { firstName: 'Fixture', lastName: 'Student', grade: '9', group: 'A' },
@@ -70,7 +70,7 @@ try {
                     ['flashcards', 'matching', 'fill-in-blank'].map(type => [type, { score: 100, isComplete: true, verified: true }])),
                     states: {}, images: {}, wordHunt: {} } } })
         }));
-        await page.route('https://fixture.supabase.co/rest/v1/student_spark_responses?**', route => route.fulfill({ contentType: 'application/json', body: '[]' }));
+        await page.route(/https:\/\/fixture\.supabase\.co\/rest\/v1\/(?:student_spark_responses\?|rpc\/v2_list_own_spark_responses$)/, route => route.fulfill({ contentType: 'application/json', body: '[]' }));
         try {
             await page.goto(`${baseUrl}/student.html#/menu`);
             await page.waitForFunction(() => window.studentApp?.authInitialized && !studentApp.routing.isApplyingRoute);

@@ -47,12 +47,12 @@ async function installFixture(page, name) {
         title: 'G9 T3 W05 - A reliable source', release_at: '2026-10-01T12:00:00Z', close_at: '2026-10-02T12:00:00Z' };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
         'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': 'content-range' };
-    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/class_assignments', route => {
+    await page.route(url => url.hostname === 'fixture.supabase.co' && (url.pathname === '/rest/v1/v_class_assignments' || url.pathname === '/rest/v1/class_assignments'), route => {
         const data = Number(new URL(route.request().url()).searchParams.get('offset')) > 0 ? [] : [spark,
             { id: fixture.ids.assignment, class_id: fixture.ids.class, kind: 'vocabulary', title: fixture.detail.title, release_at: '2026-10-22T12:00:00Z' }];
         return route.fulfill({ status: 200, headers: { ...headers, 'content-range': `0-${Math.max(0, data.length - 1)}/${data.length}` }, json: data });
     });
-    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/rpc/read_class_assignment_v1', route => {
+    await page.route(url => url.hostname === 'fixture.supabase.co' && url.pathname === '/rest/v1/rpc/v2_read_class_assignment', route => {
         const data = route.request().postDataJSON()?.p_assignment_id === spark.id ? { ...spark,
             content: { sparkText: 'Evidence helps us verify whether a claim is reliable.', whyItMatters: 'Check the source before sharing.',
                 question: 'Why should a reader check the source?', checkMode: 'reading_only' } } : fixture.detail;

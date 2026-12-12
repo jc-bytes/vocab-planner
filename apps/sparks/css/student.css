@@ -3712,6 +3712,10 @@ select:focus,
  * they are not alternative shell breakpoints and must not override this state contract.
  */
 @media (max-width: 1120px) {
+    html:has(body .app-container #student-tab-shell:not(.hidden)) {
+        scroll-padding-top: 80px;
+    }
+
     html body .app-container:has(#student-tab-shell:not(.hidden)) {
         display: block;
         grid-template-columns: none;

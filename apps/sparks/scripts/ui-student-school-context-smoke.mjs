@@ -14,9 +14,9 @@ try{
   let releaseA,releaseAssignmentA,delayA=false,hangCalendar=false;const lateCalendars=[];const scopes=[];
   const client={rpc(name,args){
    let promise;
-   if(name==='my_school_access_v1')promise=Promise.resolve({data:{schools:[{id:'a',name:'A',active:true,roles:['student'],grade:'6',section:'A'},{id:'b',name:'B',active:true,roles:['student'],grade:'9',section:'C'}]}});
-   else if(name==='my_school_invitations_v1')promise=Promise.resolve({data:[]});
-   else if(name==='read_class_assignment_v1'){const data={id:args.p_assignment_id,school_id:args.p_assignment_id,kind:'vocabulary',materialId:'material',title:args.p_assignment_id,content:{words:[{word:'Snapshot'}]}};promise=args.p_assignment_id==='a'?new Promise(resolve=>{releaseAssignmentA=()=>resolve({data});}):Promise.resolve({data});}
+   if(name==='v2_my_school_access'||name==='my_school_access_v1')promise=Promise.resolve({data:{schools:[{id:'a',name:'A',active:true,roles:['student'],grade:'6',section:'A'},{id:'b',name:'B',active:true,roles:['student'],grade:'9',section:'C'}]}});
+   else if(name==='v2_my_school_invitations'||name==='my_school_invitations_v1')promise=Promise.resolve({data:[]});
+   else if(name==='v2_read_class_assignment'||name==='read_class_assignment_v1'){const data={id:args.p_assignment_id,school_id:args.p_assignment_id,kind:'vocabulary',materialId:'material',title:args.p_assignment_id,content:{words:[{word:'Snapshot'}]}};promise=args.p_assignment_id==='a'?new Promise(resolve=>{releaseAssignmentA=()=>resolve({data});}):Promise.resolve({data});}
    else {scopes.push(args.p_school_id);const data={schoolCalendar:{schoolYear:args.p_school_id==='a'?2026:2027}};promise=hangCalendar?new Promise(resolve=>{lateCalendars.push(()=>resolve({data}));}):delayA&&args.p_school_id==='a'?new Promise(resolve=>{releaseA=()=>resolve({data});}):Promise.resolve({data});}
    const query={then:(...args)=>promise.then(...args),abortSignal:()=>query};return query;
   }};

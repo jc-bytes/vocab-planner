@@ -26,13 +26,21 @@ try {
         await page.addInitScript(mode => localStorage.setItem('teacher_vocabulary_view_modes', JSON.stringify({ month: mode })), mode);
         await page.route(url => /\/(?:rest|auth|storage|functions)\/v1\//.test(url.pathname) && url.hostname !== host, route => { forbidden.push(route.request().url()); return route.abort(); });
         await page.route('**/vocabularies/manifest.json*', route => route.fulfill({ json: { vocabularies: [] } }));
-        await page.route(`https://${host}/rest/v1/rpc/list_vocabulary_metadata_school_v1`, route => route.fulfill({ status: 200, headers, json: [{ ...cloud, wordCount: cloud.words.length }] }));
-        await page.route(url => url.hostname === host && (url.pathname === '/rest/v1/vocabularies' || url.pathname === '/rest/v1/rpc/save_vocabulary_revision_v1'), route => {
+        await page.route(`https://${host}/rest/v1/rpc/v2_list_vocabulary_metadata`, route => route.fulfill({ status: 200, headers, json: [{ ...cloud, wordCount: cloud.words.length }] }));
+        await page.route(url => url.hostname === host && (url.pathname === '/rest/v1/v_vocabularies' || url.pathname === '/rest/v1/vocabularies' || url.pathname === '/rest/v1/rpc/v2_save_material'), route => {
             if (route.request().method() === 'POST') {
-                const request = route.request().postDataJSON(); const payload = request.p_payload; posts.push(payload);
+                const request = route.request().postDataJSON();
+                const payload = request.p_payload || {
+                    id: request.p_slug, name: request.p_title, description: request.p_description,
+                    grades: (request.p_grades || []).map(String), trimester: request.p_trimester,
+                    month: request.p_month, week: request.p_week, teacher_subject_id: request.p_subject_id,
+                    words: request.p_content?.words || [], activity_settings: request.p_content?.activitySettings || {},
+                    activitySettings: request.p_content?.activitySettings || {}
+                };
+                posts.push(payload);
                 if (failing) return route.fulfill({ status: 403, headers, json: { code: '42501', message: 'Fixture cloud failure.' } });
                 cloud = { ...unit, ...payload, subjectSlug: ids.subject };
-                return route.fulfill({ status: 200, headers, json: { ...payload, content_revision: request.p_expected_revision + 1 } });
+                return route.fulfill({ status: 200, headers, json: { ...payload, content_revision: (request.p_expected_revision ?? 0) + 1 } });
             }
             if (route.request().method() === 'GET') {
                 reads++;

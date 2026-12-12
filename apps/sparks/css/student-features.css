@@ -2087,7 +2087,7 @@
 }
 
 .app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) .arcade-container {
-    align-items: center;
+    align-items: safe center;
 }
 
 #game-selection {

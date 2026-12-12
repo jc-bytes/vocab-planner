@@ -41,7 +41,7 @@
 
 .arcade-container {
     min-height: min(560px, calc(100svh - 190px));
-    align-content: center;
+    align-content: safe center;
 }
 
 #game-selection {
