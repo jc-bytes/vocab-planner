@@ -34,7 +34,7 @@ const writes = new Set([
 ]);
 
 export function createTeacherWorkspaceCache({ repository, getAccountId, queryService = serverStateQuery,
-    staleTime }) {
+    staleTime = undefined }) {
     const key = ['teacher', 'workspace'];
     const invalidateWorkspaceCache = () => {
         const accountId = getAccountId();

@@ -4,7 +4,18 @@ export function isAccessFailure(error) {
     return [401, 403].includes(Number(error?.status ?? error?.statusCode)) || error?.code === '42501';
 }
 
-export function showSectionLoadError(container, { label = 'this section', retry, current = () => true, keepContent = false, hasPreviousContent = keepContent, error } = {}) {
+/**
+ * @param {Element | null} container
+ * @param {{
+ *   label?: string,
+ *   retry?: () => Promise<any> | void,
+ *   current?: () => boolean,
+ *   keepContent?: boolean,
+ *   hasPreviousContent?: boolean,
+ *   error?: any
+ * }} [options]
+ */
+export function showSectionLoadError(container, { label = 'this section', retry = undefined, current = () => true, keepContent = false, hasPreviousContent = keepContent, error = undefined } = {}) {
     if (!container || !current()) return;
     container.querySelector('[data-section-recovery]')?.remove();
     const denied = isAccessFailure(error);

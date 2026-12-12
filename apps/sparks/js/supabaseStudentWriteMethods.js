@@ -52,6 +52,7 @@ export function installSupabaseStudentWriteMethods(service, {
                         ({ studentWriteOperations } = await loadOperations());
                     } catch (cause) {
                         assertCurrent();
+                        /** @type {SparksError} */
                         const error = new Error('Activity request files could not load.', { cause });
                         error.code = 'CLIENT_MODULE_LOAD_FAILED';
                         throw error;

@@ -32,7 +32,11 @@ export function trackPasswordSessions(client) {
     return state;
 }
 
-export function capturePasswordChangeIntent(client, { session, isCurrent = () => true } = {}) {
+/**
+ * @param {any} client
+ * @param {{ session?: any, isCurrent?: () => boolean }} [options]
+ */
+export function capturePasswordChangeIntent(client, { session = undefined, isCurrent = () => true } = {}) {
     const state = trackPasswordSessions(client);
     const source = session || state.session;
     if (!source?.user?.id || !source.access_token || !source.refresh_token) throw changed();

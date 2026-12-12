@@ -22,7 +22,8 @@ export function createSchoolRepository(getClient, getSession = () => null, owner
             return ownedSchoolSettingWrite(getClient, name, snapshot, { ...options, signal, session, getSession });
         }, { signal: options.signal, timeoutMs: options.timeoutMs || 30000, label: 'Saving school settings' });
     }
-    async function rpc(name, args = {}, { signal } = {}) {
+    /** @param {string} name @param {Record<string, any>} [args] @param {{ signal?: AbortSignal }} [options] */
+    async function rpc(name, args = {}, { signal = undefined } = {}) {
         const client = await getClient();
         if (signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
         let query = sparksSchema(client).rpc(name, args);
@@ -43,7 +44,7 @@ export function createSchoolRepository(getClient, getSession = () => null, owner
         setSettings: (schoolId, settings, options) => write('v2_set_school_settings', { p_school_id: schoolId, p_settings: settings }, options),
         createSchool: ({ name, timezone, adminEmail, requestId }, options) => write('v2_create_school_with_admin_invitation', { p_name: name.trim(), p_timezone: timezone, p_admin_email: adminEmail.trim().toLowerCase(), p_request_id: requestId }, options),
         setSchoolActive: (schoolId, active, options) => write('v2_set_school_active', { p_school_id: schoolId, p_active: active }, options),
-        listMembersPage: (schoolId, { search = '', limit = 25, offset = 0, signal } = {}) => rpc('v2_list_school_members_page', { p_school_id: schoolId, p_search: search, p_limit: limit, p_offset: offset }, { signal }),
+        listMembersPage: (schoolId, { search = '', limit = 25, offset = 0, signal = undefined } = {}) => rpc('v2_list_school_members_page', { p_school_id: schoolId, p_search: search, p_limit: limit, p_offset: offset }, { signal }),
         listMembers: (schoolId, options) => rpc('v2_list_school_members', { p_school_id: schoolId }, options),
         setMember: (schoolId, userId, roles, active = true, placement, options) => write('v2_set_school_member', { p_school_id: schoolId, p_user_id: userId, p_roles: roles, p_active: active, ...(placement ? { p_grade: placement.grade ?? null, p_section: placement.section ?? null } : {}) }, options),
         replaceInitialAdminInvitation: (schoolId, email, options) => write('v2_replace_initial_school_admin_invitation', { p_school_id: schoolId, p_email: email.trim() }, options),

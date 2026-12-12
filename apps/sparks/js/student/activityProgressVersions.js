@@ -44,6 +44,7 @@ export const progressConflictMessage = 'A newer activity save is already in Spar
 export function acceptedActivityProgress(reply, p) {
     if (!p?.progressSave) return reply;
     if (reply?.status === 'stale' || reply?.status === 'finished') {
+        /** @type {SparksError} */
         const error = new Error(progressConflictMessage);
         error.code = 'ACTIVITY_PROGRESS_CONFLICT';
         error.currentProgress = reply.progress;
@@ -51,6 +52,7 @@ export function acceptedActivityProgress(reply, p) {
     }
     if (!reply || !['saved','retained','duplicate'].includes(reply.status) || !reply.progress ||
         (reply.revision !== p.progressSave.base + 1 && !(reply.status === 'duplicate' && reply.acceptedRevision === p.progressSave.base + 1))) {
+        /** @type {SparksError} */
         const error = new Error('The activity server did not acknowledge this save.');
         error.code = 'EMPTY_ACTIVITY_RESPONSE';
         throw error;

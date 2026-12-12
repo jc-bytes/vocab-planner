@@ -21,7 +21,8 @@ function profileWriteGuard(service, userId) {
 
 export function installSupabaseAuthProfileMethods(supabaseService, options = {}) {
     installSupabaseCoreMethods(supabaseService);
-    Object.assign(supabaseService, {
+    /** @type {ThisType<SparksSupabaseService> & Record<string, any>} */
+    const authProfileMethods = {
     async signInWithPassword(email, password) {
         invalidatePasswordChangeIntents(this.client);
         await this.init();
@@ -157,8 +158,8 @@ export function installSupabaseAuthProfileMethods(supabaseService, options = {})
         });
 
         return () => data.subscription.unsubscribe();
-    },
-
-    });
+    }
+    };
+    Object.assign(supabaseService, authProfileMethods);
     installLazyTeacherProfileMethods(supabaseService, options);
 }

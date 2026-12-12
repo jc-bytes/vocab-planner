@@ -13,7 +13,9 @@ export const SPARK_RESPONSE_MIN_LENGTH = 12;
 
 export function normalizeSparkCheckMode(value) {
     const mode = String(value || '').trim();
-    return Object.values(SPARK_CHECK_MODES).includes(mode) ? mode : SPARK_CHECK_MODES.OPTIONAL;
+    return /** @type {readonly string[]} */ (Object.values(SPARK_CHECK_MODES)).includes(mode)
+        ? mode
+        : SPARK_CHECK_MODES.OPTIONAL;
 }
 
 export function normalizeSparkQuestions(value) {

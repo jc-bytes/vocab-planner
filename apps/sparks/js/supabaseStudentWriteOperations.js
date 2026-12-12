@@ -10,6 +10,7 @@ const requireRpcResult = (mapper, data, error) => {
 };
 
 function createOwnerMismatchError() {
+    /** @type {SparksError} */
     const error = new Error('The authenticated student does not own this saved browser work.');
     error.code = 'SYNC_OWNER_MISMATCH';
     error.status = 403;
@@ -53,7 +54,8 @@ function assertCoinOperationCurrent(options) {
     if (options.isCurrent && !options.isCurrent()) throw new DOMException('Coin session changed', 'AbortError');
 }
 
-export const studentWriteOperations = Object.freeze({
+/** @type {ThisType<SparksSupabaseService> & Record<string, any>} */
+const studentWriteOperationsDef = {
     submitStudentActivityProgress: async function submitStudentActivityProgress(payload = {}, options = {}) {
         if (payload.progressSave) {
             const { base, predecessor } = payload.progressSave;
@@ -197,6 +199,7 @@ export const studentWriteOperations = Object.freeze({
             && Number.isInteger(purchase.coinCost) && purchase.coinCost > 0 && purchase.coinCost <= 10000
             && purchase.coinWallet?.userId === ownerUserId && Number.isInteger(purchase.coinWallet.coins) && purchase.coinWallet.coins >= 0
             && purchase.arcadeTime?.userId === ownerUserId && Number.isInteger(purchase.arcadeTime.availableSeconds) && purchase.arcadeTime.availableSeconds >= 0) return result;
+        /** @type {SparksError} */
         const invalid = new Error('Arcade receipt recovery returned an invalid response.');
         invalid.code = 'INVALID_ARCADE_RECOVERY_RESPONSE';
         throw invalid;
@@ -270,4 +273,6 @@ export const studentWriteOperations = Object.freeze({
         const { data, error } = await request;
         return requireRpcResult(mapScoreRow, data, error);
     }
-});
+};
+
+export const studentWriteOperations = Object.freeze(studentWriteOperationsDef);

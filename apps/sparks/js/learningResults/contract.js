@@ -27,6 +27,7 @@ export const LIMITS = Object.freeze({
 });
 const encoder = new TextEncoder();
 export function fail(code, field = '', message = code) {
+    /** @type {SparksError} */
     const error = new Error(message);
     error.code = code;
     error.field = field;

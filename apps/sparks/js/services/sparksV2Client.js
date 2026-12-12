@@ -19,7 +19,7 @@ export const V2_ACTIVITY_TYPES = Object.freeze({
 });
 
 export function createSparksV2Client(getClient) {
-    async function callRpc(fnName, params = {}, { signal } = {}) {
+    async function callRpc(fnName, params = {}, { signal = undefined } = {}) {
         const client = await getClient();
         let query = client.schema('sparks').rpc(fnName, params);
         if (signal && typeof query.abortSignal === 'function') {
@@ -290,7 +290,7 @@ export function createSparksV2Client(getClient) {
         },
 
         // Zero-storage v2 view queries (backing repositories without duplicating tables)
-        async queryView(viewName, buildQuery, { signal } = {}) {
+        async queryView(viewName, buildQuery, { signal = undefined } = {}) {
             const client = await getClient();
             let query = client.schema('sparks').from(viewName);
             query = buildQuery(query);

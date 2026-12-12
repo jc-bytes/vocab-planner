@@ -1,8 +1,13 @@
 import { isSupabaseConfigured } from '../../config/supabase-config.js';
 import { normalizeUser } from './supabaseValues.js';
 
+/**
+ * @param {Record<string, any>} service
+ * @returns {SparksSupabaseService}
+ */
 export function installSupabaseCoreMethods(service) {
-    return Object.assign(service, {
+    /** @type {ThisType<SparksSupabaseService> & Record<string, any>} */
+    const methods = {
         async init() {
             if (this.initPromise) return this.initPromise;
             if (this.client && this.initialized) return this;
@@ -51,7 +56,8 @@ export function installSupabaseCoreMethods(service) {
         getCurrentUser() {
             return this.currentUser;
         }
-    });
+    };
+    return /** @type {SparksSupabaseService} */ (Object.assign(service, methods));
 }
 
 export const supabaseService = installSupabaseCoreMethods({

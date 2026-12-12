@@ -2,7 +2,11 @@ import { schoolContext } from './schoolContext.js';
 
 // Capture before the first await. Initialization may discover a cached account;
 // subsequent imports and requests must retain that initialized identity.
-export function captureSupabaseOperation(service, { signal, isCurrent, context = schoolContext } = {}) {
+/**
+ * @param {SparksSupabaseService} service
+ * @param {{ signal?: AbortSignal, isCurrent?: () => boolean, context?: typeof schoolContext }} [options]
+ */
+export function captureSupabaseOperation(service, { signal = undefined, isCurrent = undefined, context = schoolContext } = {}) {
     const authGeneration = service.authIdentityGeneration || 0;
     const schoolGeneration = context.getGeneration();
     let owner = service.currentUser;

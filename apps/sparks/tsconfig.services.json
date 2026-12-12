@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "strict": false,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": [
+    "js/types/**/*.d.ts",
+    "js/services/**/*.js",
+    "js/ui/**/*.js",
+    "config/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist-desktop",
+    "js/games",
+    "src-tauri"
+  ]
+}

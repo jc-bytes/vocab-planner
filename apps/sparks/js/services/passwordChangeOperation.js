@@ -5,8 +5,19 @@ import { sparksSchema } from './supabaseValues.js';
 
 // An isolated memory-only Auth client cannot read or replace the next account's
 // browser session. Do not sign it out: that could revoke the original session.
+/**
+ * @param {any} intent
+ * @param {string} password
+ * @param {{
+ *   signal?: AbortSignal,
+ *   clearFlag?: boolean,
+ *   config?: SparksSupabaseConfig,
+ *   fetch?: typeof globalThis.fetch,
+ *   createClient?: typeof createClient
+ * }} [options]
+ */
 export async function updatePasswordForIntent(intent, password, {
-    signal, clearFlag = false, config = resolveSupabaseConfig(), fetch: transport = globalThis.fetch,
+    signal = undefined, clearFlag = false, config = resolveSupabaseConfig(), fetch: transport = globalThis.fetch,
     createClient: makeClient = createClient
 } = {}) {
     const snapshot = readPasswordChangeIntent(intent);
@@ -25,7 +36,8 @@ export async function updatePasswordForIntent(intent, password, {
             assertCurrent();
             // setSession can refresh an expired token. Never rotate the shared
             // session's refresh token from this short-lived client.
-            if (new URL(url).pathname.endsWith('/token')) {
+            const requestUrl = typeof url === 'string' || url instanceof URL ? url : url.url;
+            if (new URL(requestUrl).pathname.endsWith('/token')) {
                 throw new Error('Your password session expired. Sign in or request a new recovery link.');
             }
             return transport(url, { ...init, signal });

@@ -2,9 +2,12 @@ import { readMySchoolAccess } from './schoolAccessRead.js';
 
 const defaultSchoolAccessRepository = { getAccess: options => readMySchoolAccess(options) };
 
-const emptyAccess = () => Object.freeze({ platformAdmin: false, schools: Object.freeze([]) });
+const emptyAccess = () => Object.freeze({ platformAdmin: /** @type {boolean} */ (false), schools: Object.freeze([]) });
 // Selected school is a routing preference. All permissions remain server enforced.
-export function createSchoolContext({ repository = defaultSchoolAccessRepository, storage } = {}) {
+/**
+ * @param {{ repository?: { getAccess: (options?: { signal?: AbortSignal }) => Promise<any> }, storage?: Storage }} [options]
+ */
+export function createSchoolContext({ repository = defaultSchoolAccessRepository, storage = undefined } = {}) {
     let accountId = null, schoolId = null, access = emptyAccess(), generation = 0, controller;
     const listeners = new Set();
     const key = id => `sparks:school:${id}`;
@@ -13,7 +16,8 @@ export function createSchoolContext({ repository = defaultSchoolAccessRepository
     const notify = () => { for (const listener of listeners) listener(api); };
     const invalidate = () => { generation++; controller?.abort(); controller = null; };
     const api = Object.freeze({
-        async load(id = accountId, { signal } = {}) {
+        /** @param {string | null} [id] @param {{ signal?: AbortSignal }} [options] */
+        async load(id = accountId, { signal = undefined } = {}) {
             signal?.throwIfAborted();
             invalidate();
             const run = generation;

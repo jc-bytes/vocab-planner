@@ -165,7 +165,7 @@ export const vocabularyRepository = {
         const { classroomRepository } = await import('./classroomRepository.js');
         assertCurrent();
         const request = { operation: 'archive', assignmentIds: [] };
-        const preview = await classroomRepository.previewVocabularyChange(id, request);
+        const preview = await classroomRepository.previewVocabularyChange(id, request, options);
         assertCurrent();
         return classroomRepository.applyVocabularyChange(id, request, preview.token, crypto.randomUUID(), { ...options, ownerUserId: identity.userId });
     }

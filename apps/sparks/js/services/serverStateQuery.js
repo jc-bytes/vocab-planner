@@ -157,14 +157,16 @@ export function createServerStateQuery({
         });
     }
 
-    function setData({ accountId, key = [], scope = 'school', updater } = {}) {
+    /** @param {{ accountId: string, key?: any[], scope?: string, updater: any }} [options] */
+    function setData({ accountId = '', key = [], scope = 'school', updater = undefined } = /** @type {any} */ ({})) {
         if (typeof updater !== 'function' && updater === undefined) {
             throw new TypeError('Setting server-state data requires a value or updater function.');
         }
         return queryClient.setQueryData(serverStateQueryKey(accountId, key, scope), updater);
     }
 
-    function invalidate({ accountId, key = [], scope = 'school', exact = false, cancelPending = false } = {}) {
+    /** @param {{ accountId: string, key?: any[], scope?: string, exact?: boolean, cancelPending?: boolean }} [options] */
+    function invalidate({ accountId = '', key = [], scope = 'school', exact = false, cancelPending = false } = /** @type {any} */ ({})) {
         const filters = {
             queryKey: serverStateQueryKey(accountId, key, scope),
             exact

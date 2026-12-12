@@ -33,7 +33,8 @@ function normalizeTeacherProgressRecord(record, { detailed = false } = {}) {
     return result;
 }
 
-export const teacherProfileOperations = Object.freeze({
+/** @type {ThisType<SparksSupabaseService> & Record<string, any>} */
+const teacherProfileOperationsDef = {
     async listStudentProgressSummaries(operation, {
         limit = 100,
         offset = 0,
@@ -43,8 +44,8 @@ export const teacherProfileOperations = Object.freeze({
     } = {}) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
-        const pageLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 100, 1), 200);
-        const pageOffset = Math.max(Number.parseInt(offset, 10) || 0, 0);
+        const pageLimit = Math.min(Math.max(Number.parseInt(String(limit), 10) || 100, 1), 200);
+        const pageOffset = Math.max(Number.parseInt(String(offset), 10) || 0, 0);
         const { data, error } = await runTeacherRpc(this, operation, 'v2_list_student_progress_summaries', { p_school_id: schoolId,
             p_limit: pageLimit,
             p_offset: pageOffset,
@@ -121,7 +122,7 @@ export const teacherProfileOperations = Object.freeze({
         if (error) throw error;
         return normalizeTeacherProgressRecord(Array.isArray(data) ? data[0] : data, { detailed: true });
     },
-    async setStudentActivityLateOverride(operation, attemptId, { excused, reason = '' } = {}) {
+    async setStudentActivityLateOverride(operation, attemptId, { excused = false, reason = '' } = {}) {
         operation.assertCurrent();
         const params = { p_attempt_id: attemptId, p_excused: Boolean(excused), p_reason: String(reason || '').trim() };
         const data = await runOwnedMutation(() => this.client, client => sparksSchema(client).rpc('v2_set_late_override', params), {
@@ -129,7 +130,7 @@ export const teacherProfileOperations = Object.freeze({
         });
         return Array.isArray(data) ? data[0] : data;
     },
-    async getStudentsProgressForTeacher(operation, userIds = [], { signal } = {}) {
+    async getStudentsProgressForTeacher(operation, userIds = [], { signal = undefined } = {}) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();
         signal?.throwIfAborted();
@@ -172,4 +173,6 @@ export const teacherProfileOperations = Object.freeze({
         if (data?.error) throw new Error(data.error);
         return data;
     }
-});
+};
+
+export const teacherProfileOperations = Object.freeze(teacherProfileOperationsDef);

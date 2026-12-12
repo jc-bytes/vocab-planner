@@ -91,8 +91,8 @@ jobs:
           done
       - name: Lint Sparks v2 schema
         run: supabase db lint --local --schema sparks --level error
-      - name: Static lint, formatting, cycle, and CSS hygiene checks
-        run: npm run lint && npm run check:cycles && npm run check:css && npm run format:check
+      - name: Static lint, typecheck, formatting, cycle, and CSS hygiene checks
+        run: npm run lint && npm run typecheck && npm run check:cycles && npm run check:css && npm run format:check
       - name: Unit tests and catalog validation
         run: npm run test:unit && npm run catalog:validate
       - name: Dependency audit including build and test tools

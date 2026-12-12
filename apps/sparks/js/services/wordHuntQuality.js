@@ -3,6 +3,10 @@ export const WORD_HUNT_TEXT_RULES = Object.freeze({
     example: Object.freeze({ minChars: 18, minWords: 4 })
 });
 
+/**
+ * @param {string} value
+ * @param {{ minChars: number, minWords: number }} [rules]
+ */
 export function hasMeaningfulWordHuntText(value, rules = WORD_HUNT_TEXT_RULES.definition) {
     const text = String(value || '').trim();
     if (text.length < rules.minChars) return false;

@@ -25,17 +25,29 @@ function afterCursor(order, row) {
 export const DEFAULT_MAX_COLLECTION_PAGES = 100;
 export const DEFAULT_MAX_COLLECTION_ROWS = 50_000;
 
+/**
+ * @param {() => Promise<any>} getClient
+ * @param {(client: any, countOptions?: { count: 'exact' }) => any} build
+ * @param {{
+ *   order: Array<[string, boolean?]>,
+ *   signal?: AbortSignal,
+ *   client?: any,
+ *   maxPages?: number,
+ *   maxRows?: number,
+ *   onPage?: ((rows: any[], meta: { page: number, totalRows: number }) => void | Promise<void>) | null
+ * }} [options]
+ */
 export async function readCollection(
     getClient,
     build,
     {
         order,
-        signal,
-        client,
+        signal = undefined,
+        client = undefined,
         maxPages = DEFAULT_MAX_COLLECTION_PAGES,
         maxRows = DEFAULT_MAX_COLLECTION_ROWS,
         onPage = null
-    } = {}
+    } = /** @type {any} */ ({})
 ) {
     if (!order?.length || order.some(([column]) => !/^[a-z_][a-z0-9_]*$/.test(column))) {
         throw new TypeError('Collections require explicit cursor columns ending in a unique key.');

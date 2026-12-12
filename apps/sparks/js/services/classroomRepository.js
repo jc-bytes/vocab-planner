@@ -76,12 +76,12 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
             p_school_id: getSchoolId(), p_assignment_id: assignmentId, p_student_id: studentId,
             p_activity_type: activityType, p_offset: offset
         }, options),
-        classProgress: (classId, from, to, { activity, ...options } = {}) => {
+        classProgress: (classId, from, to, { activity = undefined, ...options } = {}) => {
             const args = { p_school_id: getSchoolId(), p_class_id: classId, p_from: from, p_to: to };
             if (!activity) return rpc('v2_teacher_class_progress', args, options);
             return rpc('v2_teacher_class_progress', { ...args, p_activity_type: activity === 'reading-check' ? '' : activity }, options);
         },
-        listProgressVocabulary: (classId, { signal } = {}) => collection((client, count) =>
+        listProgressVocabulary: (classId, { signal = undefined } = {}) => collection((client, count) =>
             sparksSchema(client).from('v_class_assignments').select('id,title,kind,release_at,withdrawn', count)
                 .eq('class_id', classId).eq('school_id', getSchoolId()).eq('kind', 'vocabulary').eq('withdrawn', false)
                 .lte('release_at', new Date().toISOString()), [['release_at', false], ['id']], signal),
@@ -201,7 +201,7 @@ export function createClassroomRepository(getClient, getSchoolId = requireSchool
             writeRpc('v2_publish_class_material', { p_class_ids: classIds, p_kind: kind, p_material_id: materialId,
                 p_release_at: releaseAt, p_expected_revision: expectedRevision, p_publication_key: publicationKey, p_due_at: dueAt, p_close_at: closeAt }, options),
         vocabularyPublicationState: (materialId, options) => rpc('v2_vocabulary_publication_state', { p_school_id: getSchoolId(), p_material_id: materialId }, options),
-        previewVocabularyChange: (materialId, request, options) => rpc('v2_preview_vocabulary_change', { p_school_id: getSchoolId(), p_material_id: materialId, p_request: request }, options),
+        previewVocabularyChange: (materialId, request, options = {}) => rpc('v2_preview_vocabulary_change', { p_school_id: getSchoolId(), p_material_id: materialId, p_request: request }, options),
         applyVocabularyChange: (materialId, request, token, requestKey, options) => writeRpc('v2_apply_vocabulary_change', { p_school_id: getSchoolId(), p_material_id: materialId, p_request: request, p_preview_token: token, p_request_key: requestKey }, options),
         auditVocabularyPublications: options => rpc('v2_audit_vocabulary_publications', { p_school_id: getSchoolId() }, options),
         withdrawAssignment: (assignmentId, options) => writeRpc('v2_withdraw_assignment', { p_assignment_id: assignmentId }, options)

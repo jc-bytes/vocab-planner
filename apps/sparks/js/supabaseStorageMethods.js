@@ -4,9 +4,10 @@ import {
 } from './services/supabaseValues.js';
 
 export function installSupabaseStorageMethods(supabaseService) {
-    Object.assign(supabaseService, {
+    /** @type {ThisType<SparksSupabaseService> & Record<string, any>} */
+    const storageMethods = {
     buildWordHuntImagePath({
-        assignmentId,
+        assignmentId = '',
         userId = this.currentUser?.uid,
         word = 'word'
     } = {}) {
@@ -78,6 +79,7 @@ export function installSupabaseStorageMethods(supabaseService) {
         }
 
         return data;
-    },
-    });
+    }
+    };
+    Object.assign(supabaseService, storageMethods);
 }
