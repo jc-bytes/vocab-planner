@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { ensureViteServer } from './lib/local-vite-server.mjs';
 import { installStudentAssignedFlowFixture } from './lib/student-assigned-flow-fixture.mjs';
-const port = Number(process.env.UI_STUDENT_RUNTIME_PORT || 19866);
+const port = Number(process.env.UI_STUDENT_RUNTIME_PORT || 19896);
 const baseUrl = `http://127.0.0.1:${port}`;
 const built = process.env.UI_STUDENT_RUNTIME_DIST === '1';
 const manifest = built ? JSON.parse(await readFile(new URL('../dist-desktop/.vite/manifest.json', import.meta.url), 'utf8')) : null;

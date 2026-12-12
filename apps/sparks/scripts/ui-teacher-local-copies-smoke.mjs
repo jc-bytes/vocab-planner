@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { ensureViteServer } from './lib/local-vite-server.mjs';
 import { installTeacherFeatureFixture, teacherFeatureIds as ids } from './lib/teacher-feature-fixture.mjs';
-const port = Number(process.env.UI_TEACHER_LOCAL_COPIES_PORT || 19913), baseUrl = `http://127.0.0.1:${port}`;
+const port = Number(process.env.UI_TEACHER_LOCAL_COPIES_PORT || 19923), baseUrl = `http://127.0.0.1:${port}`;
 const built = process.env.UI_TEACHER_LOCAL_COPIES_DIST === '1', host = 'teacher-feature-fixture.supabase.co';
 const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': 'content-range' };
 const unit = { id: 'recovery-copy-unit', name: 'Recovery networks', subjectSlug: ids.subject, grades: ['6'], trimester: 'IT', month: 'march', week: 1,
