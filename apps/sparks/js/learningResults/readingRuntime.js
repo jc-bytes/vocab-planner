@@ -5,6 +5,11 @@ export class ReadingLearningRuntime extends VocabularyLearningRuntime {
         super(options);
         this.content = options.content || {};
         this.section = this.session.attempt.readingSection || 'reading';
+        this.refreshTimeout = null;
+        this.refreshing = false;
+        this.stopReadingUpdates = null;
+        this.flushOnHide = null;
+        this.reconnect = null;
         if (this.session.attempt.readingDevice) {
             this.stopReadingUpdates = this.coordinator.store.onReadingChange?.(id => {
                 if (id === this.session.attempt.id) this.scheduleReadingRefresh();

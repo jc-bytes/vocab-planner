@@ -156,9 +156,9 @@ export function mountLearningResult({
     confirmed = false,
     passingTarget = 80,
     kind = 'ranked_full',
-    onRetry,
-    onReview,
-    board
+    onRetry = undefined,
+    onReview = undefined,
+    board = undefined
 }) {
     const section = element('section', undefined, 'learning-result'),
         heading = element('h2', confirmed ? 'Your result' : 'Your saved result');

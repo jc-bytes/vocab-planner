@@ -72,6 +72,9 @@ export function recoveryAt(attempt, throughSequence) {
     return recoverableState(attempt, state, throughSequence);
 }
 // Small upload batches bound device hashing work and hosted transaction time.
+/**
+ * @param {{ attempt: any, head: any, intent: any, operationId: string, maxEvents?: number, requestLimit?: number }} options
+ */
 export async function buildCheckpoint({
     attempt,
     head,

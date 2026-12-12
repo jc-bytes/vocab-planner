@@ -17,7 +17,7 @@ export function spellingGame({root,word,opportunity,runtime}) {
     }
     if(activity==='wordle'){
         const guesses=[...(data.guesses || [])],history=node('ol',undefined,'learning-guesses');
-        for(const guess of guesses){const row=node('li'),remaining=[...expected],states=[...guess].map((char,i)=>{if(char===expected[i]){remaining[i]=null;return 'correct';}return '';});
+        for(const guess of guesses){const row=node('li'),remaining=[...expected];const states=/** @type {Array<'correct' | 'present' | 'absent' | ''>} */ ([...guess].map((char,i)=>{if(char===expected[i]){remaining[i]=null;return 'correct';}return '';}));
             [...guess].forEach((char,i)=>{if(!states[i]){const found=remaining.indexOf(char);if(found>=0){states[i]='present';remaining[found]=null;}else states[i]='absent';}const cell=node('span',char.toUpperCase(),`learning-letter ${states[i]}`);cell.setAttribute('aria-label',`${char}, ${states[i]}`);row.append(cell);});history.append(row);}
         root.append(node('p',`Guess the ${expected.length}-letter word in six guesses.`),history);
         const form=node('form'),{wrapper,input}=textInput('Next guess');input.maxLength=expected.length;form.append(wrapper);root.append(form);const feedback=node('p');feedback.setAttribute('role','status');form.append(feedback);

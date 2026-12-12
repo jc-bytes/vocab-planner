@@ -23,12 +23,18 @@ export class LearningCoordinator {
         owner,
         store = new LearningStore({ activeOwner: owner }),
         repository = learningResultsRepository,
-        prepareAssets,
-        now,
+        prepareAssets = undefined,
+        now = undefined,
         newSeed = seed,
         online = () => globalThis.navigator?.onLine !== false
     }) {
-        Object.assign(this, { owner, store, repository, prepareAssets, now, newSeed, online });
+        this.owner = owner;
+        this.store = store;
+        this.repository = repository;
+        this.prepareAssets = prepareAssets;
+        this.now = now;
+        this.newSeed = newSeed;
+        this.online = online;
         this.sync = new LearningSync({ store, repository, activeOwner: owner });
         this.delivery = new LearningDelivery({ sync: this.sync, store, activeOwner: owner });
     }
@@ -120,7 +126,7 @@ export class LearningCoordinator {
         const session = new LearningSession({ attempt, store: this.store, owner: this.owner, now: this.now });
         return this.refreshReading(session);
     }
-    async refreshReading(session, { signal } = {}) {
+    async refreshReading(session, { signal } = /** @type {{ signal?: AbortSignal }} */ ({})) {
         const owner = this.owner();
         this.assertOwner(owner);
         if (
@@ -178,7 +184,7 @@ export class LearningCoordinator {
         this.assertOwner(owner);
         return result;
     }
-    async recover(attemptId, { signal } = {}) {
+    async recover(attemptId, { signal } = /** @type {{ signal?: AbortSignal }} */ ({})) {
         const owner = this.owner();
         this.assertOwner(owner);
         const existing = await this.store.get('learningAttempts', owner, attemptId);

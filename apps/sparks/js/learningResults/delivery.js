@@ -15,14 +15,18 @@ export function learningFailure(error) {
 // Uses the existing owner/session scheduler. The learning outbox retains its own immutable requests.
 export class LearningDelivery {
     constructor({ sync, store, activeOwner, now = () => Date.now(), random = Math.random }) {
-        Object.assign(this, { sync, store, activeOwner, now, random });
+        this.sync = sync;
+        this.store = store;
+        this.activeOwner = activeOwner;
+        this.now = now;
+        this.random = random;
     }
     register(queue) {
         return queue.registerDrain('learning-results', ({ ownerUserId, signal }) =>
             this.run(ownerUserId, { signal })
         );
     }
-    async run(owner, { signal } = {}) {
+    async run(owner, { signal } = /** @type {{ signal?: AbortSignal }} */ ({})) {
         if (!owner || owner !== this.activeOwner()) fail('OWNER_CHANGED');
         for (let failures = 0; failures < 4; failures++) {
             try {

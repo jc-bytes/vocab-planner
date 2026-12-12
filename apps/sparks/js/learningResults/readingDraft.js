@@ -48,7 +48,10 @@ export function loadReadingSnapshot(attempt, snapshot) {
     );
 }
 
-export function saveReadingEdit(session, { draft, phase, choice } = {}) {
+export function saveReadingEdit(
+    session,
+    { draft, phase, choice } = /** @type {{ draft?: any, phase?: any, choice?: any }} */ ({})
+) {
     return session.enqueue(async () => {
         session.assertOwner();
         const prior = session.attempt;

@@ -136,6 +136,7 @@ export class LearningSession {
                 next.updatedAt = Date.now();
                 next.state.phase = (typeof phase === 'function' ? phase(next) : phase) || next.state.phase;
                 const state = recoverableState(next, next.state, next.events.length);
+                /** @type {Record<string, any>[]} */
                 const intents = [
                     {
                         id: this.newId(),

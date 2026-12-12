@@ -3,7 +3,7 @@ export function bindLearningVisibility({
     session,
     root,
     isCurrent = () => true,
-    onError = () => {},
+    onError = _error => {},
     onHide = () => {},
     onResume = () => {},
     document: doc = document,

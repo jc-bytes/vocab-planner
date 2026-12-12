@@ -134,6 +134,12 @@ export async function extendHash(hash, events) {
     }
     return hash;
 }
+/**
+ * @param {string} operationId
+ * @param {any} payload
+ * @param {number} [limit=LIMITS.request]
+ * @param {string | null} [ownerUserId=null]
+ */
 export function rpcArguments(operationId, payload, limit = LIMITS.request, ownerUserId = null) {
     const args = {
         p_operation_id: uuid(operationId),

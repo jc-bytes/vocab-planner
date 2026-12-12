@@ -8,6 +8,9 @@ import { $, $$, createElement, escapeHtml } from './ui/dom.js';
 
 export { $, $$, createElement, escapeHtml, notifications };
 
+/**
+ * @param {ParentNode} [root=document]
+ */
 export function refreshIcons(root = document) {
     const iconRoot = root?.querySelectorAll ? root : document;
     window.lucide?.createIcons?.({ root: iconRoot });
@@ -213,9 +216,10 @@ export function closeModal(elementOrSelector, options = {}) {
 
 function initPasswordToggles() {
     document.querySelectorAll('.password-toggle').forEach((button) => {
+        if (!(button instanceof HTMLElement)) return;
         const inputId = button.getAttribute('aria-controls');
         const input = inputId ? document.getElementById(inputId) : button.closest('.password-field')?.querySelector('input');
-        if (!input || button.dataset.passwordToggleReady === 'true') return;
+        if (!(input instanceof HTMLInputElement) || button.dataset.passwordToggleReady === 'true') return;
 
         button.dataset.passwordToggleReady = 'true';
         button.setAttribute('aria-pressed', 'false');
@@ -241,4 +245,4 @@ if (document.readyState === 'loading') {
     initPasswordToggles();
 }
 
-window.addEventListener('load', refreshIcons);
+window.addEventListener('load', () => refreshIcons());

@@ -40,7 +40,12 @@ export function isAllGradeSpark(spark) {
     return SPARK_GRADE_LEVELS.every(grade => targetGrades.includes(grade));
 }
 
+/**
+ * @param {Record<string, any>} [value={}]
+ * @param {{ defaultSubjectSlug?: string }} [options={}]
+ */
 export function normalizeSparkRecord(value = {}, { defaultSubjectSlug = 'technology' } = {}) {
+    /** @type {Record<string, any>} */
     const source = value && typeof value === 'object' ? value : {};
     const requestedType = source.sparkType || source.spark_type;
     const status = SPARK_STATUSES.has(source.status) ? source.status : 'draft';

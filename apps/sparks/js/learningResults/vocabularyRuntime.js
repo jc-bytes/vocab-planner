@@ -9,11 +9,24 @@ import { mountLearningResult } from './presenter.js';
 import { bindLearningVisibility } from './lifecycle.js';
 import '../../css/learning-results.css';
 export class VocabularyLearningRuntime {
-    constructor({ root, session, coordinator, onSaved = () => {}, isCurrent = () => true, onRetry }) {
-        Object.assign(this, { root, session, coordinator, onSaved, isCurrent, onRetry });
+    constructor({
+        root,
+        session,
+        coordinator,
+        onSaved = () => {},
+        isCurrent = () => true,
+        onRetry = undefined
+    }) {
+        this.root = root;
+        this.session = session;
+        this.coordinator = coordinator;
+        this.onSaved = onSaved;
+        this.isCurrent = isCurrent;
+        this.onRetry = onRetry;
         this.busy = false;
         this.destroyed = false;
         this.pendingDraft = null;
+        this.draftTimeout = null;
         this.cleanup = null;
         this.resultView = null;
         this.flashcardStudy = null;
@@ -92,7 +105,9 @@ export class VocabularyLearningRuntime {
         if (!this.current() || this.busy) return;
         this.busy = true;
         this.root.setAttribute('aria-busy', 'true');
-        const controls = [...this.body.querySelectorAll('button,input,textarea')].filter(el => !el.disabled);
+        const controls = /** @type {Array<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>} */ ([
+            ...this.body.querySelectorAll('button,input,textarea')
+        ]).filter(el => !el.disabled);
         controls.forEach(el => (el.disabled = true));
         try {
             await this.flushDraft();

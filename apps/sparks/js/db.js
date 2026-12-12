@@ -120,6 +120,7 @@ export class ImageDB {
         const ownerUserId = normalizeStudentOwnerId(value);
         if (ownerUserId) return ownerUserId;
         if (options.explicit === true) {
+            /** @type {SparksError} */
             const error = new Error('Browser storage requires a valid student owner.');
             error.code = 'INVALID_STORAGE_OWNER';
             throw error;
@@ -238,6 +239,7 @@ export class ImageDB {
         }
 
         if (ownerRecords.length >= MAX_SYNC_QUEUE_RECORDS) {
+            /** @type {SparksError} */
             const error = new Error('Offline sync storage is full. Reconnect before saving more work.');
             error.code = 'SYNC_QUEUE_FULL';
             await tx.done;

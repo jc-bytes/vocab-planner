@@ -1,19 +1,39 @@
 import { integer, fail } from './contract.js';
 import { SIMPLE_LOWERCASE } from './unicodeLowercaseV1.js';
+/**
+ * @param {bigint} a
+ * @param {bigint} b
+ * @returns {bigint}
+ */
 function gcd(a, b) {
     while (b) [a, b] = [b, a % b];
     return a;
 }
+/**
+ * @param {number | bigint} n
+ * @param {number | bigint} [d=1n]
+ * @returns {{ n: bigint, d: bigint }}
+ */
 export function fraction(n, d = 1n) {
-    n = BigInt(n);
-    d = BigInt(d);
-    if (d <= 0n || n < 0n) fail('INVALID_FRACTION');
-    const g = gcd(n, d);
-    return { n: n / g, d: d / g };
+    const num = BigInt(n);
+    const den = BigInt(d);
+    if (den <= 0n || num < 0n) fail('INVALID_FRACTION');
+    const g = gcd(num, den);
+    return { n: num / g, d: den / g };
 }
+/**
+ * @param {{ n: bigint, d: bigint }} a
+ * @param {{ n: bigint, d: bigint }} b
+ * @returns {{ n: bigint, d: bigint }}
+ */
 export function add(a, b) {
     return fraction(a.n * b.d + b.n * a.d, a.d * b.d);
 }
+/**
+ * @param {{ n: bigint, d: bigint }} a
+ * @param {number | bigint} d
+ * @returns {{ n: bigint, d: bigint }}
+ */
 export function divide(a, d) {
     return fraction(a.n, a.d * BigInt(d));
 }

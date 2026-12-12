@@ -31,10 +31,17 @@ export class LearningSync {
         now = () => Date.now(),
         timeoutMs = 30000
     }) {
-        Object.assign(this, { store, repository, activeOwner, newId, requestLimit, now, timeoutMs });
+        this.store = store;
+        this.repository = repository;
+        this.activeOwner = activeOwner;
+        this.newId = newId;
+        this.requestLimit = requestLimit;
+        this.now = now;
+        this.timeoutMs = timeoutMs;
         this.running = null;
+        this.currentOperationId = null;
     }
-    async drain(owner, { signal } = {}) {
+    async drain(owner, { signal } = /** @type {{ signal?: AbortSignal }} */ ({})) {
         signal?.throwIfAborted();
         if (this.running && (this.running.owner !== owner || this.running.controller.signal.aborted)) {
             await this.running.work.catch(() => {});
@@ -306,6 +313,7 @@ export class LearningSync {
                     this.check(owner, signal);
                     const next = structuredClone(attempt);
                     loadReadingSnapshot(next, snapshot);
+                    /** @type {Record<string, any>} */
                     let patch = {
                         readingRemote: snapshot,
                         readingBase: next.readingBase,
@@ -345,8 +353,9 @@ export class LearningSync {
             this.check(owner, signal);
             if (operation.kind === 'readingDraft') {
                 const snapshot = validateReadingSnapshot(response),
-                    sent = JSON.parse(request.p_payload),
-                    patch = { readingRemote: snapshot };
+                    sent = JSON.parse(request.p_payload);
+                /** @type {Record<string, any>} */
+                const patch = { readingRemote: snapshot };
                 if (['saved', 'resolved'].includes(snapshot.status)) {
                     // A replay may return a newer editor's current snapshot. This edit only owns base + 1.
                     if (snapshot.revision < sent.baseRevision + 1) fail('INVALID_RECEIPT');
@@ -465,6 +474,7 @@ export class LearningSync {
                 (operation.kind === 'submit' && response.status !== 'confirmed')
             )
                 fail('INVALID_RECEIPT');
+            /** @type {Record<string, any>} */
             const patch = { serverHead: head };
             if (operation.kind === 'submit' && response.status === 'confirmed') {
                 patch.confirmed = true;

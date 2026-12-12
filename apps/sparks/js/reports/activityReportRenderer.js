@@ -330,6 +330,7 @@ export const activityReportMethods = {
         const cardWidth = (contentWidth - cardGap) / 2;
         [['BEST SCORE', `${score}%`], ['STATUS', 'Completed']].forEach(([label, value], index) => {
             const x = margin + (index * (cardWidth + cardGap));
+            /** @type {[number, number, number]} */
             const fill = index === 0 ? [238, 242, 255] : [236, 253, 245];
             pdf.setFillColor(...fill);
             pdf.roundedRect(x, y, cardWidth, 70, 6, 6, 'F');
