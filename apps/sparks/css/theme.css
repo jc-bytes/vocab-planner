@@ -117,7 +117,7 @@
     --color-on-primary: var(--color-on-brand);
     --color-primary-container: #4d8eff;
     --color-tertiary: var(--color-accent);
-    --color-xp: #e4f222;
+    --color-xp: #fbbf24;
     --color-glass-stroke: var(--color-border);
     --glass-panel: var(--color-surface-raised);
     --glass-panel-strong: rgba(25, 27, 66, 0.9);
@@ -125,7 +125,7 @@
     --glass-blur: 24px;
     --glow-primary: 0 18px 38px -24px rgba(173, 198, 255, 0.9);
     --glow-secondary: 0 18px 38px -24px rgba(221, 183, 255, 0.85);
-    --glow-xp: 0 14px 34px -24px rgba(228, 242, 34, 0.95);
+    --glow-xp: 0 14px 30px -22px rgba(251, 191, 36, 0.7);
 
     /* Resolve compatibility aliases in the student scope. */
     --primary-color: var(--color-brand);

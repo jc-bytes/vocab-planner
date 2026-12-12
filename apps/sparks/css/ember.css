@@ -23,6 +23,10 @@
 
 .student-top-bar .student-sidebar-context:has(.ember-context-help, .ember-help-button) { gap:12px; }
 .student-top-bar :is(.ember-context-help, .ember-help-button) { flex:0 0 auto; min-height:44px; padding:8px 12px; white-space:nowrap; }
+@media (min-width:1121px) {
+ .student-top-bar :is(.ember-context-help, .ember-help-button) { margin-right:auto; min-height:36px; padding:6px 12px; border-color:rgba(255,255,255,0.08); background:rgba(255,255,255,0.025); color:#94a3b8; font-size:0.8rem; font-weight:600; }
+ .student-top-bar :is(.ember-context-help, .ember-help-button):hover { border-color:rgba(255,255,255,0.16); background:rgba(255,255,255,0.06); color:#eef3ff; }
+}
 @media (max-width:1120px) {
  .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar:has(.ember-context-help, .ember-help-button) { display:flex; padding:8px 12px; }
  .student-top-bar:has(.ember-context-help, .ember-help-button) > .student-sidebar-context { display:flex; align-items:center; gap:8px; width:100%; min-width:0; }

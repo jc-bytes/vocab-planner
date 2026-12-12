@@ -2738,7 +2738,7 @@ select:focus,
 .coin-badge {
     background: rgba(5, 11, 25, 0.82);
     color: var(--color-xp);
-    text-shadow: 0 0 16px rgba(228, 242, 34, 0.32);
+    text-shadow: 0 0 14px rgba(251, 191, 36, 0.24);
 }
 
 .icon-btn {
@@ -3255,7 +3255,7 @@ select:focus,
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tabs {
         display: grid !important;
-        gap: 10px !important;
+        gap: 4px !important;
         width: 100% !important;
         padding: 0 !important;
         border: 0 !important;
@@ -3267,23 +3267,26 @@ select:focus,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
         justify-content: flex-start !important;
         width: 100% !important;
-        min-height: 44px !important;
-        padding: 0 12px !important;
-        border: 1px solid transparent !important;
-        border-right: 4px solid transparent !important;
-        border-radius: 10px !important;
+        min-height: 38px !important;
+        padding: 0 10px !important;
+        border: 0 !important;
+        border-radius: 8px !important;
         background: transparent !important;
-        color: rgba(218, 226, 253, 0.76) !important;
+        color: rgba(203, 213, 225, 0.74) !important;
         box-shadow: none !important;
+    }
+
+    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab:hover,
+.student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab:hover {
+        background: rgba(255, 255, 255, 0.045) !important;
+        color: #eef3ff !important;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        border-color: rgba(173, 198, 255, 0.2) !important;
-        border-right-color: var(--color-primary) !important;
-        background: rgba(173, 198, 255, 0.12) !important;
-        color: #eef3ff !important;
-        box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.08) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #f8fafc !important;
+        box-shadow: none !important;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-context,
@@ -3995,7 +3998,7 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         --student-shell-sidebar-width: 240px;
         --student-shell-frame-gap: 12px;
         --student-shell-topbar-height: 52px;
-        --student-shell-chrome-bg: #081225;
+        --student-shell-chrome-bg: #0a0e18;
         --student-sidebar-transition-duration: 280ms;
         --student-sidebar-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
         display: block !important;
@@ -4037,8 +4040,9 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar > .student-sidebar-context {
         display: flex !important;
         align-items: center !important;
+        justify-content: flex-end !important;
         order: 0 !important;
-        flex: 0 0 auto !important;
+        flex: 1 1 auto !important;
         width: auto !important;
         min-width: 0 !important;
         margin: 0 20px 0 0 !important;
@@ -4066,9 +4070,9 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         min-height: 44px !important;
         max-height: 44px !important;
         padding: 5px 9px !important;
-        border: 1px solid rgba(173, 198, 255, 0.14) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
         border-radius: 10px !important;
-        background: rgba(5, 11, 25, 0.54) !important;
+        background: rgba(255, 255, 255, 0.03) !important;
         box-shadow: none !important;
     }
 
@@ -4254,10 +4258,10 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         border: 0 !important;
         border-radius: 22px !important;
         background:
-            radial-gradient(circle at 8% 5%, rgba(93, 83, 255, 0.13), transparent 36%),
-            linear-gradient(145deg, rgba(14, 25, 52, 0.98), rgba(6, 14, 31, 0.99)) !important;
+            radial-gradient(circle at 8% 4%, rgba(99, 102, 241, 0.06), transparent 34%),
+            linear-gradient(155deg, #101624 0%, #0b111e 100%) !important;
         box-shadow:
-            inset 0 0 0 1px rgba(173, 198, 255, 0.08),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.06),
             0 24px 70px -50px rgba(0, 0, 0, 0.95) !important;
         background-clip: padding-box !important;
         transition: margin-left var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
@@ -4335,7 +4339,7 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         border: 0 !important;
         border-radius: 0 !important;
         background: transparent !important;
-        color: #e8ff2f !important;
+        color: var(--color-xp, #fbbf24) !important;
         font-size: 1rem !important;
         font-weight: 800 !important;
         box-shadow: none !important;
@@ -5333,7 +5337,7 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
     letter-spacing: 0.08em;
 }
 .student-arcade-balance strong {
-    color: #dfff00;
+    color: var(--color-xp, #fbbf24);
     font-size: 0.85rem;
 }
 @media (min-width: 1121px) {
@@ -5369,7 +5373,7 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
 #vocab-list > .student-page-skeleton { grid-column: 1 / -1; width: 100%; min-width: 0; }
 
 /* Reserve the sidebar frame immediately during session refresh. */
-html body .app-container.student-session-loading:has(#student-tab-shell:not(.hidden)) > main { transition: none !important; }
+html body .app-container.student-session-loading:has(#student-tab-shell:not(.hidden)) > :is(main, header.app-header.student-app-header) { transition: none !important; }
 
 /* Keep the shared button cascade ahead of the entry-level design-system rules. */
 .flashcard-start-question {
