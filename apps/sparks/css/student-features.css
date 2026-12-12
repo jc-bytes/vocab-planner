@@ -2367,15 +2367,6 @@
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     }
 
-    .menu-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: var(--spacing-md) !important;
-    }
-
-    .menu-card {
-        padding: var(--spacing-lg) var(--spacing-md) !important;
-    }
-
     .student-dashboard-heading {
         align-items: flex-start;
         flex-direction: column;
@@ -2866,10 +2857,6 @@
     color: #fee2e2;
 }
 
-    .menu-grid {
-        grid-template-columns: 1fr !important;
-    }
-
     .student-subject-picker {
         width: 100%;
     }
@@ -2915,7 +2902,7 @@
     }
 
     .login-container {
-        min-height: auto !important;
+        min-height: auto;
     }
 
     .modal {
@@ -3199,7 +3186,7 @@
 .ember-spotlight-popup img { object-fit: contain; }
 .ember-spotlight-popup h2 { font-size: 1.1rem; margin: 0 0 8px; }
 .ember-spotlight-popup p { margin: 0; line-height: 1.4; }
-.ember-spotlight-count { font-size: .75rem; color: #cbd5e1; margin-bottom: 5px !important; }
+.ember-spotlight-popup .ember-spotlight-count { font-size: .75rem; color: #cbd5e1; margin-bottom: 5px; }
 .ember-spotlight-popup nav { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
 .ember-spotlight-popup button { min-height: 44px; padding: 8px 12px; }
 .ember-spotlight-popup button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }

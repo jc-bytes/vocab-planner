@@ -2544,100 +2544,6 @@ select:focus,
     display: grid;
 }
 
-/* Phase 2: student shell and dashboard hierarchy */
-@media (min-width: 901px) {
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header {
-        position: sticky;
-        top: 0;
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        align-self: start;
-        display: grid;
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto 1fr;
-        gap: 28px;
-        min-height: 100vh;
-        margin: 0;
-        padding: 40px 20px;
-        border-right: 1px solid rgba(173, 198, 255, 0.14);
-        border-bottom: 0;
-        background:
-            linear-gradient(90deg, rgba(8, 16, 34, 0.98), rgba(8, 16, 34, 0.74)),
-            rgba(6, 14, 32, 0.94);
-        box-shadow: 26px 0 70px -62px rgba(0, 0, 0, 0.9);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left {
-        display: grid;
-        gap: 0.25rem;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1 {
-        font-size: 2rem;
-        line-height: 1.05;
-        text-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab-shell {
-        justify-self: stretch;
-        width: 100%;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        display: grid;
-        justify-content: stretch;
-        gap: 0.45rem;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-        backdrop-filter: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab {
-        justify-content: flex-start;
-        width: 100%;
-        min-height: 52px;
-        padding: 0 1rem;
-        border-radius: 0.85rem;
-        color: rgba(218, 226, 253, 0.82);
-        font-size: 1rem;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        background: rgba(173, 198, 255, 0.14);
-        box-shadow:
-            inset 0 0 0 1px rgba(173, 198, 255, 0.22),
-            inset 4px 0 0 rgba(173, 198, 255, 0.95);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions {
-        align-self: end;
-        justify-self: stretch;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info,
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status {
-        display: flex !important;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info {
-        gap: 0.65rem !important;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .student-mobile-profile-btn {
-        display: inline-flex;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) main {
-        grid-column: 2;
-        min-width: 0;
-        padding-top: 40px;
-    }
-}
-
 .student-dashboard-heading {
     grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -2830,372 +2736,49 @@ select:focus,
     }
 }
 
-/* Phase 2 correction: align the student shell with the reference fixed-sidebar model. */
-@media (min-width: 901px) {
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header {
-        position: fixed;
-        inset: 0 auto 0 0;
-        z-index: 20;
-        display: flex;
-        flex-direction: column;
-        width: 256px;
-        height: 100svh;
-        min-height: 0;
-        margin: 0;
-        padding: 40px 18px 24px 24px;
-        overflow-y: auto;
-        border-right: 1px solid rgba(173, 198, 255, 0.14);
-        border-bottom: 0;
-        background:
-            linear-gradient(90deg, rgba(13, 22, 48, 0.96), rgba(7, 14, 30, 0.92)),
-            rgba(5, 11, 25, 0.94);
-        box-shadow:
-            inset -1px 0 0 rgba(255, 255, 255, 0.03),
-            18px 0 44px -42px rgba(0, 0, 0, 0.95);
-        backdrop-filter: blur(18px);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left {
-        align-items: flex-start;
-        gap: 4px;
-        margin: 0 0 44px;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1 {
-        font-size: 2rem;
-        line-height: 1;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1::after {
-        display: block;
-        margin-top: 8px;
-        font-size: 0.88rem;
-        line-height: 1.2;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab-shell {
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        display: grid;
-        gap: 12px;
-        width: 100%;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab {
-        justify-content: flex-start;
-        width: 100%;
-        min-height: 48px;
-        padding: 0 14px;
-        border: 1px solid transparent;
-        border-right: 4px solid transparent;
-        border-radius: 10px 4px 4px 10px;
-        background: transparent;
-        box-shadow: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab:hover {
-        background: rgba(173, 198, 255, 0.07);
-        border-color: rgba(173, 198, 255, 0.13);
-        border-right-color: rgba(173, 198, 255, 0.32);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        color: #eaf0ff;
-        background: rgba(173, 198, 255, 0.13);
-        border-color: rgba(173, 198, 255, 0.18);
-        border-right-color: var(--color-primary);
-        box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.08);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions {
-        align-items: flex-start;
-        width: 100%;
-        margin-top: auto;
-        padding-top: 32px;
-        gap: 12px;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info {
-        justify-content: flex-start;
-        flex-wrap: wrap;
-        width: 100%;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status[style*="display: none"] {
-        display: none !important;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status {
-        width: 100%;
-        color: rgba(218, 226, 253, 0.64);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) main {
-        box-sizing: border-box;
-        width: auto;
-        min-height: 100svh;
-        margin-left: 256px;
-        padding: 48px clamp(28px, 4vw, 56px) 64px;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) main::before {
-        inset: 0;
-        opacity: 0.9;
-    }
-
-    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
-.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
-.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
-        min-height: 100svh;
-        padding-inline: clamp(28px, 4vw, 56px);
-    }
-
-    .student-dashboard-heading {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
-        align-items: end;
-        gap: 24px;
-        margin-bottom: 36px;
-    }
-
-    .student-dashboard-heading h2 {
-        max-width: 780px;
-        font-size: clamp(2.25rem, 4vw, 3.05rem);
-        line-height: 1.08;
-    }
-
-    .student-dashboard-heading .student-class-picker {
-        justify-self: end;
-        width: min(100%, 220px);
-    }
-
-.student-home-dashboard {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
-        grid-template-areas:
-            "hero hero"
-            "pending spark"
-            "week spark";
-        gap: 24px;
-        align-items: stretch;
-    }
-
-.student-home-panel {
-        min-height: 220px;
-        padding: 22px;
-        border-radius: 16px;
-    }
-}
-
-
-/* Phase 2 shell follow-up: split the sidebar rail from the top status bar. */
-@media (min-width: 901px) {
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header {
-        width: 248px;
-        padding: 46px 16px 24px 20px;
-        overflow: visible;
-        background:
-            linear-gradient(90deg, rgba(7, 14, 30, 0.98), rgba(8, 15, 33, 0.94)),
-            rgba(5, 11, 25, 0.96);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left {
-        margin-bottom: 46px;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1 {
-        font-size: 1.7rem;
-        letter-spacing: 0;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        gap: 10px;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab {
-        min-height: 44px;
-        padding-inline: 12px;
-        border-radius: 10px;
-        color: rgba(218, 226, 253, 0.78);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        border-right-width: 4px;
-        border-right-color: var(--color-primary);
-        background: rgba(173, 198, 255, 0.11);
-        box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.12);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 248px;
-        z-index: 30;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        width: auto;
-        height: 64px;
-        margin: 0;
-        padding: 0 clamp(24px, 3vw, 40px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(11, 19, 38, 0.72);
-        box-shadow: 0 12px 34px -30px rgba(0, 0, 0, 0.9);
-        backdrop-filter: blur(20px);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info {
-        width: auto;
-        gap: 12px;
-        align-items: center;
-        justify-content: flex-end;
-        flex-wrap: nowrap;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status[hidden],
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status[aria-hidden="true"],
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status[style*="display: none"],
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info[hidden],
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info[aria-hidden="true"],
-.app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info[style*="display: none"] {
-        display: none !important;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #guest-status {
-        width: auto;
-        align-items: center;
-        justify-content: flex-end;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) main {
-        margin-left: 248px;
-        padding: 96px clamp(24px, 3vw, 40px) 56px;
-    }
-
-    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
-.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
-.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
-        padding-inline: clamp(24px, 3vw, 40px);
-    }
-
-    #main-menu-view,
-#vocab-selection-view,
-#arcade-view {
-        max-width: 1280px;
-        margin-inline: auto;
-    }
-
-    .student-dashboard-heading {
-        margin-bottom: 32px;
-    }
-}
-
-
-/* Phase 2 sidebar context: move the student subject picker out of the page heading. */
-
 .student-home-unit-copy strong {
     color: #f4f7ff;
 }
+
 .student-sidebar-context {
     display: none;
 }
 
-@media (min-width: 901px) {
-
-.student-home-dashboard {
-        grid-template-columns: minmax(0, 1fr) minmax(300px, 350px);
-        gap: 22px;
-    }
-
-.student-home-panel {
-        min-height: 210px;
-    }
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
-        gap: 10px;
-        width: 100%;
-        margin-top: 30px;
-        padding: 16px 12px;
-        border: 1px solid rgba(173, 198, 255, 0.12);
-        border-radius: 14px;
-        background: rgba(173, 198, 255, 0.055);
-    }
-
-    .student-sidebar-context-label {
-        margin: 0;
-        color: rgba(173, 198, 255, 0.78);
-        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-        font-size: var(--type-caption-size);
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        line-height: 1;
-        text-transform: uppercase;
-    }
-
-    .student-sidebar-context .student-subject-picker,
-.student-sidebar-context .student-class-picker {
-        width: 100%;
-    }
-
-    .student-sidebar-context .student-class-picker {
-        min-height: 46px;
-        padding: 0 12px;
-        border-radius: 12px;
-        background: rgba(5, 11, 25, 0.76);
-        box-shadow: none;
-    }
-
-    .student-sidebar-context .student-class-picker-label {
-        display: none;
-    }
-
-    .student-sidebar-context .student-subject-select {
-        width: 100%;
-        min-width: 0;
-        font-size: 0.95rem;
-        font-weight: 800;
-    }
-
-    #main-menu-view .student-dashboard-heading {
-        display: none;
-    }
-
+.unit-loading-state {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    min-height: 180px;
+    padding: 2rem;
+    color: var(--text-muted);
 }
 
-/* Phase 2 rail reset: final desktop contract for a clean sidebar and top status bar. */
+/* Consolidated desktop presentation refinements (>= 901px); shell geometry is owned canonically below at 1120px/1121px. */
 @media (min-width: 901px) {
-
-#main-menu-view .student-home-dashboard {
-        padding-top: 0;
-    }
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header,
 .student-app-header:has(#student-tab-shell:not(.hidden)) {
         position: fixed;
         inset: 0 auto 0 0;
         z-index: 40;
+        box-sizing: border-box;
         display: grid;
         grid-template-columns: 1fr;
-        grid-template-rows: auto auto 1fr;
+        grid-template-rows: auto minmax(0, 1fr) auto;
         align-content: start;
         align-items: start;
         gap: 0;
-        width: 248px;
+        width: 256px;
         height: 100svh;
         min-height: 0;
         margin: 0;
-        padding: 44px 16px 22px 20px;
+        padding: 32px 18px 18px;
+        overflow-x: visible;
         overflow-y: auto;
         border-right: 1px solid rgba(173, 198, 255, 0.14);
         border-bottom: 0;
-        background: linear-gradient(90deg, rgba(7, 14, 30, 0.98), rgba(8, 15, 33, 0.94)),
-            rgba(5, 11, 25, 0.96);
+        background: linear-gradient(90deg, rgba(9, 17, 37, 0.98), rgba(8, 15, 33, 0.95)),
+            #0b1326;
         box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.035),
             16px 0 42px -42px rgba(0, 0, 0, 0.95);
         backdrop-filter: blur(18px);
@@ -3209,31 +2792,34 @@ select:focus,
         align-items: start;
         box-sizing: border-box;
         width: min(100%, calc(100vw - 64px));
-        margin: 0 0 44px;
+        margin: 0 0 50px;
+        padding-left: 6px;
     }
 
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left>div,
-.student-app-header:has(#student-tab-shell:not(.hidden)) .header-left>div {
+    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left > div,
+.student-app-header:has(#student-tab-shell:not(.hidden)) .header-left > div {
         display: block;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1 {
         margin: 0;
-        color: #dbe6ff;
-        font-size: 1.52rem;
-        line-height: 1.05;
+        color: #bcd0ff;
+        font-size: 2.05rem;
+        font-weight: 800;
+        line-height: 0.98;
         letter-spacing: 0;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1::after,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1::after {
         display: block;
-        margin-top: 8px;
-        color: rgba(218, 226, 253, 0.78);
+        margin-top: 11px;
+        color: rgba(218, 226, 253, 0.88);
         font-family: 'Inter', system-ui, sans-serif;
-        font-size: 0.86rem;
-        font-weight: 600;
+        font-size: 1rem;
+        font-weight: 500;
         line-height: 1.2;
         text-shadow: none;
     }
@@ -3253,165 +2839,29 @@ select:focus,
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tabs {
         display: grid;
-        gap: 4px;
+        justify-content: stretch;
+        gap: 12px;
         width: 100%;
         padding: 0;
         border: 0;
         background: transparent;
         box-shadow: none;
+        backdrop-filter: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
         justify-content: flex-start;
         width: 100%;
-        min-height: 38px;
-        padding: 0 10px;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: rgba(203, 213, 225, 0.74);
-        box-shadow: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab:hover,
-.student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab:hover {
-        background: rgba(255, 255, 255, 0.045);
-        color: #eef3ff;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active,
-.student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        background: rgba(255, 255, 255, 0.08);
-        color: #f8fafc;
-        box-shadow: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-context,
-.student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
-        order: 3;
-        gap: 9px;
-        width: 100%;
-        margin: 24px 0 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context-label {
-        margin: 0;
-        color: rgba(173, 198, 255, 0.72);
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context .student-class-picker {
-        min-height: 44px;
-        padding: 0 11px;
-        border: 1px solid rgba(173, 198, 255, 0.14);
-        border-radius: 10px;
-        background: rgba(5, 11, 25, 0.72);
-        box-shadow: none;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions,
-.student-app-header:has(#student-tab-shell:not(.hidden)) .header-actions {
-        position: fixed;
-        inset: 0 0 auto 248px;
-        z-index: 35;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        width: auto;
-        min-width: 0;
-        height: 64px;
-        margin: 0;
-        padding: 0 clamp(24px, 3vw, 40px);
-        border: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(11, 19, 38, 0.76);
-        box-shadow: 0 14px 34px -32px rgba(0, 0, 0, 0.92);
-        backdrop-filter: blur(20px);
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info,
-.student-app-header:has(#student-tab-shell:not(.hidden)) #user-info {
-        width: auto;
-        min-width: 0;
-        gap: 12px !important;
-        flex-wrap: nowrap;
-        align-items: center !important;
-        justify-content: flex-end;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[hidden],
-.student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[aria-hidden="true"],
-.student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[style*="display: none"],
-.student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[hidden],
-.student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[aria-hidden="true"],
-.student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[style*="display: none"] {
-        display: none !important;
-    }
-
-    .app-container:has(#student-tab-shell:not(.hidden)) main {
-        margin-left: 248px;
-        padding: 96px clamp(24px, 3vw, 40px) 56px;
-    }
-
-    #main-menu-view>.student-dashboard-heading {
-        display: none;
-        visibility: hidden;
-        height: 0;
-        margin: 0;
-        overflow: hidden;
-    }
-
-}
-
-
-/* Phase 2 visual alignment: reference-style rail, bottom utilities, and dashboard headline. */
-@media (min-width: 901px) {
-    .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header,
-.student-app-header:has(#student-tab-shell:not(.hidden)) {
-        box-sizing: border-box;
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        width: 256px;
-        padding: 32px 18px 18px;
-        overflow-x: visible;
-        overflow-y: auto;
-        background: linear-gradient(90deg, rgba(9, 17, 37, 0.98), rgba(8, 15, 33, 0.95)),
-            #0b1326;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left {
-        margin: 0 0 50px;
-        padding-left: 6px;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1 {
-        color: #bcd0ff;
-        font-size: 2.05rem;
-        font-weight: 800;
-        line-height: 0.98;
-        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1::after {
-        margin-top: 11px;
-        color: rgba(218, 226, 253, 0.88);
-        font-size: 1rem;
-        font-weight: 500;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        gap: 12px;
-    }
-
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
         min-height: 48px;
         padding: 0 16px;
+        border: 0;
         border-radius: 14px;
+        background: transparent;
         color: rgba(218, 226, 253, 0.9);
         font-size: 1rem;
         font-weight: 700;
+        box-shadow: none;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab svg {
@@ -3425,28 +2875,72 @@ select:focus,
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
+        content: "Dashboard";
         font-size: 1rem;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
-        content: "Dashboard";
+    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab:hover,
+.student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab:hover {
+        background: rgba(255, 255, 255, 0.045);
+        color: #eef3ff;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
+    .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active,
+.student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
         border-color: transparent;
+        border-right-width: 4px;
         border-right-color: var(--color-primary);
         background: rgba(173, 198, 255, 0.13);
+        color: #f8fafc;
         box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.08),
             0 18px 34px -34px rgba(173, 198, 255, 0.85);
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
-        margin-top: 28px;
+    .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-context,
+.student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
+        order: 3;
+        gap: 9px;
+        width: 100%;
+        margin: 28px 0 0;
         padding: 0 6px;
+        border: 0;
+        background: transparent;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context .student-class-picker {
+    .student-sidebar-context-label {
+        margin: 0;
+        color: rgba(173, 198, 255, 0.72);
+        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+        font-size: var(--type-caption-size);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        text-transform: uppercase;
+    }
+
+    .student-sidebar-context .student-subject-picker,
+.student-sidebar-context .student-class-picker {
+        width: 100%;
+    }
+
+    .student-sidebar-context .student-class-picker {
+        min-height: 44px;
+        padding: 0 11px;
+        border: 1px solid rgba(173, 198, 255, 0.14);
+        border-radius: 10px;
         background: rgba(7, 14, 30, 0.76);
+        box-shadow: none;
+    }
+
+    .student-sidebar-context .student-class-picker-label {
+        display: none;
+    }
+
+    .student-sidebar-context .student-subject-select {
+        width: 100%;
+        min-width: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions,
@@ -3460,6 +2954,7 @@ select:focus,
         align-items: center;
         justify-content: center;
         width: 100%;
+        min-width: 0;
         height: auto;
         margin: 32px 0 0;
         padding: 0;
@@ -3470,11 +2965,9 @@ select:focus,
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info {
-        display: grid !important;
         grid-template-columns: 1fr auto auto;
-        align-items: center !important;
-        gap: 10px !important;
         width: 100%;
+        min-width: 0;
         padding: 0;
         border: 0;
         border-radius: 0;
@@ -3486,7 +2979,10 @@ select:focus,
         display: none;
     }
 
-    .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[hidden],
+    .student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[hidden],
+.student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[aria-hidden="true"],
+.student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[style*="display: none"],
+.student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[hidden],
 .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[aria-hidden="true"],
 .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[style*="display: none"] {
         display: none !important;
@@ -3527,26 +3023,57 @@ select:focus,
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status {
         width: 100%;
+        align-items: center;
         justify-content: center;
         padding: 0;
         border: 0;
         border-radius: 0;
         background: transparent;
+        color: rgba(218, 226, 253, 0.64);
         box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) main {
+        box-sizing: border-box;
+        width: auto;
+        min-height: 100svh;
         margin-left: 256px;
         padding: 28px clamp(24px, 3vw, 40px) 56px;
     }
 
-    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
-.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
-.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
+    .app-container:has(#student-tab-shell:not(.hidden)) main::before {
+        inset: 0;
+        opacity: 0.9;
+    }
+
+    .app-container > main:where(:has(#main-menu-view:not(.hidden))),
+.app-container > main:where(:has(#vocab-selection-view:not(.hidden))),
+.app-container > main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
+        min-height: 100svh;
         padding-inline: clamp(24px, 3vw, 40px);
     }
 
-    #main-menu-view>.student-dashboard-heading {
+    #main-menu-view,
+#vocab-selection-view,
+#arcade-view {
+        max-width: 1280px;
+        margin-inline: auto;
+    }
+
+    .student-dashboard-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+        align-items: end;
+        gap: 24px;
+        margin-bottom: 32px;
+    }
+
+    .student-dashboard-heading .student-class-picker {
+        justify-self: end;
+        width: min(100%, 220px);
+    }
+
+    #main-menu-view > .student-dashboard-heading {
         display: block;
         visibility: visible;
         height: auto;
@@ -3579,30 +3106,11 @@ select:focus,
         font-size: 1.08rem;
         line-height: 1.35;
     }
-}
 
-@media (min-width: 901px) and (max-width: 1120px) {
-
-.student-home-dashboard {
-        grid-template-columns: 1fr;
-        grid-template-areas:
-            "hero"
-            "pending"
-            "week"
-            "spark";
-    }
-    body.student-site .student-dashboard-heading h2 {
-        font-size: clamp(2rem, 4vw, 2.8rem);
-        white-space: normal;
-    }
-}
-
-
-/* Phase 2 hero polish: reference-style Continue Learning card. */
-@media (min-width: 901px) {
-
-.student-home-dashboard {
-        gap: 24px;
+    .student-home-panel {
+        min-height: 210px;
+        padding: 22px;
+        border-radius: 16px;
     }
 
     .student-hero-purpose {
@@ -3612,24 +3120,12 @@ select:focus,
         font-size: var(--type-caption-size);
         letter-spacing: 0.12em;
     }
-}
 
-.unit-loading-state {
-    grid-column: 1 / -1;
-    display: grid;
-    justify-items: center;
-    gap: 0.75rem;
-    min-height: 180px;
-    padding: 2rem;
-    color: var(--text-muted);
-}
+    #main-menu-view .student-home-dashboard {
+        padding-top: 0;
+    }
 
-/* Phase 2 dashboard simplification: Continue Learning, then This Week + Spark. */
-
-/* Compact-tablet navigation presentation and Today content; shell ownership is canonical below. */
-@media (min-width: 901px) {
-
-#student-home-dashboard.student-home-dashboard {
+    #student-home-dashboard.student-home-dashboard {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(300px, 0.46fr);
         grid-template-areas: "hero hero"
@@ -3639,31 +3135,39 @@ select:focus,
         gap: 24px;
         align-items: start;
     }
-}
-@media (min-width: 901px) {
 
-#student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
+    #student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
         grid-template-areas: "hero hero"
             "week week"
             "gate gate";
     }
-}
-@media (min-width: 901px) {
 
-#student-home-dashboard .student-home-tabs {
+    #student-home-dashboard .student-home-tabs {
         display: none;
     }
-}
-@media (min-width: 901px) {
 
-#student-home-dashboard .student-home-panel {
+    #student-home-dashboard .student-home-panel {
         display: block;
     }
-}
-@media (min-width: 901px) {
 
-#student-home-panel-week .student-home-unit {
+    #student-home-panel-week .student-home-unit {
         min-height: 66px;
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1120px) {
+    .student-home-dashboard {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "hero"
+            "pending"
+            "week"
+            "spark";
+    }
+
+    body.student-site .student-dashboard-heading h2 {
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        white-space: normal;
     }
 }
 @media (min-width: 701px) and (max-width: 1120px) {
@@ -4611,35 +4115,25 @@ body.student-site .student-dashboard-heading .student-dashboard-subtitle {
     body.student-site .student-dashboard-heading h2 {
         font-size: clamp(1.75rem, 4svh, 2.65rem);
     }
-}
 
-/* Dashboard loading state mirrors the final composition without exposing real copy. */
-@media (min-width: 1121px) and (max-height: 920px) {
-
-#student-home-dashboard.student-home-dashboard {
+    #student-home-dashboard.student-home-dashboard {
         grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.8fr);
         grid-template-areas: "hero hero"
             "week spark";
         grid-template-rows: auto min-content;
         gap: 20px;
     }
-}
-@media (min-width: 1121px) and (max-height: 920px) {
 
-#student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
+    #student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
         grid-template-areas: "hero hero"
             "week week";
     }
-}
-@media (min-width: 1121px) and (max-height: 920px) {
 
-#student-home-panel-week .student-home-list {
+    #student-home-panel-week .student-home-list {
         align-self: center;
     }
-}
-@media (min-width: 1121px) and (max-height: 920px) {
 
-#student-home-dashboard .student-home-panel .teacher-panel-header {
+    #student-home-dashboard .student-home-panel .teacher-panel-header {
         margin-bottom: 6px;
     }
 }
@@ -5272,35 +4766,25 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
         margin: 0;
         overflow: hidden;
     }
-}
 
-/* Keep earned Arcade time beside the student's XP. */
-@media (max-width: 700px) {
-
-#student-home-dashboard .student-home-tabs {
+    #student-home-dashboard .student-home-tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         margin: 0 0 10px;
         padding: 4px;
     }
-}
-@media (max-width: 700px) {
 
-#student-home-dashboard .student-home-panel {
+    #student-home-dashboard .student-home-panel {
         display: none;
         min-height: 0;
     }
-}
-@media (max-width: 700px) {
 
-#student-home-dashboard .student-home-panel.active {
+    #student-home-dashboard .student-home-panel.active {
         display: block;
     }
-}
-@media (max-width: 700px) {
 
-#student-home-dashboard .student-home-panel .teacher-panel-header {
+    #student-home-dashboard .student-home-panel .teacher-panel-header {
         display: none;
     }
 }

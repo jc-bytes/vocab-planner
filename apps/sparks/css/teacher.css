@@ -4310,8 +4310,7 @@ input[type="checkbox"] {
     flex-wrap: wrap;
 }
 
-.section-header,
-.activity-header {
+.section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4320,76 +4319,16 @@ input[type="checkbox"] {
     margin-bottom: var(--spacing-md);
 }
 
-.activity-header {
-    display: grid;
-    grid-template-columns: minmax(110px, 1fr) auto minmax(110px, 1fr);
-}
-
-.activity-header #back-to-menu-btn {
-    justify-self: start;
-}
-
-.activity-header-title {
-    justify-self: center;
-    margin: 0;
-    text-align: center;
-    font-size: clamp(1.1rem, 2.2vw, 1.7rem);
-    line-height: 1.15;
-}
-
-.activity-header #activity-progress-indicator {
-    justify-self: end;
-}
-
-.section-header h2,
-.activity-header h2,
-#current-unit-title {
+.section-header h2 {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.menu-card,
-.activity-card,
 .word-card {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.menu-card,
-    .activity-card {
-    min-height: 180px;
-}
-
-.activity-card {
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    padding-bottom: 2.25rem;
-    width: 100%;
-    color: var(--text-main);
-    font: inherit;
-    text-align: left;
-}
-
-button.activity-card {
-    appearance: none;
-    border: 1px solid var(--border-color);
-}
-
-.activity-card .icon,
-.menu-card .icon {
-    font-size: 2.75rem;
-    line-height: 1;
-}
-
-.activity-card h3,
-.menu-card h3 {
-    line-height: 1.2;
-}
-
-.activity-card p,
-.menu-card p,
 .option-card p,
 .word-card p {
     overflow-wrap: anywhere;
@@ -4434,17 +4373,12 @@ button.activity-card {
 @media (hover: none) {
     .option-card:hover,
     .primary-btn:hover,
-    .secondary-btn:hover,
-    .matching-card:hover {
+    .secondary-btn:hover {
         transform: none;
     }
 }
 
 @media (max-width: 1024px) {
-    :root {
-        --cw-cell-size: 44px;
-    }
-
     .app-container {
         padding: var(--spacing-md);
     }
@@ -4462,35 +4396,10 @@ button.activity-card {
         justify-content: flex-end;
     }
 
-    .landing-container {
-        justify-content: flex-start;
-        min-height: 100svh;
-        padding: clamp(2rem, 8vh, var(--spacing-xl)) var(--spacing-md) var(--spacing-lg);
-    }
-
-    .landing-header h1 {
-        font-size: 3rem;
-    }
-
     .words-grid,
     .vocab-grid,
-    .activities-grid,
     .trimester-vocab-grid {
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    }
-
-    .menu-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--spacing-md);
-    }
-
-    .menu-card {
-        padding: var(--spacing-lg) var(--spacing-md);
-    }
-
-    #game-selection>div:first-child {
-        gap: var(--spacing-sm);
-        margin-bottom: var(--spacing-md);
     }
 
     .teacher-overview-grid {
@@ -4559,51 +4468,6 @@ button.activity-card {
         align-items: flex-start;
     }
 
-    .teacher-app-header {
-        grid-template-columns: minmax(0, 1fr) max-content;
-        align-items: center;
-        gap: 0.55rem;
-    }
-
-    .teacher-app-header .teacher-tab-shell {
-        justify-self: stretch;
-        position: relative;
-        z-index: 30;
-        width: auto;
-        min-width: 0;
-    }
-
-    .teacher-mobile-menu-toggle {
-        display: inline-flex;
-    }
-
-    .teacher-app-header .teacher-tabs {
-        position: absolute;
-        top: calc(100% + 0.4rem);
-        left: 0;
-        display: none;
-        grid-template-columns: 1fr;
-        width: min(19rem, calc(100vw - 2rem));
-        max-height: min(70vh, 24rem);
-        overflow-y: auto;
-        justify-content: stretch;
-        padding: 0.35rem;
-        border-radius: var(--radius-md);
-        background: rgba(15, 23, 42, 0.98);
-        box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.8);
-    }
-
-    .teacher-tab-shell.mobile-menu-open .teacher-tabs {
-        display: grid;
-    }
-
-    .teacher-app-header .teacher-tab {
-        justify-content: flex-start;
-        width: 100%;
-        min-width: 0;
-        white-space: normal;
-    }
-
     .teacher-app-header .header-actions {
         justify-self: end;
         align-self: start;
@@ -4623,52 +4487,11 @@ button.activity-card {
         justify-content: flex-end;
         flex-wrap: nowrap;
     }
-
-    .activity-card {
-        min-height: 170px;
-    }
-
-    .crossword-wrapper {
-        gap: var(--spacing-md);
-        justify-content: flex-start;
-    }
-
-    .cw-clues {
-        flex-basis: 100%;
-        max-height: 320px;
-    }
-
-    .word-search-wrapper {
-        gap: var(--spacing-md);
-    }
-
-    .word-hunt-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .word-hunt-nav,
-    .word-hunt-actions {
-        width: 100%;
-    }
 }
 
 @media (max-width: 700px) {
-    :root {
-        --cw-cell-size: 44px;
-    }
-
-    .landing-container,
     .app-container {
         padding: var(--spacing-sm);
-    }
-
-    .landing-header h1 {
-        font-size: clamp(2rem, 9vw, 2.5rem);
-    }
-
-    .landing-options {
-        grid-template-columns: minmax(0, 1fr);
-        max-width: 28rem;
     }
 
     .option-card {
@@ -4681,47 +4504,17 @@ button.activity-card {
         border-radius: var(--radius-md);
     }
 
-
     .header-left h1 {
         font-size: 1.25rem;
     }
 
     .section-header,
-    .activity-header,
     .modal-header {
         align-items: flex-start;
     }
 
-    .activity-header {
-        grid-template-columns: 1fr;
-    }
-
-    .activity-header-title,
-    .activity-header #back-to-menu-btn,
-    .activity-header #activity-progress-indicator {
-        justify-self: start;
-    }
-
-    .section-header h2,
-    .activity-header-title,
-    #current-unit-title {
+    .section-header h2 {
         flex-basis: 100%;
-    }
-
-    #vocab-selection-view .vocab-selection-header {
-        grid-template-columns: 1fr;
-        grid-template-areas:
-            "crumb"
-            "subject"
-            "view";
-        align-items: flex-start;
-        gap: 0.6rem;
-    }
-
-    .vocab-header-subject-picker,
-    .vocab-view-toggle {
-        justify-self: stretch;
-        justify-content: flex-start;
     }
 
     .vocab-view-toggle {
@@ -5125,24 +4918,14 @@ button.activity-card {
 
     .words-grid,
     .vocab-grid,
-    .activities-grid,
     .trimester-vocab-grid {
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: var(--spacing-sm);
     }
 
-    .menu-grid {
-        grid-template-columns: 1fr;
-    }
-    .activity-card,
     .word-card,
     .mini-stat {
         padding: var(--spacing-sm);
-    }
-
-    .activity-card {
-        min-height: 150px;
-        padding-bottom: 2rem;
     }
 
     .student-progress-table-wrap {
@@ -5198,109 +4981,8 @@ button.activity-card {
         flex: 1 1 180px;
     }
 
-    .word-search-wrapper {
-        flex-direction: column;
-    }
-
-    .word-list-container {
-        flex: 1 1 auto;
-        width: 100%;
-    }
-
-    .word-search-grid {
-        width: min(100%, 520px);
-    }
-
-    .word-search-cell {
-        font-size: 0.8rem;
-    }
-
-    .cw-cell {
-        font-size: 1rem;
-    }
-
-    .cw-number {
-        font-size: 0.5rem;
-    }
-
-    .card-scene {
-        width: min(100%, 300px);
-        height: min(360px, 58svh);
-    }
-
-    .matching-hud {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-sm);
-        padding: 0.75rem;
-    }
-
-    .matching-stats {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .matching-stat {
-        display: block;
-    }
-
-    .matching-stat span {
-        margin-bottom: 0.15rem;
-    }
-
-    .matching-board {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-md);
-    }
-
-    .matching-card {
-        min-height: 64px;
-        padding: var(--spacing-sm);
-        font-size: 1rem;
-    }
-
-    .word-hunt-header,
-    .word-hunt-footer,
     .word-hunt-status {
         align-items: stretch;
-    }
-
-    .word-hunt-footer {
-        flex-direction: column;
-        bottom: 0.5rem;
-    }
-
-    .word-hunt-nav .btn,
-    .word-hunt-actions .btn {
-        flex: 1 1 150px;
-    }
-
-    .word-hunt-field,
-    .word-hunt-image-panel,
-    .word-hunt-completion {
-        padding: var(--spacing-sm);
-    }
-
-    .fib-wrapper,
-    .speed-match-intro {
-        padding: var(--spacing-sm);
-    }
-
-    .fib-sentence,
-    .fib-input {
-        font-size: 1.15rem;
-    }
-
-    .keyboard-row {
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-
-    #game-selection>div:first-child {
-        flex-wrap: wrap;
-    }
-
-    #current-game-card {
-        order: -1;
-        flex-basis: 100%;
     }
 
     .bulk-toolbar-content,
@@ -5656,28 +5338,6 @@ button.activity-card {
 }
 
 @media (max-width: 480px) {
-    :root {
-        --cw-cell-size: 36px;
-    }
-
-    .landing-container {
-        gap: 0.95rem;
-    }
-
-    .brand-mark {
-        width: 2.85rem;
-        height: 2.85rem;
-        margin-bottom: 0.7rem;
-    }
-
-    .landing-header h1 {
-        font-size: clamp(1.85rem, 8vw, 2rem);
-    }
-
-    .landing-header p {
-        font-size: 0.95rem;
-    }
-
     .option-card {
         min-height: 0;
         padding: 1.05rem;
@@ -5697,13 +5357,8 @@ button.activity-card {
         height: 2.7rem;
     }
 
-    .landing-footer {
-        font-size: 0.78rem;
-    }
-
     .words-grid,
     .vocab-grid,
-    .activities-grid,
     .trimester-vocab-grid {
         grid-template-columns: 1fr;
     }
@@ -5718,6 +5373,7 @@ button.activity-card {
     .subject-manager-row code {
         grid-column: 2 / -1;
     }
+
     .teacher-app-header .teacher-tabs {
         grid-template-columns: 1fr;
         width: min(18rem, calc(100vw - 1rem));
@@ -5731,51 +5387,6 @@ button.activity-card {
 
     .data-tab-btn:not(.secondary-tab) {
         font-size: 0.86rem;
-    }
-
-    .matching-stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .cw-grid {
-        width: max-content;
-    }
-
-    .word-search-grid {
-        width: 100%;
-    }
-
-    .scramble-slot,
-    .scramble-tile {
-        width: 40px;
-        height: 40px;
-    }
-
-    .scramble-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .scramble-stats {
-        justify-content: flex-start;
-    }
-
-    .scramble-summary-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .wordle-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .wordle-board {
-        gap: 0.25rem;
-    }
-
-    .wordle-key {
-        height: 42px;
-        font-size: 0.82rem;
     }
 }
 
