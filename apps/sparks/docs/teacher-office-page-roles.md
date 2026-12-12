@@ -52,6 +52,6 @@ School settings owns the calendar. Settings links to its existing Academic years
 
 ## Audit order and evidence
 
-Audit and repair one page before starting the next: Classwork, Students, Home, Library, Review, Settings, School settings, Platform. Include supporting workflows in their owning page's audit. Record concrete findings, repairs, checks, and any remaining limitation in `teacher-office-ux-audit-2026-10-27.md`.
+Audit and repair one page before starting the next: Classwork, Students, Home, Library, Review, Settings, School settings, Platform. Include supporting workflows in their owning page's audit. Record concrete findings, repairs, checks, and any remaining limitation in `archive/audits/teacher-office-ux-audit-2026-10-27.md`.
 
 Check purpose, information, common actions, continuity, loading/empty/error/save states, desktop/mobile layout, keyboard access, and scope. Use browser workflows and real application rendering with isolated fictional fixtures for repeatable verification. Keep live-school acceptance separate from fixture results.
