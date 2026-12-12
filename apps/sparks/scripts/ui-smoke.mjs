@@ -259,7 +259,7 @@ async function assertThemeRoleSwitch(page) {
         fixture.id = 'theme-role-smoke';
         fixture.innerHTML = `
             <input id="theme-control" placeholder="Theme control">
-            <button id="theme-secondary" class="btn secondary-btn">Secondary</button>
+            <button id="theme-secondary" class="btn secondary-btn" style="transition: none">Secondary</button>
             <div id="theme-card" class="card" style="transition: none">Card</div>
             <div class="modal hidden"><div id="theme-dialog" class="modal-content">Dialog</div></div>
         `;

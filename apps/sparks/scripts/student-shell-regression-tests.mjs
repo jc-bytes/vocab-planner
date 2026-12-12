@@ -621,7 +621,7 @@ async function assertCollapsedSidebar(page) {
         iconPresent: true,
         toggleWidth: 44,
         toggleHeight: 44,
-        navLabels: ['Today', 'Units', 'Sparks'],
+        navLabels: ['Today', 'Classwork', 'My Progress'],
         coinTop: 0,
         logoutTop: 0,
         toggleIconCenter: [0, 0],
