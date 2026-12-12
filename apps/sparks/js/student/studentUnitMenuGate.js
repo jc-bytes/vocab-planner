@@ -98,11 +98,14 @@ export class StudentUnitMenuGate {
                 ? 'All required steps complete'
                 : `${completion.completed} of ${completion.total} complete`
         );
+        const visibleRequired = flow.required.filter(activityType => hasPlayableWords(activityType));
+        const pathSteps = visibleRequired.length ? visibleRequired : flow.required;
         requiredGrid.parentElement.style.display = flow.required.length ? '' : 'none';
         requiredGrid.classList.add('required-activity-path');
-        requiredGrid.style.setProperty('--required-count', Math.max(flow.required.length, 1));
+        requiredGrid.style.setProperty('--required-count', Math.max(pathSteps.length, 1));
         const pathTrack = createElement('div', 'required-path-track');
-        const requiredCompletionStates = flow.required.map(activityType => this.isActivityComplete(activityType));
+        pathTrack.hidden = pathSteps.length <= 1;
+        const requiredCompletionStates = pathSteps.map(activityType => this.isActivityComplete(activityType));
         const getCompletedPathRanges = (completionStates) => {
             const count = completionStates.length;
             if (count === 0) return [];

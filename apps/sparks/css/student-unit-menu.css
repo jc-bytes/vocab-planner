@@ -717,7 +717,7 @@ html body #activity-menu-view .activity-menu-hero > .activity-menu-close {
     font-size: 0.86rem;
 }
 
-#activity-menu-view .required-activity-path {
+#activity-menu-view .activity-flow-section .activities-grid-inner.required-activity-path {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--required-count), minmax(180px, 1fr));
@@ -737,6 +737,10 @@ html body #activity-menu-view .activity-menu-hero > .activity-menu-close {
     height: 76px;
     overflow: visible;
     pointer-events: none;
+}
+
+#activity-menu-view .required-path-track[hidden] {
+    display: none;
 }
 
 #activity-menu-view .required-path-svg {
@@ -1089,7 +1093,7 @@ html body #activity-menu-view .activity-menu-hero > .activity-menu-close {
         min-width: 0;
     }
 
-    #activity-menu-view .required-activity-path {
+    #activity-menu-view .activity-flow-section .activities-grid-inner.required-activity-path {
         grid-template-columns: 1fr;
         gap: 14px;
         width: 100%;
@@ -1177,8 +1181,24 @@ html body #activity-menu-view .activity-menu-hero > .activity-menu-close {
 }
 
 #activity-menu-view .required-activity-card.activity-locked-card {
+    opacity: 1;
     cursor: not-allowed;
     filter: saturate(0.72);
+}
+
+#activity-menu-view .required-activity-card.activity-locked-card .icon {
+    opacity: 1;
+    border-color: rgba(148, 163, 184, 0.24);
+    background: #141b2e;
+    box-shadow: none;
+}
+
+#activity-menu-view .required-activity-card.activity-locked-card .icon svg {
+    opacity: 0.5;
+}
+
+#activity-menu-view .required-activity-card.activity-locked-card :is(.activity-path-step, .activity-lock-label, h3, p, .activity-path-status) {
+    opacity: 0.6;
 }
 
 #activity-menu-view .required-activity-card.activity-locked-card:hover {
