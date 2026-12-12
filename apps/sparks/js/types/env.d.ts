@@ -41,4 +41,10 @@ interface Window {
     Chart?: any;
     __TAURI__?: any;
     __TAURI_INTERNALS__?: any;
+    __sparksDiagnostics?: {
+        surface: string;
+        version: string;
+        getRecentErrors: (limit?: number) => any[];
+        clearErrors: () => void;
+    };
 }
