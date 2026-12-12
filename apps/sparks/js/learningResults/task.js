@@ -119,7 +119,7 @@ const DIRECTIONS = Object.freeze({
     W: [0, -1],
     NW: [-1, -1]
 });
-export function placementCells(placement, word) {
+function placementCells(placement, word) {
     const step = DIRECTIONS[placement.direction];
     if (!step) fail('LAYOUT_INVALID', 'direction');
     return [...normalizeSpelling(word.word).toUpperCase()].map((letter, i) => ({

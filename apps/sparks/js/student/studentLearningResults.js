@@ -16,7 +16,7 @@ export function studentLearningCoordinator(sm) {
     if(queue && queue!==state.queue){state.unregister?.();state.unregister=state.coordinator.register(queue);state.queue=queue;}
     return state.coordinator;
 }
-export function scheduleLearningSync(sm){const queue=sm.progress?.syncQueue,owner=sm.currentUser?.uid;if(queue && owner)queue.scheduleRetry({ownerUserId:owner,generation:queue.cloud?.cloudGeneration},0);}
+function scheduleLearningSync(sm){const queue=sm.progress?.syncQueue,owner=sm.currentUser?.uid;if(queue && owner)queue.scheduleRetry({ownerUserId:owner,generation:queue.cloud?.cloudGeneration},0);}
 export async function prepareSourceLearning(sm,{source,grade,activity,signal}) {
     if(sm.isTeacherUnitPreview || sm.authDisabled || !sm.currentUser)return null;
     const coordinator=studentLearningCoordinator(sm),contextKey=source.kind==='assignment'?`assignment:${source.id}`:`spark:${source.id}`;

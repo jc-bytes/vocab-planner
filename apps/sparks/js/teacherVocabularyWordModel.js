@@ -18,7 +18,7 @@ export function parseVocabularyRelationList(value) {
         });
 }
 
-export function normalizeVocabularyDifficulty(value) {
+function normalizeVocabularyDifficulty(value) {
     return Number.parseInt(value, 10) === 2 ? 2 : 1;
 }
 

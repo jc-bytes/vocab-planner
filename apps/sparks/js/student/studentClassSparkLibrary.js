@@ -3,7 +3,7 @@ import { renderStudentMonthNavigation } from './studentMonthNavigation.js';
 import { refreshIcons } from '../main.js';
 
 const trimesterLabels = { IT: 'Trimester 1', IIT: 'Trimester 2', IIIT: 'Trimester 3', other: 'Other dates' };
-export const sparkMonthLabel = month => month === 'other' ? 'Other dates' : month[0].toUpperCase() + month.slice(1);
+const sparkMonthLabel = month => month === 'other' ? 'Other dates' : month[0].toUpperCase() + month.slice(1);
 function node(tag, text, className) {
     const el = document.createElement(tag);
     if (text) el.textContent = text;

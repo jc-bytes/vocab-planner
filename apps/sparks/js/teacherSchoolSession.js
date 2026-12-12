@@ -37,7 +37,7 @@ export function bindTeacherSchoolSession(manager, context = schoolContext) {
     updateSchoolNavigation(manager, context);
 }
 
-export function updateSchoolNavigation(manager, context = schoolContext) {
+function updateSchoolNavigation(manager, context = schoolContext) {
     const staff = context.hasRole('teacher') || context.hasRole('school_admin');
     const schoolAdmin = context.hasRole('school_admin');
     const platformAdmin = Boolean(context.getAccess().platformAdmin);

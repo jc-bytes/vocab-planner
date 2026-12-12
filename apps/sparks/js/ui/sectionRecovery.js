@@ -49,14 +49,3 @@ export function showSectionLoadError(container, { label = 'this section', retry 
     container.setAttribute('aria-busy', 'false');
     return notice;
 }
-
-export function showSectionCountError(count, options) {
-    let host = count.parentElement.querySelector('[data-section-count-status]');
-    if (!host) {
-        host = document.createElement('div');
-        host.dataset.sectionCountStatus = '';
-        count.parentElement.append(host);
-    }
-    if (isAccessFailure(options.error)) count.textContent = '--';
-    return showSectionLoadError(host, { ...options, hasPreviousContent: count.textContent !== '--' });
-}

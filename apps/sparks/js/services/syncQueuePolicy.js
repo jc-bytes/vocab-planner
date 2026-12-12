@@ -1,5 +1,5 @@
 export const MAX_SYNC_QUEUE_RECORDS = 250;
-export const SYNC_RETRY_BASE_DELAY_MS = 1000;
+const SYNC_RETRY_BASE_DELAY_MS = 1000;
 export const SYNC_RETRY_MAX_DELAY_MS = 5 * 60 * 1000;
 
 const RETRYABLE_ERROR_CODES = new Set([

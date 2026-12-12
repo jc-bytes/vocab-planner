@@ -42,7 +42,7 @@ const quizSectionSchema = looseObject({
 });
 const quizQuestionSchema = looseObject({});
 
-export const quizMakerStateSchema = pipe(looseObject({
+const quizMakerStateSchema = pipe(looseObject({
     version: optional(number()),
     meta: optional(quizMetaSchema),
     quizSections: optional(array(quizSectionSchema)),
@@ -53,7 +53,7 @@ export const quizMakerStateSchema = pipe(looseObject({
     'Quiz draft must contain sections or questions'
 ));
 
-export const quizBuilderDraftSchema = looseObject({
+const quizBuilderDraftSchema = looseObject({
     version: optional(number()),
     quizId: optional(string()),
     updatedAt: optional(number()),

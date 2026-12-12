@@ -58,7 +58,7 @@ function normalizeWeekCount(value) {
     return Number.isInteger(weekCount) && weekCount > 0 ? weekCount : '';
 }
 
-export function getMonthKeyFromDate(value) {
+function getMonthKeyFromDate(value) {
     const date = parseUtcDateOnly(value);
     return date ? MONTH_KEYS[date.getUTCMonth()] : '';
 }
@@ -155,7 +155,7 @@ export function normalizeClassSchedules(classSchedules = []) {
     ));
 }
 
-export function getStudentClassSchedule(calendar, profile = {}) {
+function getStudentClassSchedule(calendar, profile = {}) {
     const grade = String(profile.grade ?? profile.gradeLevel ?? profile.grade_level ?? '').match(/\d+/)?.[0] || '';
     const section = String(profile.group ?? profile.section ?? profile.sectionLetter ?? profile.section_letter ?? '')
         .trim()

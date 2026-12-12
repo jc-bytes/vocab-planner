@@ -1,4 +1,4 @@
-export function decodeHashPart(value) {
+function decodeHashPart(value) {
     try {
         return decodeURIComponent(value);
     } catch {

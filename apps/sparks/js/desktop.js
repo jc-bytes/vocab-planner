@@ -1,6 +1,6 @@
 const DESKTOP_RELEASE_URL = 'https://github.com/';
 
-export const desktopApp = {
+const desktopApp = {
     isDesktop() {
         return Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
     },

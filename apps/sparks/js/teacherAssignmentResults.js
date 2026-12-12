@@ -64,7 +64,7 @@ export function vocabularyStudentRows(rows, settings, completions) {
     });
 }
 
-export function csvCell(value) {
+function csvCell(value) {
     const text = String(value ?? '');
     // Neutralize formula prefixes, including when preceded by whitespace.
     return `"${(/^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;

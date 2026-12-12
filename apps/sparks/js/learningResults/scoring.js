@@ -37,7 +37,7 @@ export function add(a, b) {
 export function divide(a, d) {
     return fraction(a.n, a.d * BigInt(d));
 }
-export function serializeFraction(a) {
+function serializeFraction(a) {
     return { numerator: String(a.n), denominator: String(a.d) };
 }
 // Intentional Unicode whitespace/control character strip for canonical spelling normalization.

@@ -35,7 +35,7 @@ export const vocabularySchema = looseObject({
     words: array(vocabularyWordSchema)
 });
 
-export const vocabularyCollectionSchema = array(vocabularySchema);
+const vocabularyCollectionSchema = array(vocabularySchema);
 
 const vocabularyManifestEntrySchema = looseObject({
     id: string(),
@@ -51,7 +51,7 @@ const vocabularyManifestEntrySchema = looseObject({
     purpose: optional(string())
 });
 
-export const vocabularyManifestSchema = looseObject({
+const vocabularyManifestSchema = looseObject({
     vocabularies: array(vocabularyManifestEntrySchema)
 });
 

@@ -113,7 +113,7 @@ export function writeStudentJson(baseKey, value, options = {}) {
     writeStudentValue(baseKey, JSON.stringify(value), options);
 }
 
-export function getStudentActivityStorageKey(legacyKey) {
+function getStudentActivityStorageKey(legacyKey) {
     return `activity:${activeAssignmentId ? activeAssignmentId + ':' : ''}${String(legacyKey || '').trim()}`;
 }
 

@@ -319,7 +319,7 @@ export function buildQuizWordDocument(quizMaker, logoBuffer = null) {
     });
 }
 
-export async function buildQuizWordDocumentBlob(quizMaker, logoBuffer = null) {
+async function buildQuizWordDocumentBlob(quizMaker, logoBuffer = null) {
     return Packer.toBlob(buildQuizWordDocument(quizMaker, logoBuffer));
 }
 

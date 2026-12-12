@@ -1,7 +1,7 @@
 import {node,button} from './ui.js';
 import {normalizeSpelling} from '../scoring.js';
 export const directions={across:[0,1],down:[1,0],N:[-1,0],NE:[-1,1],E:[0,1],SE:[1,1],S:[1,0],SW:[1,-1],W:[0,-1],NW:[-1,-1]};
-export function cellsFor(placement,length){const [dr,dc]=directions[placement.direction];return Array.from({length},(_,i)=>[placement.startRow+i*dr,placement.startColumn+i*dc]);}
+function cellsFor(placement,length){const [dr,dc]=directions[placement.direction];return Array.from({length},(_,i)=>[placement.startRow+i*dr,placement.startColumn+i*dc]);}
 export function puzzleGame({root,runtime}) {
     const attempt=runtime.session.attempt,layout=attempt.task.variants.find(v=>v.variantId===attempt.variantId),crossword=attempt.task.activity==='crossword';
     const grid=node('div',undefined,`learning-grid ${crossword?'learning-crossword':'learning-search'}`);grid.style.setProperty('--columns',String(layout.gridRows[0].length));grid.setAttribute('role','group');grid.setAttribute('aria-label',crossword?'Crossword grid':'Word Search grid');

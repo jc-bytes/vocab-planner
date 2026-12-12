@@ -23,7 +23,7 @@ export function parseGrade(value) {
     return Number.isInteger(parsed) ? parsed : null;
 }
 
-export function normalizeSection(value) {
+function normalizeSection(value) {
     if (!value) return null;
     const section = String(value).trim().toUpperCase();
     return /^[A-Z]$/.test(section) ? section : null;

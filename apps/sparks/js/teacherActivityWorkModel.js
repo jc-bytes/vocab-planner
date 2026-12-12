@@ -2,7 +2,7 @@ export function verifiedActivityComplete(progress) {
     return progress?.verified === true && (progress.is_complete === true || Number(progress.score) >= 100);
 }
 
-export function activityWorkProgress(row, status) {
+function activityWorkProgress(row, status) {
     if (status === 'complete') return 100;
     if (status === 'not-started') return 0;
     const evidence = row?.evidence;

@@ -13,7 +13,7 @@ export const ACTIVITY_DEFINITIONS = Object.freeze([
     Object.freeze({ id: 'fill-in-blank', settingKey: 'fillInBlank', metricIds: Object.freeze(['fill-in-blank', 'fillInBlank']), label: 'Fill in Blank' })
 ]);
 
-export const ACTIVITY_LABELS = Object.freeze(Object.fromEntries(
+const ACTIVITY_LABELS = Object.freeze(Object.fromEntries(
     ACTIVITY_DEFINITIONS.flatMap(({ metricIds, label }) => metricIds.map(metricId => [metricId, label]))
 ));
 

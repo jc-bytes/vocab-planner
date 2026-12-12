@@ -4,7 +4,7 @@ import { readStudentValue, writeStudentValue } from './persistence/studentStorag
 import { ACTIVITY_EMBER_PLANS, SCREEN_EMBER_PLANS, resolveEmberSteps, resolveNextWorkSteps, isEmberTargetVisible } from './studentEmberPlans.js';
 import '../../css/ember.css';
 
-export class StudentEmber {
+class StudentEmber {
  constructor({sm,root,type,instance=null}) {
   this.sm=sm;this.root=root;this.type=type;this.instance=instance;this.disposed=false;
   this.key=`ember-guide:${instance ? sm.activities?.getUnitProgressKey(sm.currentVocab) || sm.currentVocab?.id || '' : 'screen'}:${type}`;

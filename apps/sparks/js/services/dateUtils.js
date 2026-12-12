@@ -1,4 +1,4 @@
-export function getDateValueInTimeZone(date = new Date(), timeZone = 'UTC') {
+function getDateValueInTimeZone(date = new Date(), timeZone = 'UTC') {
     const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone,
         year: 'numeric',

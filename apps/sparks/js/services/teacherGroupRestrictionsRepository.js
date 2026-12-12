@@ -9,7 +9,7 @@ export function canonicalStudentPair(studentAId, studentBId) {
     return { studentAId: pair[0], studentBId: pair[1] };
 }
 
-export function mapTeacherGroupRestriction(row) {
+function mapTeacherGroupRestriction(row) {
     if (!row) return null;
     return {
         id: row.id,

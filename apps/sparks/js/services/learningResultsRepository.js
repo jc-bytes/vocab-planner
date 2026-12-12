@@ -2,7 +2,7 @@ import {supabaseService} from '../supabaseService.js';
 import {newSecureId,rpcArguments,fail,byteLength,LIMITS} from '../learningResults/contract.js';
 import {sparksSchema} from './supabaseValues.js';
 const MUTATIONS=Object.freeze({readingDraft:'v2_learning_reading_draft',finishReading:'v2_learning_finish_reading',prepare:'v2_learning_prepare',claim:'v2_learning_claim',checkpoint:'v2_learning_checkpoint',submit:'v2_learning_submit',writing:'v2_learning_writing',settings:'v2_learning_save_settings',target:'v2_learning_save_target'});
-export function createLearningResultsRepository({service=supabaseService}={}) {
+function createLearningResultsRepository({service=supabaseService}={}) {
     async function clientFor(owner){await service.init();const client=service.getClient();const {data,error}=await client.auth.getUser();if(error)throw error;if(!owner||data.user?.id!==owner)fail('OWNER_CHANGED');return client;}
     return {
         /** @param {string} kind @param {Record<string, any>} args @param {string} owner @param {{ signal?: AbortSignal }} [options] */

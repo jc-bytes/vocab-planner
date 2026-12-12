@@ -7,7 +7,7 @@ export const ARCADE_ECONOMY = Object.freeze({
     maximumExchangeRate: 10000
 });
 
-export const ACTIVITY_REWARD_DEFAULTS = Object.freeze({
+const ACTIVITY_REWARD_DEFAULTS = Object.freeze({
     completionBonus: 50,
     progressReward: 1
 });

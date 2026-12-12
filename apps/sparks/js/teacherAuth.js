@@ -10,7 +10,7 @@ import { serverStateQuery } from './services/serverStateQuery.js';
 import { requestWithTimeout } from './services/requestReliability.js';
 import { setLoginHint } from './services/loginHint.js';
 
-export const TEACHER_AUTH_REQUEST_TIMEOUT_MS = 8000;
+const TEACHER_AUTH_REQUEST_TIMEOUT_MS = 8000;
 
 export const DEV_AUTH_DISABLED = false;
 export const DEV_TEACHER_USER = {

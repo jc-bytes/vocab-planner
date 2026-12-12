@@ -1,4 +1,4 @@
-export const DEFAULT_REQUEST_TIMEOUT_MS = 10000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 10000;
 
 export function createRequestError(message, code, cause = null) {
     /** @type {SparksError} */

@@ -11,9 +11,9 @@ export function teacherWorkspaceRepository(manager, source = manager.classroomRe
     return cached;
 }
 
-export const TEACHER_WORKSPACE_STALE_TIME_MS = 30_000;
-export const TEACHER_WORKSPACE_METADATA_STALE_TIME_MS = 5 * 60_000;
-export const TEACHER_WORKSPACE_DETAILS_STALE_TIME_MS = 15 * 60_000;
+const TEACHER_WORKSPACE_STALE_TIME_MS = 30_000;
+const TEACHER_WORKSPACE_METADATA_STALE_TIME_MS = 5 * 60_000;
+const TEACHER_WORKSPACE_DETAILS_STALE_TIME_MS = 15 * 60_000;
 
 const metadataReads = new Set(['listClasses', 'listSubjects', 'listAssignments', 'getRoster',
     'listClassTeachers', 'listProgressVocabulary']);

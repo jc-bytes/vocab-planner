@@ -22,8 +22,8 @@ function afterCursor(order, row) {
     return alternatives.join(',');
 }
 
-export const DEFAULT_MAX_COLLECTION_PAGES = 100;
-export const DEFAULT_MAX_COLLECTION_ROWS = 50_000;
+const DEFAULT_MAX_COLLECTION_PAGES = 100;
+const DEFAULT_MAX_COLLECTION_ROWS = 50_000;
 
 /**
  * @param {() => Promise<any>} getClient

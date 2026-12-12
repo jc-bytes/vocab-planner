@@ -3,7 +3,7 @@ import { createUniqueId } from './randomUtils.js';
 import { node, inputField, selectField, createAssignmentDialog } from './teacherAssignmentUi.js';
 import '../css/teacher-assignments.css';
 
-export function publicationDates(release, due, close) {
+function publicationDates(release, due, close) {
     const convert = value => value ? new Date(value).toISOString() : null;
     const releaseAt = convert(release), dueAt = convert(due), closeAt = convert(close);
     if (!releaseAt) throw new Error('Choose when students can open this assignment.');

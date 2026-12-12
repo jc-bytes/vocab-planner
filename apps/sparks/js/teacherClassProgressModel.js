@@ -66,26 +66,6 @@ export function assignmentInProgressPeriod(assignment, context, timeZone) {
     const day = schoolDay(assignment.releaseAt ?? assignment.release_at, timeZone);
     return Boolean(day && day >= context.from && day <= context.to);
 }
-export function vocabularyInProgressPeriod(assignment, context, timeZone, now = Date.now()) {
-    return assignment.kind === 'vocabulary' && !assignment.withdrawn
-        && Date.parse(assignment.releaseAt ?? assignment.release_at) <= now
-        && assignmentInProgressPeriod(assignment, context, timeZone);
-}
-
-export function vocabularyProgressSummaries(roster, settings, completions) {
-    const required = new Set(Array.isArray(settings?.requiredActivities) ? settings.requiredActivities : []);
-    const completedByStudent = new Map();
-    for (const { user_id, activity_type } of completions) {
-        if (!required.has(activity_type)) continue;
-        if (!completedByStudent.has(user_id)) completedByStudent.set(user_id, new Set());
-        completedByStudent.get(user_id).add(activity_type);
-    }
-    const retired = settings?.retiredWeeklySet === true;
-    return roster.map(({ studentId }) => ({
-        studentId, required: retired ? 0 : required.size, completed: retired ? 0 : completedByStudent.get(studentId)?.size ?? 0,
-        review: 0, unknown: Number(!retired && !Array.isArray(settings?.requiredActivities))
-    }));
-}
 
 export function progressPresentation(summary) {
     if (!summary || summary.unknown > 0) return { percent: null, band: 'unknown', label: 'Progress unavailable' };

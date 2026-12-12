@@ -4,7 +4,7 @@ export const DEFAULT_SUBJECT_SLUG = 'technology';
 
 export const SUBJECTS_LOCAL_KEY = 'dev_subjects';
 
-export const DEFAULT_SUBJECTS = Object.freeze([
+const DEFAULT_SUBJECTS = Object.freeze([
     { slug: 'technology', name: 'Technology', color: '#2563eb', sortOrder: 10, active: true },
     { slug: 'science', name: 'Science', color: '#16a34a', sortOrder: 20, active: true }
 ]);

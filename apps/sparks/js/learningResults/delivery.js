@@ -1,5 +1,5 @@
 import { fail } from './contract.js';
-export function learningFailure(error) {
+function learningFailure(error) {
     const message = String(error?.message || error?.code || '');
     if (error?.code === 'OWNER_CHANGED' || message === 'OWNER_CHANGED')
         return { code: 'OWNER_CHANGED', ownerChanged: true };

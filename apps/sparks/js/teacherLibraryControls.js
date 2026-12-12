@@ -1,5 +1,5 @@
 // Shared, device-local browsing controls. These never write material data.
-export const vocabularyStatuses = [
+const vocabularyStatuses = [
     ['current', 'Current materials'], ['all', 'All materials'], ['saved', 'Saved materials'],
     ['draft', 'Drafts'], ['repository', 'Repository materials'], ['retired', 'Retired / archived']
 ];

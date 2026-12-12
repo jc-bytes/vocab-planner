@@ -1,6 +1,6 @@
 import { validateQuizBuilderDraft } from './quizMakerStateValidation.js';
 
-export const QUIZ_DRAFTS_KEY = 'teacher_quiz_builder_drafts';
+const QUIZ_DRAFTS_KEY = 'teacher_quiz_builder_drafts';
 export const ACTIVE_QUIZ_DRAFT_KEY = 'teacher_quiz_builder_active_draft';
 
 export function readOwnedQuizDrafts(storage, getOwnedStorageKey) {
