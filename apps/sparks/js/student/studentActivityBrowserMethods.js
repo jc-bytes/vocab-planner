@@ -381,7 +381,6 @@ export class StudentActivityBrowser {
 
     renderStudentAssignmentPicker(container, selectedTrimester, selectedMonth, monthItems = [], monthGroups) {
         this.renderStudentLibraryBreadcrumb(container, selectedTrimester, selectedMonth);
-        this.renderStudentMonthNavigation(container, selectedTrimester, selectedMonth, monthGroups);
         const normalizedItems = monthItems.map(item => (item?.kind ? item : {
             kind: 'vocabulary',
             vocab: item,
@@ -400,6 +399,7 @@ export class StudentActivityBrowser {
             .sort((a, b) => this.compareClassworkItems(a, b));
 
         const headingRow = createElement('div', 'student-classwork-month-bar');
+        this.renderStudentMonthNavigation(headingRow, selectedTrimester, selectedMonth, monthGroups);
         headingRow.appendChild(createElement('h2', 'student-unit-list-heading', `${this.schedule.getMonthLabel(selectedMonth)} classwork`));
         if (hasBothTypes) {
             const filterGroup = createElement('div', 'student-classwork-filter');

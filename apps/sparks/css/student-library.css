@@ -1497,12 +1497,19 @@
     gap: 10px 16px;
 }
 
+#vocab-selection-view .student-classwork-month-bar .student-vocab-month-navigation {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
 #vocab-selection-view .student-classwork-month-bar .student-unit-list-heading {
     margin: 0;
 }
 
 #vocab-selection-view .student-classwork-filter {
     display: inline-flex;
+    flex: 0 0 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
