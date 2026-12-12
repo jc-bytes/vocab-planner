@@ -74,7 +74,7 @@ test('entry styles retain responsive refinements without recreating shared bases
     assert.match(landingCss, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.landing-container\s*\{/);
     assert.match(studentCss, /@media\s*\(max-width:\s*1120px\)/);
     assert.match(studentCss, /@media\s*\(min-width:\s*1121px\)/);
-    assert.match(studentCss, /\.app-container:has\(#arcade-view/);
+    assert.match(studentCss, /\.app-container(?::where\()?:has\(#arcade-view/);
     assert.match(teacherCss, /teacher-sidebar-collapsed/);
     assert.match(teacherCss, /\.teacher-app-header\s*\{/);
 });

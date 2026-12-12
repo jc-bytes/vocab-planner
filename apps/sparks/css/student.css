@@ -49,7 +49,7 @@ body {
 
 /* Layout */
 
-.app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) {
     max-width: none;
     min-height: calc(100svh - 1rem);
     min-height: calc(100dvh - 1rem);
@@ -59,7 +59,7 @@ body {
     padding: 0.5rem 1rem;
 }
 
-.app-container:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
     min-height: 100svh;
     min-height: 100dvh;
     box-sizing: border-box;
@@ -67,37 +67,37 @@ body {
     grid-template-rows: auto minmax(0, 1fr);
 }
 
-.app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) .student-app-header {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) .student-app-header {
     grid-template-columns: minmax(140px, max-content) minmax(0, 1fr) max-content;
     gap: 0.75rem;
     margin-bottom: 0.45rem;
     padding-bottom: 0.45rem;
 }
 
-.app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) .student-app-header .header-left h1 {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) .student-app-header .header-left h1 {
     font-size: 1.08rem;
 }
 
-.app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) .student-app-header .student-tab {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) .student-app-header .student-tab {
     min-height: 2.35rem;
     padding: 0.45rem 0.65rem;
     font-size: 0.86rem;
 }
 
-.app-container:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) .student-app-header #user-info {
+.app-container:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) .student-app-header #user-info {
     gap: 0.6rem !important;
 }
 
-.app-container>main:has(#arcade-view:not(.hidden)) {
+.app-container>main:where(:has(#arcade-view:not(.hidden))) {
     padding: 0.75rem;
 }
 
-.app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
     min-height: 0;
     display: grid;
 }
 
-.app-container>main:has(#arcade-view:not(.hidden) #game-stage:not(.hidden)) {
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-stage:not(.hidden))) {
     min-height: 0;
     display: grid;
     align-items: center;
@@ -2698,9 +2698,9 @@ select:focus,
     opacity: 0.08;
 }
 
-.app-container>main:has(#main-menu-view:not(.hidden)),
-.app-container>main:has(#vocab-selection-view:not(.hidden)),
-.app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
+.app-container>main:where(:has(#main-menu-view:not(.hidden))),
+.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -2950,9 +2950,9 @@ select:focus,
         opacity: 0.9;
     }
 
-    .app-container>main:has(#main-menu-view:not(.hidden)),
-.app-container>main:has(#vocab-selection-view:not(.hidden)),
-.app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
+    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
+.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
         min-height: 100svh;
         padding-inline: clamp(28px, 4vw, 56px);
     }
@@ -3080,9 +3080,9 @@ select:focus,
         padding: 96px clamp(24px, 3vw, 40px) 56px;
     }
 
-    .app-container>main:has(#main-menu-view:not(.hidden)),
-.app-container>main:has(#vocab-selection-view:not(.hidden)),
-.app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
+    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
+.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
         padding-inline: clamp(24px, 3vw, 40px);
     }
 
@@ -3177,171 +3177,169 @@ select:focus,
     }
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header,
 .student-app-header:has(#student-tab-shell:not(.hidden)) {
-        position: fixed !important;
-        inset: 0 auto 0 0 !important;
-        z-index: 40 !important;
-        display: grid !important;
-        grid-template-columns: 1fr !important;
-        grid-template-rows: auto auto 1fr !important;
-        align-content: start !important;
-        align-items: start !important;
-        gap: 0 !important;
-        width: 248px !important;
-        height: 100svh !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 44px 16px 22px 20px !important;
-        overflow-y: auto !important;
-        border-right: 1px solid rgba(173, 198, 255, 0.14) !important;
-        border-bottom: 0 !important;
-        background:
-            linear-gradient(90deg, rgba(7, 14, 30, 0.98), rgba(8, 15, 33, 0.94)),
-            rgba(5, 11, 25, 0.96) !important;
-        box-shadow:
-            inset -1px 0 0 rgba(255, 255, 255, 0.035),
-            16px 0 42px -42px rgba(0, 0, 0, 0.95) !important;
-        backdrop-filter: blur(18px) !important;
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto 1fr;
+        align-content: start;
+        align-items: start;
+        gap: 0;
+        width: 248px;
+        height: 100svh;
+        min-height: 0;
+        margin: 0;
+        padding: 44px 16px 22px 20px;
+        overflow-y: auto;
+        border-right: 1px solid rgba(173, 198, 255, 0.14);
+        border-bottom: 0;
+        background: linear-gradient(90deg, rgba(7, 14, 30, 0.98), rgba(8, 15, 33, 0.94)),
+            rgba(5, 11, 25, 0.96);
+        box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.035),
+            16px 0 42px -42px rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(18px);
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left {
-        order: 1 !important;
-        display: grid !important;
-        gap: 5px !important;
-        align-items: start !important;
-        box-sizing: border-box !important;
-        width: min(100%, calc(100vw - 64px)) !important;
-        margin: 0 0 44px !important;
+        order: 1;
+        display: grid;
+        gap: 5px;
+        align-items: start;
+        box-sizing: border-box;
+        width: min(100%, calc(100vw - 64px));
+        margin: 0 0 44px;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left>div,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left>div {
-        display: block !important;
+        display: block;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1 {
-        margin: 0 !important;
-        color: #dbe6ff !important;
-        font-size: 1.52rem !important;
-        line-height: 1.05 !important;
-        letter-spacing: 0 !important;
+        margin: 0;
+        color: #dbe6ff;
+        font-size: 1.52rem;
+        line-height: 1.05;
+        letter-spacing: 0;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-left h1::after,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1::after {
-        display: block !important;
-        margin-top: 8px !important;
-        color: rgba(218, 226, 253, 0.78) !important;
-        font-family: 'Inter', system-ui, sans-serif !important;
-        font-size: 0.86rem !important;
-        font-weight: 600 !important;
-        line-height: 1.2 !important;
-        text-shadow: none !important;
+        display: block;
+        margin-top: 8px;
+        color: rgba(218, 226, 253, 0.78);
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 0.86rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab-shell,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab-shell {
-        order: 2 !important;
-        justify-self: stretch !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+        order: 2;
+        justify-self: stretch;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tabs,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        display: grid !important;
-        gap: 4px !important;
-        width: 100% !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+        display: grid;
+        gap: 4px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
-        justify-content: flex-start !important;
-        width: 100% !important;
-        min-height: 38px !important;
-        padding: 0 10px !important;
-        border: 0 !important;
-        border-radius: 8px !important;
-        background: transparent !important;
-        color: rgba(203, 213, 225, 0.74) !important;
-        box-shadow: none !important;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 38px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: rgba(203, 213, 225, 0.74);
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab:hover,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab:hover {
-        background: rgba(255, 255, 255, 0.045) !important;
-        color: #eef3ff !important;
+        background: rgba(255, 255, 255, 0.045);
+        color: #eef3ff;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-tab.active,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        background: rgba(255, 255, 255, 0.08) !important;
-        color: #f8fafc !important;
-        box-shadow: none !important;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-context,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
-        order: 3 !important;
-        gap: 9px !important;
-        width: 100% !important;
-        margin: 24px 0 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
+        order: 3;
+        gap: 9px;
+        width: 100%;
+        margin: 24px 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context-label {
-        margin: 0 !important;
-        color: rgba(173, 198, 255, 0.72) !important;
+        margin: 0;
+        color: rgba(173, 198, 255, 0.72);
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context .student-class-picker {
-        min-height: 44px !important;
-        padding: 0 11px !important;
-        border: 1px solid rgba(173, 198, 255, 0.14) !important;
-        border-radius: 10px !important;
-        background: rgba(5, 11, 25, 0.72) !important;
-        box-shadow: none !important;
+        min-height: 44px;
+        padding: 0 11px;
+        border: 1px solid rgba(173, 198, 255, 0.14);
+        border-radius: 10px;
+        background: rgba(5, 11, 25, 0.72);
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-actions {
-        position: fixed !important;
-        inset: 0 0 auto 248px !important;
-        z-index: 35 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        width: auto !important;
-        min-width: 0 !important;
-        height: 64px !important;
-        margin: 0 !important;
-        padding: 0 clamp(24px, 3vw, 40px) !important;
-        border: 0 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-        background: rgba(11, 19, 38, 0.76) !important;
-        box-shadow: 0 14px 34px -32px rgba(0, 0, 0, 0.92) !important;
-        backdrop-filter: blur(20px) !important;
+        position: fixed;
+        inset: 0 0 auto 248px;
+        z-index: 35;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        width: auto;
+        min-width: 0;
+        height: 64px;
+        margin: 0;
+        padding: 0 clamp(24px, 3vw, 40px);
+        border: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(11, 19, 38, 0.76);
+        box-shadow: 0 14px 34px -32px rgba(0, 0, 0, 0.92);
+        backdrop-filter: blur(20px);
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header #user-info,
 .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info {
-        width: auto !important;
-        min-width: 0 !important;
+        width: auto;
+        min-width: 0;
         gap: 12px !important;
-        flex-wrap: nowrap !important;
+        flex-wrap: nowrap;
         align-items: center !important;
-        justify-content: flex-end !important;
+        justify-content: flex-end;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status[hidden],
@@ -3354,16 +3352,16 @@ select:focus,
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) main {
-        margin-left: 248px !important;
-        padding: 96px clamp(24px, 3vw, 40px) 56px !important;
+        margin-left: 248px;
+        padding: 96px clamp(24px, 3vw, 40px) 56px;
     }
 
     #main-menu-view>.student-dashboard-heading {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-        margin: 0 !important;
-        overflow: hidden !important;
+        display: none;
+        visibility: hidden;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
     }
 
 }
@@ -3373,62 +3371,61 @@ select:focus,
 @media (min-width: 901px) {
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header,
 .student-app-header:has(#student-tab-shell:not(.hidden)) {
-        box-sizing: border-box !important;
-        grid-template-rows: auto minmax(0, 1fr) auto !important;
-        width: 256px !important;
-        padding: 32px 18px 18px !important;
-        overflow-x: visible !important;
-        overflow-y: auto !important;
-        background:
-            linear-gradient(90deg, rgba(9, 17, 37, 0.98), rgba(8, 15, 33, 0.95)),
-            #0b1326 !important;
+        box-sizing: border-box;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        width: 256px;
+        padding: 32px 18px 18px;
+        overflow-x: visible;
+        overflow-y: auto;
+        background: linear-gradient(90deg, rgba(9, 17, 37, 0.98), rgba(8, 15, 33, 0.95)),
+            #0b1326;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left {
-        margin: 0 0 50px !important;
-        padding-left: 6px !important;
+        margin: 0 0 50px;
+        padding-left: 6px;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1 {
-        color: #bcd0ff !important;
-        font-size: 2.05rem !important;
-        font-weight: 800 !important;
-        line-height: 0.98 !important;
-        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+        color: #bcd0ff;
+        font-size: 2.05rem;
+        font-weight: 800;
+        line-height: 0.98;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .header-left h1::after {
-        margin-top: 11px !important;
-        color: rgba(218, 226, 253, 0.88) !important;
-        font-size: 1rem !important;
-        font-weight: 500 !important;
+        margin-top: 11px;
+        color: rgba(218, 226, 253, 0.88);
+        font-size: 1rem;
+        font-weight: 500;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tabs {
-        gap: 12px !important;
+        gap: 12px;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
-        min-height: 48px !important;
-        padding: 0 16px !important;
-        border-radius: 14px !important;
-        color: rgba(218, 226, 253, 0.9) !important;
-        font-size: 1rem !important;
-        font-weight: 700 !important;
+        min-height: 48px;
+        padding: 0 16px;
+        border-radius: 14px;
+        color: rgba(218, 226, 253, 0.9);
+        font-size: 1rem;
+        font-weight: 700;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab svg {
-        width: 21px !important;
-        height: 21px !important;
-        stroke-width: 2.1 !important;
+        width: 21px;
+        height: 21px;
+        stroke-width: 2.1;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span {
-        font-size: 0 !important;
+        font-size: 0;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
-        font-size: 1rem !important;
+        font-size: 1rem;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
@@ -3436,58 +3433,57 @@ select:focus,
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        border-color: transparent !important;
-        border-right-color: var(--color-primary) !important;
-        background: rgba(173, 198, 255, 0.13) !important;
-        box-shadow:
-            inset 0 0 0 1px rgba(173, 198, 255, 0.08),
-            0 18px 34px -34px rgba(173, 198, 255, 0.85) !important;
+        border-color: transparent;
+        border-right-color: var(--color-primary);
+        background: rgba(173, 198, 255, 0.13);
+        box-shadow: inset 0 0 0 1px rgba(173, 198, 255, 0.08),
+            0 18px 34px -34px rgba(173, 198, 255, 0.85);
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context {
-        margin-top: 28px !important;
-        padding: 0 6px !important;
+        margin-top: 28px;
+        padding: 0 6px;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-sidebar-context .student-class-picker {
-        background: rgba(7, 14, 30, 0.76) !important;
+        background: rgba(7, 14, 30, 0.76);
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) .student-app-header .header-actions,
 .student-app-header:has(#student-tab-shell:not(.hidden)) .header-actions {
-        position: static !important;
-        inset: auto !important;
-        order: 3 !important;
-        display: flex !important;
-        align-self: end !important;
-        justify-self: stretch !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 100% !important;
-        height: auto !important;
-        margin: 32px 0 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
+        position: static;
+        inset: auto;
+        order: 3;
+        display: flex;
+        align-self: end;
+        justify-self: stretch;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: auto;
+        margin: 32px 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info {
         display: grid !important;
-        grid-template-columns: 1fr auto auto !important;
+        grid-template-columns: 1fr auto auto;
         align-items: center !important;
         gap: 10px !important;
-        width: 100% !important;
-        padding: 0 !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-mobile-profile-btn {
-        display: none !important;
+        display: none;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #user-info[hidden],
@@ -3497,92 +3493,91 @@ select:focus,
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #coin-balance {
-        min-height: 42px !important;
-        min-width: 66px !important;
-        padding: 0 12px !important;
-        border-radius: 999px !important;
-        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace !important;
-        font-size: 0.95rem !important;
+        min-height: 42px;
+        min-width: 66px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+        font-size: 0.95rem;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #auth-status {
-        position: fixed !important;
-        top: 45px !important;
-        left: 218px !important;
-        z-index: 45 !important;
-        width: 0.62rem !important;
-        height: 0.62rem !important;
-        border: 0 !important;
-        box-shadow:
-            0 0 0 6px rgba(16, 185, 129, 0.16),
-            0 0 18px rgba(16, 185, 129, 0.34) !important;
+        position: fixed;
+        top: 45px;
+        left: 218px;
+        z-index: 45;
+        width: 0.62rem;
+        height: 0.62rem;
+        border: 0;
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.16),
+            0 0 18px rgba(16, 185, 129, 0.34);
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #sign-out-btn {
-        display: inline-flex !important;
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        padding: 0 !important;
-        border-radius: 12px !important;
-        border: 1px solid rgba(173, 198, 255, 0.18) !important;
-        background: rgba(173, 198, 255, 0.08) !important;
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-radius: 12px;
+        border: 1px solid rgba(173, 198, 255, 0.18);
+        background: rgba(173, 198, 255, 0.08);
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #guest-status {
-        width: 100% !important;
-        justify-content: center !important;
-        padding: 0 !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+        width: 100%;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     .app-container:has(#student-tab-shell:not(.hidden)) main {
-        margin-left: 256px !important;
-        padding: 28px clamp(24px, 3vw, 40px) 56px !important;
+        margin-left: 256px;
+        padding: 28px clamp(24px, 3vw, 40px) 56px;
     }
 
-    .app-container>main:has(#main-menu-view:not(.hidden)),
-.app-container>main:has(#vocab-selection-view:not(.hidden)),
-.app-container>main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        padding-inline: clamp(24px, 3vw, 40px) !important;
+    .app-container>main:where(:has(#main-menu-view:not(.hidden))),
+.app-container>main:where(:has(#vocab-selection-view:not(.hidden))),
+.app-container>main:where(:has(#arcade-view:not(.hidden) #game-selection:not(.hidden))) {
+        padding-inline: clamp(24px, 3vw, 40px);
     }
 
     #main-menu-view>.student-dashboard-heading {
-        display: block !important;
-        visibility: visible !important;
-        height: auto !important;
-        margin: 0 0 30px !important;
-        overflow: visible !important;
+        display: block;
+        visibility: visible;
+        height: auto;
+        margin: 0 0 30px;
+        overflow: visible;
     }
 
-    .student-dashboard-heading .teacher-eyebrow {
-        margin: 0 0 26px !important;
-        color: #b7caff !important;
-        font-size: 0.78rem !important;
-        letter-spacing: 0.08em !important;
+    body.student-site .student-dashboard-heading .teacher-eyebrow {
+        margin: 0 0 26px;
+        color: #b7caff;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
     }
 
-    .student-dashboard-heading h2 {
-        max-width: 1000px !important;
-        margin: 0 !important;
-        color: #dce5ff !important;
-        font-size: clamp(2.25rem, 3.7vw, 3.55rem) !important;
-        font-weight: 800 !important;
-        line-height: 1.04 !important;
-        letter-spacing: 0 !important;
-        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4) !important;
-        white-space: nowrap !important;
+    body.student-site .student-dashboard-heading h2 {
+        max-width: 1000px;
+        margin: 0;
+        color: #dce5ff;
+        font-size: clamp(2.25rem, 3.7vw, 3.55rem);
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: 0;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        white-space: nowrap;
     }
 
-    .student-dashboard-subtitle {
-        margin: 8px 0 0 !important;
-        color: rgba(218, 226, 253, 0.72) !important;
-        font-size: 1.08rem !important;
-        line-height: 1.35 !important;
+    body.student-site .student-dashboard-subtitle {
+        margin: 8px 0 0;
+        color: rgba(218, 226, 253, 0.72);
+        font-size: 1.08rem;
+        line-height: 1.35;
     }
 }
 
@@ -3596,9 +3591,9 @@ select:focus,
             "week"
             "spark";
     }
-    .student-dashboard-heading h2 {
-        font-size: clamp(2rem, 4vw, 2.8rem) !important;
-        white-space: normal !important;
+    body.student-site .student-dashboard-heading h2 {
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        white-space: normal;
     }
 }
 
@@ -3607,15 +3602,15 @@ select:focus,
 @media (min-width: 901px) {
 
 .student-home-dashboard {
-        gap: 24px !important;
+        gap: 24px;
     }
 
     .student-hero-purpose {
-        min-height: 24px !important;
-        margin-bottom: 18px !important;
-        padding: 0 11px !important;
-        font-size: var(--type-caption-size) !important;
-        letter-spacing: 0.12em !important;
+        min-height: 24px;
+        margin-bottom: 18px;
+        padding: 0 11px;
+        font-size: var(--type-caption-size);
+        letter-spacing: 0.12em;
     }
 }
 
@@ -3635,78 +3630,76 @@ select:focus,
 @media (min-width: 901px) {
 
 #student-home-dashboard.student-home-dashboard {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) minmax(300px, 0.46fr) !important;
-        grid-template-areas:
-            "hero hero"
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 0.46fr);
+        grid-template-areas: "hero hero"
             "week spark"
-            "gate spark" !important;
-        grid-template-rows: auto min-content min-content !important;
-        gap: 24px !important;
-        align-items: start !important;
+            "gate spark";
+        grid-template-rows: auto min-content min-content;
+        gap: 24px;
+        align-items: start;
     }
 }
 @media (min-width: 901px) {
 
 #student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
-        grid-template-areas:
-            "hero hero"
+        grid-template-areas: "hero hero"
             "week week"
-            "gate gate" !important;
+            "gate gate";
     }
 }
 @media (min-width: 901px) {
 
 #student-home-dashboard .student-home-tabs {
-        display: none !important;
+        display: none;
     }
 }
 @media (min-width: 901px) {
 
 #student-home-dashboard .student-home-panel {
-        display: block !important;
+        display: block;
     }
 }
 @media (min-width: 901px) {
 
 #student-home-panel-week .student-home-unit {
-        min-height: 66px !important;
+        min-height: 66px;
     }
 }
 @media (min-width: 701px) and (max-width: 1120px) {
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab {
-        justify-content: flex-start !important;
-        width: 100% !important;
-        min-height: 44px !important;
-        padding: 0 12px !important;
-        border: 1px solid transparent !important;
-        border-radius: 9px !important;
-        background: transparent !important;
-        color: rgba(218, 226, 253, 0.82) !important;
-        font-size: 0.95rem !important;
-        box-shadow: none !important;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: transparent;
+        color: rgba(218, 226, 253, 0.82);
+        font-size: 0.95rem;
+        box-shadow: none;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) .student-tab.active {
-        border-color: rgba(173, 198, 255, 0.26) !important;
-        background: rgba(173, 198, 255, 0.14) !important;
-        color: #eef3ff !important;
+        border-color: rgba(173, 198, 255, 0.26);
+        background: rgba(173, 198, 255, 0.14);
+        color: #eef3ff;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span {
-        font-size: inherit !important;
+        font-size: inherit;
     }
 
     .student-app-header:has(#student-tab-shell:not(.hidden)) #student-tab-today span::after {
-        content: none !important;
+        content: none;
     }
 
     #main-menu-view>.student-dashboard-heading {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-        margin: 0 !important;
-        overflow: hidden !important;
+        display: none;
+        visibility: hidden;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
     }
 }
 
@@ -3720,54 +3713,53 @@ select:focus,
  */
 @media (max-width: 1120px) {
     html body .app-container:has(#student-tab-shell:not(.hidden)) {
-        display: block !important;
-        grid-template-columns: none !important;
-        grid-template-rows: none !important;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
+        display: block;
+        grid-template-columns: none;
+        grid-template-rows: none;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main {
-        box-sizing: border-box !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: clamp(16px, 4vw, 32px) !important;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        padding: clamp(16px, 4vw, 32px);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header,
 html body header.app-header.student-app-header.student-mobile-compact {
-        position: sticky !important;
-        inset: 0 auto auto 0 !important;
-        z-index: 80 !important;
-        display: grid !important;
-        grid-area: auto !important;
-        grid-column: auto !important;
-        grid-row: auto !important;
-        grid-template-areas: "student-nav student-actions" !important;
-        grid-template-columns: minmax(0, 1fr) auto !important;
-        grid-template-rows: auto !important;
-        grid-auto-rows: auto !important;
-        align-items: center !important;
-        align-self: auto !important;
-        gap: 12px !important;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        max-width: none !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 10px clamp(12px, 3vw, 20px) !important;
-        overflow: visible !important;
-        border-right: 0 !important;
-        border-bottom: 1px solid rgba(173, 198, 255, 0.12) !important;
-        background:
-            linear-gradient(90deg, rgba(18, 20, 66, 0.96), rgba(13, 31, 62, 0.92)),
-            rgba(8, 15, 33, 0.96) !important;
-        box-shadow: 0 18px 48px -44px rgba(0, 0, 0, 0.96) !important;
-        backdrop-filter: blur(18px) !important;
+        position: sticky;
+        inset: 0 auto auto 0;
+        z-index: 80;
+        display: grid;
+        grid-area: auto;
+        grid-column: auto;
+        grid-row: auto;
+        grid-template-areas: "student-nav student-actions";
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto;
+        grid-auto-rows: auto;
+        align-items: center;
+        align-self: auto;
+        gap: 12px;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 10px clamp(12px, 3vw, 20px);
+        overflow: visible;
+        border-right: 0;
+        border-bottom: 1px solid rgba(173, 198, 255, 0.12);
+        background: linear-gradient(90deg, rgba(18, 20, 66, 0.96), rgba(13, 31, 62, 0.92)),
+            rgba(8, 15, 33, 0.96);
+        box-shadow: 0 18px 48px -44px rgba(0, 0, 0, 0.96);
+        backdrop-filter: blur(18px);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-left,
@@ -3776,195 +3768,195 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
 html body header.app-header.student-app-header.student-mobile-compact .header-left,
 html body header.app-header.student-app-header.student-mobile-compact .student-sidebar-context,
 html body header.app-header.student-app-header.student-mobile-compact #welcome-header {
-        display: none !important;
-        visibility: hidden !important;
-        width: 0 !important;
-        height: 0 !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
+        display: none;
+        visibility: hidden;
+        width: 0;
+        height: 0;
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab-shell,
 html body header.app-header.student-app-header.student-mobile-compact .student-tab-shell {
-        display: block !important;
-        position: relative !important;
-        grid-area: student-nav !important;
-        grid-column: 1 !important;
-        grid-row: 1 !important;
-        order: 1 !important;
-        align-self: center !important;
-        justify-self: stretch !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+        display: block;
+        position: relative;
+        grid-area: student-nav;
+        grid-column: 1;
+        grid-row: 1;
+        order: 1;
+        align-self: center;
+        justify-self: stretch;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-mobile-menu-toggle,
 html body header.app-header.student-app-header.student-mobile-compact .student-mobile-menu-toggle {
-        display: inline-flex !important;
-        width: 100% !important;
-        min-height: 44px !important;
-        justify-content: flex-start !important;
-        border: 1px solid rgba(173, 198, 255, 0.14) !important;
-        border-radius: 10px !important;
-        background: rgba(8, 14, 31, 0.58) !important;
+        display: inline-flex;
+        width: 100%;
+        min-height: 44px;
+        justify-content: flex-start;
+        border: 1px solid rgba(173, 198, 255, 0.14);
+        border-radius: 10px;
+        background: rgba(8, 14, 31, 0.58);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tabs,
 html body header.app-header.student-app-header.student-mobile-compact .student-tabs {
-        position: absolute !important;
-        top: calc(100% + 8px) !important;
-        left: 0 !important;
-        display: none !important;
-        grid-template-columns: 1fr !important;
-        gap: 6px !important;
-        width: min(18rem, calc(100vw - 36px)) !important;
-        max-height: min(70vh, 22rem) !important;
-        overflow-y: auto !important;
-        padding: 6px !important;
-        border: 1px solid rgba(173, 198, 255, 0.16) !important;
-        border-radius: 12px !important;
-        background: rgba(7, 14, 30, 0.98) !important;
-        box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.95) !important;
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        display: none;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        width: min(18rem, calc(100vw - 36px));
+        max-height: min(70vh, 22rem);
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(173, 198, 255, 0.16);
+        border-radius: 12px;
+        background: rgba(7, 14, 30, 0.98);
+        box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.95);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab-shell.mobile-menu-open .student-tabs,
 html body header.app-header.student-app-header.student-mobile-compact .student-tab-shell.mobile-menu-open .student-tabs {
-        display: grid !important;
+        display: grid;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-actions,
 html body header.app-header.student-app-header.student-mobile-compact .header-actions,
 html body header.app-header.student-app-header:has(#student-tab-shell:not(.hidden)) .header-actions {
-        position: static !important;
-        inset: auto !important;
-        grid-area: student-actions !important;
-        grid-column: auto !important;
-        grid-row: auto !important;
-        order: 2 !important;
-        display: flex !important;
-        align-items: center !important;
-        align-self: center !important;
-        justify-self: end !important;
-        width: auto !important;
-        min-width: 0 !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
-        transform: none !important;
-        backdrop-filter: none !important;
+        position: static;
+        inset: auto;
+        grid-area: student-actions;
+        grid-column: auto;
+        grid-row: auto;
+        order: 2;
+        display: flex;
+        align-items: center;
+        align-self: center;
+        justify-self: end;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        transform: none;
+        backdrop-filter: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #user-info,
 html body header.app-header.student-app-header.student-mobile-compact #user-info {
-        position: static !important;
-        inset: auto !important;
+        position: static;
+        inset: auto;
         display: flex !important;
         align-items: center !important;
-        justify-content: flex-end !important;
+        justify-content: flex-end;
         gap: 10px !important;
-        width: auto !important;
-        min-width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
-        transform: none !important;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        transform: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance,
 html body header.app-header.student-app-header.student-mobile-compact #coin-balance {
         display: inline-flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        min-width: 66px !important;
-        box-sizing: border-box !important;
-        padding: 0 12px !important;
+        justify-content: center;
+        height: 44px;
+        min-height: 44px;
+        min-width: 66px;
+        box-sizing: border-box;
+        padding: 0 12px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-mobile-profile-btn,
 html body header.app-header.student-app-header.student-mobile-compact .student-mobile-profile-btn {
-        display: none !important;
-        visibility: hidden !important;
-        width: 0 !important;
-        min-width: 0 !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
+        display: none;
+        visibility: hidden;
+        width: 0;
+        min-width: 0;
+        height: 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #sign-out-btn,
 html body header.app-header.student-app-header.student-mobile-compact #sign-out-btn {
-        display: inline-flex !important;
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
-        padding: 0 !important;
-        border-radius: 10px !important;
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-radius: 10px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #auth-status,
 html body header.app-header.student-app-header.student-mobile-compact #auth-status {
-        position: static !important;
-        width: 0.72rem !important;
-        height: 0.72rem !important;
-        min-width: 0.72rem !important;
-        min-height: 0.72rem !important;
+        position: static;
+        width: 0.72rem;
+        height: 0.72rem;
+        min-width: 0.72rem;
+        min-height: 0.72rem;
     }
 }
 
 @media (min-width: 1121px) {
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header {
-        position: fixed !important;
-        inset: 0 auto 0 0 !important;
-        display: grid !important;
-        width: 240px !important;
-        height: 100svh !important;
+        position: fixed;
+        inset: 0 auto 0 0;
+        display: grid;
+        width: 240px;
+        height: 100svh;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-left,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-sidebar-context,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tabs {
-        display: grid !important;
+        display: grid;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab-shell {
-        display: block !important;
+        display: block;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-mobile-menu-toggle {
-        display: none !important;
+        display: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main {
-        margin-left: 240px !important;
+        margin-left: 240px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)):has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        display: grid !important;
-        grid-template-columns: 260px minmax(0, 1fr) !important;
-        gap: 32px !important;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 32px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        grid-column: 2 !important;
-        margin-left: 0 !important;
+        grid-column: 2;
+        margin-left: 0;
     }
 }
 
@@ -3993,15 +3985,15 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         --student-shell-chrome-bg: #0a0e18;
         --student-sidebar-transition-duration: 280ms;
         --student-sidebar-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
-        display: block !important;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        max-width: none !important;
-        min-height: 100svh !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: var(--student-shell-chrome-bg) !important;
-        transition: grid-template-columns var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        min-height: 100svh;
+        margin: 0;
+        padding: 0;
+        background: var(--student-shell-chrome-bg);
+        transition: grid-template-columns var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing);
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) {
@@ -4009,266 +4001,262 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden))::before {
-        display: none !important;
+        display: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar {
-        position: fixed !important;
-        inset: 0 0 auto var(--student-shell-sidebar-width) !important;
-        z-index: 38 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        box-sizing: border-box !important;
-        height: var(--student-shell-topbar-height) !important;
-        padding: 0 28px !important;
-        border: 0 !important;
-        background: var(--student-shell-chrome-bg) !important;
-        box-shadow: none !important;
-        transition: left var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
+        position: fixed;
+        inset: 0 0 auto var(--student-shell-sidebar-width);
+        z-index: 38;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        box-sizing: border-box;
+        height: var(--student-shell-topbar-height);
+        padding: 0 28px;
+        border: 0;
+        background: var(--student-shell-chrome-bg);
+        box-shadow: none;
+        transition: left var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing);
         will-change: left;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar > .student-sidebar-context {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        order: 0 !important;
-        flex: 1 1 auto !important;
-        width: auto !important;
-        min-width: 0 !important;
-        margin: 0 20px 0 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        order: 0;
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        margin: 0 20px 0 0;
+        padding: 0;
+        border: 0;
 
-        border-radius: 0 !important;
-        background: transparent !important;
+        border-radius: 0;
+        background: transparent;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-subject-picker {
-        width: 184px !important;
-        min-width: 0 !important;
+        width: 184px;
+        min-width: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-class-picker {
-        display: grid !important;
-        grid-template-columns: 8px minmax(0, 1fr) !important;
-        grid-template-rows: auto auto !important;
-        align-items: center !important;
-        column-gap: 8px !important;
-        row-gap: 0 !important;
-        width: 100% !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        max-height: 44px !important;
-        padding: 5px 9px !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        border-radius: 10px !important;
-        background: rgba(255, 255, 255, 0.03) !important;
-        box-shadow: none !important;
+        display: grid;
+        grid-template-columns: 8px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 0;
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        max-height: 44px;
+        padding: 5px 9px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        box-shadow: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-class-picker-label {
-        position: static !important;
-        z-index: 1 !important;
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-        display: block !important;
-        width: auto !important;
-        height: auto !important;
-        overflow: visible !important;
-        clip: auto !important;
-        color: rgba(173, 198, 255, 0.66) !important;
-        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace !important;
-        font-size: 0.55rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.1em !important;
-        line-height: 1 !important;
-        text-transform: uppercase !important;
-        white-space: nowrap !important;
-        pointer-events: none !important;
+        position: static;
+        z-index: 1;
+        grid-column: 2;
+        grid-row: 1;
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        color: rgba(173, 198, 255, 0.66);
+        font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+        font-size: 0.55rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        line-height: 1;
+        text-transform: uppercase;
+        white-space: nowrap;
+        pointer-events: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-class-picker > .subject-color-dot {
-        position: relative !important;
-        z-index: 1 !important;
-        grid-column: 1 !important;
-        grid-row: 1 / span 2 !important;
-        width: 8px !important;
-        height: 8px !important;
-        margin: 0 !important;
-        border-radius: 50% !important;
-        pointer-events: none !important;
+        position: relative;
+        z-index: 1;
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 8px;
+        height: 8px;
+        margin: 0;
+        border-radius: 50%;
+        pointer-events: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-subject-select {
-        position: absolute !important;
-        inset: 1px !important;
-        z-index: 0 !important;
-        width: auto !important;
-        min-width: 0 !important;
-        height: auto !important;
-        min-height: 44px !important;
-        padding: 10px 10px 0 25px !important;
-        font-size: 0.8rem !important;
-        font-weight: 800 !important;
-        line-height: 1.1 !important;
+        position: absolute;
+        inset: 1px;
+        z-index: 0;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        min-height: 44px;
+        padding: 10px 10px 0 25px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.1;
     }
 
 
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .header-left {
-        width: auto !important;
-        flex: 0 1 28rem !important;
-        min-width: 0 !important;
+        width: auto;
+        flex: 0 1 28rem;
+        min-width: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-identity {
-        display: grid !important;
-        grid-template-columns: minmax(20rem, 28rem) !important;
-        align-items: center !important;
-        justify-content: end !important;
-        gap: 0 !important;
-        width: min(100%, 28rem) !important;
-        max-width: 28rem !important;
-        min-width: 0 !important;
-        margin-left: auto !important;
+        display: grid;
+        grid-template-columns: minmax(20rem, 28rem);
+        align-items: center;
+        justify-content: end;
+        gap: 0;
+        width: min(100%, 28rem);
+        max-width: 28rem;
+        min-width: 0;
+        margin-left: auto;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-level-display {
-        display: grid !important;
-        grid-template-columns: minmax(10rem, 18rem) max-content !important;
-        grid-template-areas:
-            "level-heading student-name"
-            "xp-track xp-value" !important;
-        align-items: center !important;
-        justify-content: end !important;
-        gap: 6px 12px !important;
-        width: 100% !important;
-        min-width: 0 !important;
+        display: grid;
+        grid-template-columns: minmax(10rem, 18rem) max-content;
+        grid-template-areas: "level-heading student-name"
+            "xp-track xp-value";
+        align-items: center;
+        justify-content: end;
+        gap: 6px 12px;
+        width: 100%;
+        min-width: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-level-heading,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-xp-meta {
-        margin: 0 !important;
+        margin: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-level-heading {
-        grid-area: level-heading !important;
+        grid-area: level-heading;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-xp-track {
-        grid-area: xp-track !important;
-        box-sizing: border-box !important;
-        min-width: 0 !important;
+        grid-area: xp-track;
+        box-sizing: border-box;
+        min-width: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-xp-meta {
-        display: contents !important;
+        display: contents;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-xp-meta > span:first-child {
-        grid-area: xp-value !important;
-        justify-self: end !important;
-        max-width: 9rem !important;
-        color: rgba(218, 226, 253, 0.72) !important;
-        font-family: 'Geist', 'Inter', sans-serif !important;
-        font-size: 0.65rem !important;
-        font-weight: 700 !important;
-        white-space: nowrap !important;
+        grid-area: xp-value;
+        justify-self: end;
+        max-width: 9rem;
+        color: rgba(218, 226, 253, 0.72);
+        font-family: 'Geist', 'Inter', sans-serif;
+        font-size: 0.65rem;
+        font-weight: 700;
+        white-space: nowrap;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-topbar-name {
-        grid-area: student-name !important;
-        justify-self: end !important;
-        max-width: 9rem !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-        color: #e7edff !important;
-        font-family: 'Inter', system-ui, sans-serif !important;
-        font-size: 0.78rem !important;
-        font-weight: 700 !important;
-        letter-spacing: 0 !important;
-        line-height: 1.2 !important;
-        text-align: right !important;
-        text-overflow: ellipsis !important;
-        text-transform: none !important;
-        white-space: nowrap !important;
+        grid-area: student-name;
+        justify-self: end;
+        max-width: 9rem;
+        min-width: 0;
+        overflow: hidden;
+        color: #e7edff;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0;
+        line-height: 1.2;
+        text-align: right;
+        text-overflow: ellipsis;
+        text-transform: none;
+        white-space: nowrap;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header {
-        padding: 20px 18px 18px !important;
-        border: 0 !important;
-        background: var(--student-shell-chrome-bg) !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
+        padding: 20px 18px 18px;
+        border: 0;
+        background: var(--student-shell-chrome-bg);
+        box-shadow: none;
+        backdrop-filter: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-sidebar-toggle {
-        margin: 0 0 18px -1px !important;
+        margin: 0 0 18px -1px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab {
-        display: grid !important;
-        grid-template-columns: 40px minmax(0, 1fr) !important;
-        align-items: center !important;
-        justify-content: stretch !important;
-        gap: 6px !important;
-        padding: 0 !important;
-        text-align: left !important;
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr);
+        align-items: center;
+        justify-content: stretch;
+        gap: 6px;
+        padding: 0;
+        text-align: left;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab svg {
-        justify-self: center !important;
+        justify-self: center;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab span {
-        justify-self: start !important;
-        text-align: left !important;
+        justify-self: start;
+        text-align: left;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #sign-out-btn {
-        padding-inline: 10px !important;
+        padding-inline: 10px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header {
-        transition:
-            width var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
-            padding var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
+        transition: width var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
+            padding var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing);
         will-change: width;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main {
-        box-sizing: border-box !important;
-        width: auto !important;
-        min-height: calc(100svh - var(--student-shell-topbar-height) - var(--student-shell-frame-gap)) !important;
-        margin-top: var(--student-shell-topbar-height) !important;
-        margin-right: var(--student-shell-frame-gap) !important;
-        margin-bottom: var(--student-shell-frame-gap) !important;
-        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap)) !important;
-        border: 0 !important;
-        border-radius: 22px !important;
-        background:
-            radial-gradient(circle at 8% 4%, rgba(99, 102, 241, 0.06), transparent 34%),
-            linear-gradient(155deg, #101624 0%, #0b111e 100%) !important;
-        box-shadow:
-            inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-            0 24px 70px -50px rgba(0, 0, 0, 0.95) !important;
-        background-clip: padding-box !important;
-        transition: margin-left var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
+        box-sizing: border-box;
+        width: auto;
+        min-height: calc(100svh - var(--student-shell-topbar-height) - var(--student-shell-frame-gap));
+        margin-top: var(--student-shell-topbar-height);
+        margin-right: var(--student-shell-frame-gap);
+        margin-bottom: var(--student-shell-frame-gap);
+        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap));
+        border: 0;
+        border-radius: 22px;
+        background: radial-gradient(circle at 8% 4%, rgba(99, 102, 241, 0.06), transparent 34%),
+            linear-gradient(155deg, #101624 0%, #0b111e 100%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+            0 24px 70px -50px rgba(0, 0, 0, 0.95);
+        background-clip: padding-box;
+        transition: margin-left var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing);
         will-change: margin-left;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)):has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        display: block !important;
-        grid-template-columns: none !important;
-        gap: 0 !important;
+        display: block;
+        grid-template-columns: none;
+        gap: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        grid-column: auto !important;
-        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap)) !important;
+        grid-column: auto;
+        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap));
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab-shell,
@@ -4277,12 +4265,11 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-actions,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #user-info,
 html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance {
-        transition:
-            width var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
+        transition: width var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
             min-width var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
             padding var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
             margin var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing),
-            gap var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing) !important;
+            gap var(--student-sidebar-transition-duration) var(--student-sidebar-transition-easing);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) .student-sidebar-toggle {
@@ -4317,86 +4304,85 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance {
-        position: static !important;
+        position: static;
         display: inline-flex !important;
         align-items: center !important;
-        justify-content: flex-start !important;
+        justify-content: flex-start;
         gap: 8px !important;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        height: 40px !important;
-        min-height: 40px !important;
-        padding: 0 15px !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        color: var(--color-xp, #fbbf24) !important;
-        font-size: 1rem !important;
-        font-weight: 800 !important;
-        box-shadow: none !important;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        min-height: 40px;
+        padding: 0 15px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--color-xp, #fbbf24);
+        font-size: 1rem;
+        font-weight: 800;
+        box-shadow: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance svg {
-        width: 20px !important;
-        height: 20px !important;
+        width: 20px;
+        height: 20px;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-coin-label {
-        display: inline !important;
-        color: rgba(220, 232, 255, 0.84) !important;
-        font-family: 'Inter', system-ui, sans-serif !important;
-        font-size: 0.9rem !important;
-        font-weight: 650 !important;
+        display: inline;
+        color: rgba(220, 232, 255, 0.84);
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 0.9rem;
+        font-weight: 650;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #auth-status {
-        display: none !important;
+        display: none;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #user-info {
         display: grid !important;
-        grid-template-columns: minmax(0, 1fr) !important;
-        grid-template-areas:
-            "student-coins"
-            "student-logout" !important;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "student-coins"
+            "student-logout";
         align-items: center !important;
         gap: 10px !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        padding-top: 18px !important;
-        border-top: 1px solid rgba(173, 198, 255, 0.16) !important;
+        width: 100%;
+        min-width: 0;
+        padding-top: 18px;
+        border-top: 1px solid rgba(173, 198, 255, 0.16);
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #sign-out-btn {
-        grid-area: student-logout !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        gap: 11px !important;
-        box-sizing: border-box !important;
-        width: 100% !important;
-        height: 44px !important;
-        padding: 0 14px !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        color: rgba(220, 232, 255, 0.82) !important;
-        font-size: 0.95rem !important;
-        font-weight: 600 !important;
+        grid-area: student-logout;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 11px;
+        box-sizing: border-box;
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: rgba(220, 232, 255, 0.82);
+        font-size: 0.95rem;
+        font-weight: 600;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #sign-out-btn:hover {
-        background: transparent !important;
-        color: #ffffff !important;
+        background: transparent;
+        color: #ffffff;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-sign-out-label {
-        display: inline !important;
+        display: inline;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance {
-        grid-area: student-coins !important;
+        grid-area: student-coins;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #guest-status {
@@ -4404,42 +4390,42 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        width: 76px !important;
-        padding: 20px 10px !important;
-        overflow: visible !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 76px;
+        padding: 20px 10px;
+        overflow: visible;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) .student-sidebar-toggle {
         flex: 0 0 auto;
         align-self: center;
-        margin: 0 0 18px !important;
+        margin: 0 0 18px;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-left,
 html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-sidebar-context {
-        display: none !important;
+        display: none;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab-shell,
 html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tabs {
-        width: 52px !important;
+        width: 52px;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tabs {
-        gap: 12px !important;
+        gap: 12px;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab {
-        position: relative !important;
-        grid-template-columns: 52px !important;
-        justify-content: center !important;
-        width: 52px !important;
-        min-width: 52px !important;
-        padding: 0 !important;
-        border-right-width: 1px !important;
+        position: relative;
+        grid-template-columns: 52px;
+        justify-content: center;
+        width: 52px;
+        min-width: 52px;
+        padding: 0;
+        border-right-width: 1px;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab::before {
@@ -4480,63 +4466,63 @@ html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.h
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab span,
 html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-tab span::after {
-        display: none !important;
-        content: none !important;
+        display: none;
+        content: none;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .header-actions {
-        align-self: center !important;
-        width: 44px !important;
-        margin: auto 0 0 !important;
+        align-self: center;
+        width: 44px;
+        margin: auto 0 0;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #user-info {
         display: flex !important;
-        flex-direction: column !important;
+        flex-direction: column;
         gap: 10px !important;
-        width: 44px !important;
-        padding-top: 0 !important;
-        border-top: 0 !important;
+        width: 44px;
+        padding-top: 0;
+        border-top: 0;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance {
-        position: static !important;
-        justify-content: center !important;
+        position: static;
+        justify-content: center;
         gap: 0 !important;
-        width: 44px !important;
-        min-width: 44px !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        padding: 0 !important;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+        padding: 0;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #coin-balance [data-coin-balance-value],
 html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-coin-label,
 html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header .student-sign-out-label {
-        display: none !important;
+        display: none;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header #sign-out-btn {
-        justify-content: center !important;
-        width: 44px !important;
-        min-width: 44px !important;
-        padding: 0 !important;
-        border: 0 !important;
-        background: transparent !important;
+        justify-content: center;
+        width: 44px;
+        min-width: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > main {
-        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap)) !important;
+        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap));
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)):has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        display: block !important;
-        grid-template-columns: none !important;
-        gap: 0 !important;
+        display: block;
+        grid-template-columns: none;
+        gap: 0;
     }
 
     html body .app-container.student-sidebar-collapsed:has(#student-tab-shell:not(.hidden)) > main:has(#arcade-view:not(.hidden) #game-selection:not(.hidden)) {
-        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap)) !important;
+        margin-left: calc(var(--student-shell-sidebar-width) + var(--student-shell-frame-gap));
     }
 }
 
@@ -4557,69 +4543,69 @@ html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-heade
         min-height: 0;
     }
     html body .app-container:has(#student-tab-shell:not(.hidden)) {
-        width: 100vw !important;
-        margin: 0 !important;
-        padding: 0 !important;
+        width: 100vw;
+        margin: 0;
+        padding: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header,
 html body header.app-header.student-app-header.student-mobile-compact {
-        width: 100vw !important;
-        margin: 0 !important;
+        width: 100vw;
+        margin: 0;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main {
-        padding: 16px !important;
+        padding: 16px;
     }
 }
 
 @media (min-width: 701px) and (max-width: 900px) {
     html body .app-container:has(#student-tab-shell:not(.hidden)) > header.app-header.student-app-header,
 html body header.app-header.student-app-header.student-mobile-compact {
-        width: 100% !important;
-        margin-left: 0 !important;
+        width: 100%;
+        margin-left: 0;
     }
 }
 
-html body header.app-header.student-app-header .student-mobile-profile-btn {
-    display: none !important;
-    visibility: hidden !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
+html body .app-container header.app-header.student-app-header #mobile-edit-profile-btn.student-mobile-profile-btn {
+    display: none;
+    visibility: hidden;
+    width: 0;
+    min-width: 0;
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
 }
 
 /* Give the Today dashboard breathing room inside the desktop frame. */
 @media (min-width: 1121px) {
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main:has(#main-menu-view:not(.hidden)) {
-        padding-top: clamp(16px, calc(5svh - 16px), 32px) !important;
-        padding-bottom: clamp(16px, calc(5svh - 16px), 32px) !important;
+        padding-top: clamp(16px, calc(5svh - 16px), 32px);
+        padding-bottom: clamp(16px, calc(5svh - 16px), 32px);
     }
 }
 
 /* Keep the complete Today dashboard visible on laptop-height desktop viewports. */
 @media (min-width: 1121px) and (max-height: 920px) {
     #main-menu-view:not(.hidden) {
-        display: grid !important;
-        align-content: safe center !important;
-        min-height: 0 !important;
+        display: grid;
+        align-content: safe center;
+        min-height: 0;
     }
 
     #main-menu-view > .student-dashboard-heading {
-        margin-bottom: 20px !important;
+        margin-bottom: 20px;
     }
 
-    .student-dashboard-heading .teacher-eyebrow,
-.student-dashboard-heading .student-dashboard-subtitle {
-        display: none !important;
+    body.student-site .student-dashboard-heading .teacher-eyebrow,
+body.student-site .student-dashboard-heading .student-dashboard-subtitle {
+        display: none;
     }
 
-    .student-dashboard-heading h2 {
-        font-size: clamp(1.75rem, 4svh, 2.65rem) !important;
+    body.student-site .student-dashboard-heading h2 {
+        font-size: clamp(1.75rem, 4svh, 2.65rem);
     }
 }
 
@@ -4627,45 +4613,43 @@ html body header.app-header.student-app-header .student-mobile-profile-btn {
 @media (min-width: 1121px) and (max-height: 920px) {
 
 #student-home-dashboard.student-home-dashboard {
-        grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.8fr) !important;
-        grid-template-areas:
-            "hero hero"
-            "week spark" !important;
-        grid-template-rows: auto min-content !important;
-        gap: 20px !important;
+        grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.8fr);
+        grid-template-areas: "hero hero"
+            "week spark";
+        grid-template-rows: auto min-content;
+        gap: 20px;
     }
 }
 @media (min-width: 1121px) and (max-height: 920px) {
 
 #student-home-dashboard.student-home-dashboard:not(:has(#student-home-panel-spark)) {
-        grid-template-areas:
-            "hero hero"
-            "week week" !important;
+        grid-template-areas: "hero hero"
+            "week week";
     }
 }
 @media (min-width: 1121px) and (max-height: 920px) {
 
 #student-home-panel-week .student-home-list {
-        align-self: center !important;
+        align-self: center;
     }
 }
 @media (min-width: 1121px) and (max-height: 920px) {
 
 #student-home-dashboard .student-home-panel .teacher-panel-header {
-        margin-bottom: 6px !important;
+        margin-bottom: 6px;
     }
 }
 #main-menu-view.student-home-loading:not(.hidden) {
-    display: grid !important;
-    align-content: center !important;
+    display: grid;
+    align-content: center;
 }
 
 #main-menu-view.student-home-loading > .student-dashboard-heading {
-    display: none !important;
+    display: none;
 }
 
 #main-menu-view.student-home-loading #student-home-dashboard {
-    display: block !important;
+    display: block;
 }
 
 .student-dashboard-skeleton {
@@ -4808,29 +4792,29 @@ html body header.app-header.student-app-header .student-mobile-profile-btn {
 @media (min-width: 701px) and (max-width: 1120px) {
 
 #student-home-dashboard.student-home-dashboard {
-        display: block !important;
+        display: block;
     }
 
 #student-home-dashboard .student-home-tabs {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 6px !important;
-        margin: 0 0 10px !important;
-        padding: 4px !important;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin: 0 0 10px;
+        padding: 4px;
     }
 
 #student-home-dashboard .student-home-tab {
-        min-height: 44px !important;
-        padding: 0 12px !important;
+        min-height: 44px;
+        padding: 0 12px;
     }
 
 #student-home-dashboard .student-home-panel {
-        display: none !important;
-        min-height: 0 !important;
+        display: none;
+        min-height: 0;
     }
 
 #student-home-dashboard .student-home-panel.active {
-        display: block !important;
+        display: block;
     }
     .student-dashboard-skeleton-hero {
         height: 300px;
@@ -5095,7 +5079,7 @@ html body header.app-header.student-app-header .student-mobile-profile-btn {
     }
 
 #student-home-dashboard .student-home-tabs {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .student-loading-activity-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5189,32 +5173,32 @@ html body header.app-header.student-app-header .student-mobile-profile-btn {
 @media (min-width: 1121px) {
     html:has(body .app-container #student-tab-shell:not(.hidden)),
 html body:has(.app-container #student-tab-shell:not(.hidden)) {
-        height: 100svh !important;
-        min-height: 100svh !important;
-        overflow: hidden !important;
+        height: 100svh;
+        min-height: 100svh;
+        overflow: hidden;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) {
-        height: 100svh !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
+        height: 100svh;
+        min-height: 0;
+        overflow: hidden;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main {
-        height: calc(100svh - var(--student-shell-topbar-height) - var(--student-shell-frame-gap)) !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
+        height: calc(100svh - var(--student-shell-topbar-height) - var(--student-shell-frame-gap));
+        min-height: 0;
+        overflow: hidden;
     }
 
     html body .app-container:has(#student-tab-shell:not(.hidden)) > main > .view.active:not(.hidden) {
-        box-sizing: border-box !important;
-        width: 100% !important;
-        height: 100% !important;
-        min-height: 0 !important;
-        max-height: 100% !important;
-        overflow-x: hidden !important;
-        overflow-y: auto !important;
-        overscroll-behavior: contain !important;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
         scrollbar-gutter: stable;
     }
 }
@@ -5276,12 +5260,13 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
 
 /* Keep the complete Today flow above the fold on phone-sized screens. */
 @media (max-width: 700px) {
-    #main-menu-view > .student-dashboard-heading {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-        margin: 0 !important;
-        overflow: hidden !important;
+    #main-menu-view > .student-dashboard-heading,
+    #main-menu-view.student-home-loading > .student-dashboard-heading {
+        display: none;
+        visibility: hidden;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
     }
 }
 
@@ -5289,8 +5274,8 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
 @media (max-width: 700px) {
 
 #student-home-dashboard .student-home-tabs {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         margin: 0 0 10px;
         padding: 4px;
@@ -5299,14 +5284,14 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
 @media (max-width: 700px) {
 
 #student-home-dashboard .student-home-panel {
-        display: none !important;
+        display: none;
         min-height: 0;
     }
 }
 @media (max-width: 700px) {
 
 #student-home-dashboard .student-home-panel.active {
-        display: block !important;
+        display: block;
     }
 }
 @media (max-width: 700px) {
@@ -5334,10 +5319,10 @@ html body:has(.app-container #student-tab-shell:not(.hidden)) {
 }
 @media (min-width: 1121px) {
     html body .app-container:has(#student-tab-shell:not(.hidden)) > .student-top-bar .student-identity {
-        grid-template-columns: max-content minmax(0, 28rem) !important;
-        gap: 20px !important;
-        width: min(100%, 28rem) !important;
-        max-width: 28rem !important;
+        grid-template-columns: max-content minmax(0, 28rem);
+        gap: 20px;
+        width: min(100%, 28rem);
+        max-width: 28rem;
     }
 }
 
