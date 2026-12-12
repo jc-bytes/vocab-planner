@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import { createClassroomRepository } from '../js/services/classroomRepository.js';
 import { installSupabaseStudentWriteMethods } from '../js/supabaseStudentWriteMethods.js';
@@ -103,12 +103,19 @@ for (const method of methods.slice(0, 2)) {
 
 test('the owned migration checks the expected actor before calling unchanged private operations', async () => {
     const sql = await readFile(new URL('../supabase/migrations/20261025035923_bind_active_student_mutations_to_owner.sql', import.meta.url), 'utf8');
-    const v2Sql = (await readFile(new URL('../supabase/v2/02_functions.sql', import.meta.url), 'utf8'))
-        + '\n' + (await readFile(new URL('../supabase/v2/10_slice2b_student_progress_and_sessions.sql', import.meta.url), 'utf8'))
-        + '\n' + (await readFile(new URL('../supabase/v2/12_slice3b_classroom_and_readings.sql', import.meta.url), 'utf8'));
+    const migrationsDir = new URL('../supabase/migrations/', import.meta.url);
+    const v2MigrationFiles = (await readdir(migrationsDir))
+        .filter(name => name.endsWith('.sql') && name >= '20261211000000')
+        .sort();
+    assert.ok(v2MigrationFiles.length > 0, 'Expected Sparks v2 migration files in supabase/migrations/');
+    const v2Sql = (await Promise.all(
+        v2MigrationFiles.map(name => readFile(new URL(name, migrationsDir), 'utf8'))
+    )).join('\n');
     for (const method of methods) {
         if (method.rpc.startsWith('v2_')) {
-            const section = v2Sql.split(`function sparks.${method.rpc}(`)[1].split('$$;')[0];
+            const definitions = v2Sql.split(`function sparks.${method.rpc}(`);
+            assert.ok(definitions.length > 1, `Expected sparks.${method.rpc} definition in supabase/migrations/`);
+            const section = definitions.at(-1).split('$$;')[0];
             assert.match(section, /p_expected_user_id is not null and p_expected_user_id <> v_user/);
             continue;
         }

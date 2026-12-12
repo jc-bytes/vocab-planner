@@ -8,8 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(__dirname, '..');
-const v2Dir = path.join(appDir, 'supabase', 'v2');
-const backupPath = '/Users/pjriosc/Documents/sparks-v2-backups/live-pre-v2-2026-12-10.json';
+const migrationsDir = path.join(appDir, 'supabase', 'migrations');
+const backupPath = process.env.SPARKS_V2_BACKUP_PATH || '';
+if (!backupPath) {
+    throw new Error('Set SPARKS_V2_BACKUP_PATH to a live-pre-v2 backup JSON export before running this benchmark.');
+}
 
 const pgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-v2-pg-'));
 const dataDir = path.join(pgDir, 'data');
@@ -36,17 +39,15 @@ try {
         'start'
     ], { stdio: 'pipe' });
 
-    console.log('2) Applying Sparks v2 schema + RPCs + views...');
+    console.log('2) Applying Sparks v2 migrations from supabase/migrations/...');
     psql('create role anon; create role authenticated; create role service_role;');
-    psql(null, { file: path.join(v2Dir, '01_schema.sql') });
-    psql(null, { file: path.join(v2Dir, '02_functions.sql') });
-    psql(null, { file: path.join(v2Dir, '04_public_views_and_rpcs.sql') });
-    psql(null, { file: path.join(v2Dir, '07_school_and_roster_rpcs.sql') });
-    psql(null, { file: path.join(v2Dir, '08_slice1_curriculum_and_leaderboard.sql') });
-    psql(null, { file: path.join(v2Dir, '09_slice2_wallet_and_arcade.sql') });
-    psql(null, { file: path.join(v2Dir, '10_slice2b_student_progress_and_sessions.sql') });
-    psql(null, { file: path.join(v2Dir, '11_slice3a_profiles_school_and_roster.sql') });
-    psql(null, { file: path.join(v2Dir, '12_slice3b_classroom_and_readings.sql') });
+    const v2Migrations = fs.readdirSync(migrationsDir)
+        .filter(name => name.endsWith('.sql') && name >= '20261211000000')
+        .sort();
+    assert.ok(v2Migrations.length > 0, 'Expected Sparks v2 migrations in supabase/migrations/');
+    for (const fileName of v2Migrations) {
+        psql(null, { file: path.join(migrationsDir, fileName) });
+    }
 
     const [meta] = jsonQuery(`
         select
