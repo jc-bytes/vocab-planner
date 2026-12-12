@@ -140,8 +140,16 @@ Run every UI change against these 8 questions before considering it done:
 - **Live Supabase v2 Fixes (Already Applied to Production DB):**
   - `20261211004000_sparks_v2_teacher_roster_and_class_shapes.sql` (Students roster, gradebook, teaching classes, assignment results, class teachers).
   - `20261211005000_sparks_v2_citext_and_school_admin_shapes.sql` (fixed `type "citext" does not exist` across all 5 invitation RPCs + aligned School/Platform admin RPC shapes).
+  - `20261211006000_sparks_v2_spark_submission_rpc_fixes.sql` (fixed parameter & type casts in `v2_check_class_spark`, `v2_save_class_response`, and `v2_submit_spark_response`; `supabase db lint --linked --schema sparks --level error` returns 0 errors).
+- **Student Visual Walkthrough & `S1` HUD Polish:**
+  - Anchored Ember `What’s next?` to the left of the desktop top bar as a quiet ghost pill so the right-side HUD (`Class`, `Arcade Time`, `Level / XP`, student name) never shifts horizontally across tabs.
+  - Aligned Student shell chrome (`#0a0e18`), slate main panel (`#101624`), borderless sidebar tabs, and calm `"This Week"` card with the Visual Craft standard while keeping the Celestial hero card unmistakable.
+  - Softened harsh acid-yellow accents (`--color-xp`, Arcade Time, sidebar Coins) to warm luminous gold (`#fbbf24`), upgraded shared `.toast` notifications to dark-glass with semantic left borders, and fixed a sidebar refresh padding transition jitter.
+- **Final Teacher Inner-Page Polish:**
+  - Applied dark-glass modals (`#131b2e`, hairline borders, blurred backdrops) across shared `.modal`, Classwork/Class Settings/Assign/Export/Student Activities dialogs, and filter popovers.
+  - Updated Library Vocabulary/Quizzes/Sparks cards and rows to calm neutral-dark slate while preserving cyan/orchid work-type left accents (`Contrast 12.41:1`).
+  - Refined Students → Grades toolbar, options popover, and sticky gradebook surfaces to hairline dividers and recessed controls.
 
-### Next Queue (When We Continue Later)
-1. **Fix 3 Spark-submission RPC type-cast lint errors** (`v2_submit_spark_response`, `v2_check_class_spark`, `v2_save_class_response` passing untyped `null`/`'spark-reading'` into `v2_submit_written_response`).
-2. **Live Student visual walkthrough & `S1` HUD polish** (review live Student screens in browser, trim top-bar chrome density if needed, optional classroom-safe completion micro-sounds/haptics).
-3. **Final Teacher inner-page polish** (audit Classwork assignment detail/publisher dialogs, Library editors, and Grades view with the new Visual Craft Pass tokens).
+### Optional Future Enhancements
+- Classroom-safe optional completion micro-sounds / mobile haptics (`S5` toggleable audio/haptic polish).
+- Additional live end-to-end QA pass across Teacher + Student once deployed.
