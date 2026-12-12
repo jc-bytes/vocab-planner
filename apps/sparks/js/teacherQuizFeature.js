@@ -13,7 +13,7 @@ installTeacherQuizBrowserMethods(TeacherQuizFeatureContext);
 Object.assign(TeacherQuizFeatureContext.prototype, teacherQuizDraftMethods);
 
 export function createTeacherQuizFeature(dependencies = {}) {
-    const context = new TeacherQuizFeatureContext();
+    const context = /** @type {any} */ (new TeacherQuizFeatureContext());
     if (typeof dependencies.getOwnedStorageKey !== 'function') {
         throw new TypeError('Teacher Quiz requires an account-scoped storage key provider.');
     }
@@ -41,7 +41,7 @@ export function createTeacherQuizFeature(dependencies = {}) {
         getOwnedStorageKey: dependencies.getOwnedStorageKey,
         loadSparks: dependencies.loadSparks || (() => sparksRepository.list()),
         loadVocabularyFile: dependencies.loadVocabularyFile || loadVocabularyFile,
-        loadQuizMaker: dependencies.loadQuizMaker || (() => import('./quizMaker.js?v=docx-logo-20260530'))
+        loadQuizMaker: dependencies.loadQuizMaker || (() => import('./quizMaker.js'))
     });
 
     context.destroyed = false;

@@ -26,7 +26,7 @@ const teacherDataDashboardChartMethods = {
             || dashboardGeneration !== this.dashboardLoadGeneration) return;
 
         // Activity Completion Chart
-        const activityCtx = document.getElementById('activity-chart')?.getContext('2d');
+        const activityCtx = /** @type {HTMLCanvasElement | null} */ (document.getElementById('activity-chart'))?.getContext('2d');
         if (activityCtx) {
             const activityData = this.calculateActivityCompletion();
             if (this.activityChart) this.activityChart.destroy();
@@ -65,7 +65,7 @@ const teacherDataDashboardChartMethods = {
         }
 
         // Progress by Grade Chart
-        const gradeCtx = document.getElementById('grade-progress-chart')?.getContext('2d');
+        const gradeCtx = /** @type {HTMLCanvasElement | null} */ (document.getElementById('grade-progress-chart'))?.getContext('2d');
         if (gradeCtx) {
             const gradeData = this.calculateGradeProgress();
             if (this.gradeChart) this.gradeChart.destroy();
@@ -95,7 +95,7 @@ const teacherDataDashboardChartMethods = {
         }
 
         // Coin Distribution Chart
-        const coinCtx = document.getElementById('coin-distribution-chart')?.getContext('2d');
+        const coinCtx = /** @type {HTMLCanvasElement | null} */ (document.getElementById('coin-distribution-chart'))?.getContext('2d');
         if (coinCtx) {
             const coinData = this.calculateCoinDistribution();
             if (this.coinChart) this.coinChart.destroy();
@@ -133,7 +133,7 @@ const teacherDataDashboardChartMethods = {
         }
 
         // Activity Usage Chart
-        const usageCtx = document.getElementById('activity-usage-chart')?.getContext('2d');
+        const usageCtx = /** @type {HTMLCanvasElement | null} */ (document.getElementById('activity-usage-chart'))?.getContext('2d');
         if (usageCtx) {
             const usageData = this.calculateActivityUsage();
             if (this.usageChart) this.usageChart.destroy();

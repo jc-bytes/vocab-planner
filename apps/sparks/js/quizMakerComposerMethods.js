@@ -4,6 +4,7 @@ import { clampQuizSections, getQuizSectionCapacity, getQuizWords } from './quizM
 import { preserveQuizScrollPosition } from './quizMakerScrollPosition.js';
 
 class QuizMakerComposerMethods {
+    /** @this {any} */
     renderSectionComposer() {
         const list = $('#quiz-section-list');
         if (!list) return;
@@ -119,27 +120,29 @@ class QuizMakerComposerMethods {
         restoreScrollPosition();
     }
 
+    /** @this {any} */
     updateSectionCapacityControls() {
-        document.querySelectorAll('.quiz-section-card').forEach(row => {
+        document.querySelectorAll('.quiz-section-card').forEach(el => {
+            const row = /** @type {HTMLElement} */ (el);
             const section = this.quizSections.find(item => item.id === row.dataset.sectionId);
             if (!section) return;
             const capacity = getQuizSectionCapacity(this.vocabSet, section, this.quizSections);
-            row.querySelector('.quiz-section-regenerate').disabled = Number(section.count) <= 0;
-            const count = row.querySelector('[data-field="count"]');
-            count.max = capacity;
+            /** @type {HTMLButtonElement} */ (row.querySelector('.quiz-section-regenerate')).disabled = Number(section.count) <= 0;
+            const count = /** @type {HTMLInputElement} */ (row.querySelector('[data-field="count"]'));
+            count.max = String(capacity);
             count.disabled = capacity === 0;
-            if (count.value !== '') count.value = section.count;
+            if (count.value !== '') count.value = String(section.count);
             const note = row.querySelector('.quiz-count-limit');
             note.textContent = `Max ${capacity}`;
             if (section.type === 'sata') {
-                const choices = row.querySelector('[data-field="choices"]');
-                choices.max = Math.min(8, getQuizWords(this.vocabSet, 'sata').length);
+                const choices = /** @type {HTMLInputElement} */ (row.querySelector('[data-field="choices"]'));
+                choices.max = String(Math.min(8, getQuizWords(this.vocabSet, 'sata').length));
                 choices.disabled = capacity === 0;
-                if (choices.value !== '') choices.value = section.choices;
-                const correct = row.querySelector('[data-field="correct"]');
-                correct.max = section.choices - 1;
+                if (choices.value !== '') choices.value = String(section.choices);
+                const correct = /** @type {HTMLInputElement} */ (row.querySelector('[data-field="correct"]'));
+                correct.max = String(section.choices - 1);
                 correct.disabled = capacity === 0;
-                if (correct.value !== '') correct.value = section.correct;
+                if (correct.value !== '') correct.value = String(section.correct);
             }
         });
         const select = $('#quiz-section-type-select');
@@ -156,9 +159,10 @@ class QuizMakerComposerMethods {
         select.onchange = () => { add.disabled = !select.value || select.selectedOptions[0]?.disabled; };
     }
 
+    /** @this {any} */
     attachToolTabs() {
-        const tabs = Array.from(document.querySelectorAll('.quiz-tool-tab'));
-        const panels = Array.from(document.querySelectorAll('.quiz-tool-panel'));
+        const tabs = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll('.quiz-tool-tab')));
+        const panels = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll('.quiz-tool-panel')));
         tabs.forEach(tab => {
             tab.onclick = () => {
                 const target = tab.dataset.quizToolTab;
@@ -171,6 +175,7 @@ class QuizMakerComposerMethods {
         });
     }
 
+    /** @this {any} */
     attachGlobalListeners() {
         const closeEditor = () => {
             this.flushSectionUpdates();
@@ -253,6 +258,7 @@ class QuizMakerComposerMethods {
         $('#edit-rubric-btn').onclick = () => this.editRubric();
     }
 
+    /** @this {any} */
     editRubric() {
         if (this.disposed) return;
         const escapeHtml = (value = '') => String(value)

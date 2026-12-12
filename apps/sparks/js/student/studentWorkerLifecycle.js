@@ -1,7 +1,8 @@
 // Classic worker script, loaded only by the generated service worker.
 // Each document leases the code graph of the HTML it received, across upgrades.
-self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs = 30000, cleanupIntervalMs = 60000 }) {
-    const scope = self.registration.scope;
+const workerSelf = /** @type {any} */ (self);
+workerSelf.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs = 30000, cleanupIntervalMs = 60000 }) {
+    const scope = workerSelf.registration.scope;
     const scopeURL = new URL(scope);
     const currentCache = `${cachePrefix}-precache-v2-${scope}`;
     const metadataName = `vocabulary-student-versions-${scope}`;
@@ -32,7 +33,7 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
         // Snapshot activated graphs first, then read the latest current marker.
         // Installing/waiting graph caches are never cleanup candidates.
         const graphs = await entries(metadata, 'graphs');
-        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const clients = await workerSelf.clients.matchAll({ type: 'window', includeUncontrolled: true });
         const liveIds = new Set(clients.map(client => client.id));
         const latest = await read('current');
         const keep = new Set(latest ? [latest] : []);
@@ -57,7 +58,7 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
         return cleaning;
     }
 
-    self.addEventListener('activate', event => event.waitUntil(withMetadata(async () => {
+    workerSelf.addEventListener('activate', /** @param {any} event */ event => event.waitUntil(withMetadata(async () => {
         const metadata = await caches.open(metadataName);
         const existing = [];
         for (const request of await entries(metadata, 'graphs')) {
@@ -73,7 +74,7 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
         const previous = await read('current');
         if (previous) existing.push(previous);
         const initial = [...new Set([...existing, currentCache])];
-        for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+        for (const client of await workerSelf.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
             if (!isStudent(client.url) || await read(`clients/${encodeURIComponent(client.id)}`)) continue;
             // Unknown legacy clients are pinned once; never repin them to every
             // later release while a classroom tab stays open.
@@ -102,7 +103,7 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
         });
     }
 
-    self.addEventListener('fetch', event => {
+    workerSelf.addEventListener('fetch', /** @param {any} event */ event => {
         const navigation = event.request.mode === 'navigate' && isStudent(event.request.url);
         if (navigation) {
             // importScripts runs before Workbox registers its fetch router. Own
@@ -117,7 +118,7 @@ self.installStudentWorkerLifecycle = function ({ cachePrefix, navigationGraceMs 
         event.waitUntil(cleanup().catch(error => console.warn('Student code cache cleanup postponed:', error)));
     });
 
-    self.studentWorkerLifecycle = {
+    workerSelf.studentWorkerLifecycle = {
         cleanup,
         async findRetainedCode(request) {
             const metadata = await caches.open(metadataName);

@@ -35,7 +35,7 @@ export function showSectionLoadError(container, { label = 'this section', retry 
         if (!current() || button.disabled) return;
         button.disabled = true;
         button.textContent = 'Trying again…';
-        try { await retry(); }
+        try { await retry?.(); }
         catch { /* The section owns its failed retry state. Keep this control usable. */ }
         finally { if (button.isConnected) { button.disabled = false; button.textContent = 'Try again'; } }
     });

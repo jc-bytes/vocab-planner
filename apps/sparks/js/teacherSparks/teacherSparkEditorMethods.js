@@ -51,6 +51,7 @@ selectSparkQuestionGrade(grade) {
         this.renderSparkQuestionEditors(this.sparkGradeDrafts[this.sparkQuestionGrade] || []);
         this.updateSparkCheckModeUi();
     },
+/** @param {{ materialId?: string }} [options] */
 async showSparkEditor({ materialId } = {}) {
         if (!this.ensureAuthenticated(false)) return;
         const generation = ++this.weeklySparkEditorGeneration;
@@ -71,6 +72,7 @@ async showSparkEditor({ materialId } = {}) {
         }
     },
 
+/** @param {string} [type] */
 createSparkQuestionDraft(type = SPARK_QUESTION_TYPES.SHORT_TEXT) {
         return {
             id: createUniqueId('q-'),

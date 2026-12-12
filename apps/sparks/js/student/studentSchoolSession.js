@@ -35,6 +35,10 @@ export function bindStudentSchoolSession(manager) {
     refresh();
 }
 
+/**
+ * @param {any} manager
+ * @param {{ signal?: AbortSignal }} [options]
+ */
 export async function waitStudentSchoolReady(manager, { signal } = {}) {
     if (!signal) return manager.studentSchoolReady;
     if (signal.aborted) throw new DOMException('School loading cancelled', 'AbortError');
@@ -44,6 +48,11 @@ export async function waitStudentSchoolReady(manager, { signal } = {}) {
     finally { signal.removeEventListener('abort', cancel); }
 }
 
+/**
+ * @param {any} manager
+ * @param {any} detail
+ * @param {{ isCurrent?: () => boolean, signal?: AbortSignal }} [options]
+ */
 export async function selectStudentAssignmentSchool(manager, detail, { isCurrent = () => true, signal } = {}) {
     const schoolId = detail.school_id || detail.schoolId;
     if (!schoolId) throw new Error('This assignment has no school.');

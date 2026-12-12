@@ -64,6 +64,7 @@ class TeacherGroupsFeature {
         this.destroyed = false;
     }
 
+    /** @param {{ classId?: string }} [options] */
     async show({ classId } = {}) {
         if (this.destroyed) return;
         if (!this.ensureAuthenticated(false)) return;

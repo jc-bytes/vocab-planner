@@ -21,7 +21,7 @@ const featureTemplateIds = {
 
 function mountTeacherFeatureTemplates(featureName) {
     (featureTemplateIds[featureName] || []).forEach(templateId => {
-        const template = document.getElementById(templateId);
+        const template = /** @type {HTMLTemplateElement | null} */ (document.getElementById(templateId));
         if (!template?.content) return;
         const mountName = templateId.replace(/^teacher-/, '').replace(/-template$/, '');
         const mount = document.querySelector(`[data-teacher-feature-mount="${mountName}"]`);
@@ -326,6 +326,7 @@ const featureDefinitions = {
                         manager.vocabularyMode = 'assign';
                         manager.showTeacherSection('vocabulary');
                     },
+                    /** @param {{ quizId?: string }} [options] */
                     showQuizEditor({ quizId } = {}) {
                         manager.switchView('quiz-maker-view', { updateRoute: false });
                         manager.setRoute({ ...manager.currentTeacherRouteForView('teacher-editor-view'), view: 'quiz-editor', quizId });

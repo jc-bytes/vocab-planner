@@ -76,7 +76,8 @@ const teacherDataDashboardViewMethods = {
         const scope = document.getElementById('settings-school-scope');
         if (scope) scope.textContent = `Learning settings apply to every class in ${schoolContext.getSchool()?.name || 'the selected school'}.`;
         if (tabList) tabList.setAttribute('aria-label', normalizedArea === 'data' ? 'Data sections' : 'Settings sections');
-        tabList?.querySelectorAll('.data-tab-btn[data-area]').forEach(button => {
+        tabList?.querySelectorAll('.data-tab-btn[data-area]').forEach(el => {
+            const button = /** @type {HTMLElement} */ (el);
             button.hidden = button.dataset.area !== normalizedArea;
         });
     },

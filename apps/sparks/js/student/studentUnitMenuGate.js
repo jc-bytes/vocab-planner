@@ -7,12 +7,13 @@ export class StudentUnitMenuGate {
     getRequiredCompletion(...args) { return this.progressFlow.getRequiredCompletion(...args); }
     isActivityComplete(...args) { return this.progressFlow.isActivityComplete(...args); }
     updateActivityScrollCue() {
-        const view = document.querySelector('#activity-menu-view');
+        const view = /** @type {any} */ (document.querySelector('#activity-menu-view'));
         if (!view) return;
 
+        /** @type {HTMLButtonElement | null} */
         let cue = view.querySelector(':scope > .activity-scroll-cue');
         if (!cue) {
-            cue = createElement('button', 'activity-scroll-cue');
+            cue = /** @type {HTMLButtonElement} */ (createElement('button', 'activity-scroll-cue'));
             cue.type = 'button';
             cue.innerHTML = `
                 <span>More activities below</span>
@@ -54,7 +55,7 @@ export class StudentUnitMenuGate {
     }
 
     updateActivityGateDisplay(cards, flow = this.getActivityFlowConfig()) {
-        const grid = document.querySelector('#activity-menu-view .activities-grid');
+        const grid = /** @type {HTMLElement | null} */ (document.querySelector('#activity-menu-view .activities-grid'));
         if (!grid) return;
 
         grid.querySelectorAll(':scope > .unit-loading-state').forEach(state => state.remove());

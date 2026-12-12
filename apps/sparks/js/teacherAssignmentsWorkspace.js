@@ -22,9 +22,12 @@ import '../css/teacher-class-progress.css';
 import { mountAssignmentLearningSettings } from './teacherLearningResultsSettings.js';
 import { mountTeacherLearningResults } from './teacherLearningResults.js';
 
+/** @param {any} options */
 export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionKey = getUserId, repository = classroomRepository, onNavigate, onReturn, onPublish, reviewOnly = false, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, dialog, learningSettings, learningReport;
-    let context = { mode: 'assignments' }, studentFilter = '', stateOwner, restoreTabFocus = false;
+    /** @type {Record<string, any>} */
+    let context = { mode: 'assignments' };
+    let studentFilter = '', stateOwner, restoreTabFocus = false;
     const defaults = () => ({ search: '', trimester: 'all', type: 'all', sort: 'release-desc', offset: 0, listTab: reviewOnly ? 'needs-review' : 'current' });
     let listState = defaults();
     const statesByClass = new Map();
@@ -40,6 +43,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
         if (onNavigate) onNavigate(destination); else show(destination);
     }
     function closeDialog() { dialog?.close(); dialog = null; }
+    /** @param {Record<string, any>} [next] */
     async function show(next = {}) {
         if (destroyed) return;
         const { refresh = false, ...destination } = next;
@@ -168,7 +172,9 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                     if(ownClass.canTeach === true && !assignment.withdrawn)learningSettings=mountAssignmentLearningSettings({root:panel,source:{kind:'assignment',id:assignment.id},getOwner:getLearningOwner,isCurrent:()=>current(id,owner),...(assignment.kind==='spark'?{activities:['reading-check']}:{})});
                 } else {
                     studentWorkPanel = panel;
+                    /** @param {string} label @param {() => any} read @returns {Promise<any>} */
                     const readStudentWork = (label, read) => Promise.resolve().then(read).catch(error => {
+                        /** @type {SparksError} */
                         const failure = new Error(`Could not load ${label}`, { cause: error });
                         failure.status = error?.status ?? error?.statusCode;
                         failure.code = error?.code;
@@ -285,7 +291,7 @@ export function createTeacherAssignmentsWorkspace({ root, getUserId, getSessionK
                                 const tr = node('tr', undefined, 'assignment-student-summary');
                                 tr.dataset.studentRow = summary.studentId; tr.dataset.selected = String(context.studentId === summary.studentId);
                                 const name = node('th'); name.scope = 'row';
-                                const open = action(summary.name, () => openStudentActivities(summary, settings));
+                                const open = action(summary.name, () => openStudentActivities(summary));
                                 open.className = 'class-table-link'; open.setAttribute('aria-controls', 'assignment-student-detail');
                                 open.dataset.studentOpen = summary.studentId;
                                 open.setAttribute('aria-expanded', String(context.studentId === summary.studentId)); name.append(open);

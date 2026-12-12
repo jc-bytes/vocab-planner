@@ -324,6 +324,7 @@ export async function buildQuizWordDocumentBlob(quizMaker, logoBuffer = null) {
 }
 
 class QuizMakerWordExportMethods {
+    /** @this {any} */
     async exportAsWord() {
         if (this.disposed) return false;
         this.flushSectionUpdates();
@@ -345,6 +346,7 @@ class QuizMakerWordExportMethods {
         }
     }
 
+    /** @this {any} */
     async loadDocxLogo() {
         try {
             const response = await fetch('logo.jpeg');
@@ -356,18 +358,22 @@ class QuizMakerWordExportMethods {
         }
     }
 
+    /** @this {any} */
     buildWordDocument(logoBuffer = null) {
         return buildQuizWordDocument(this, logoBuffer);
     }
 
+    /** @this {any} */
     async buildWordDocumentBlob(logoBuffer = null) {
         return buildQuizWordDocumentBlob(this, logoBuffer);
     }
 
+    /** @this {any} */
     safeFileName(value = 'quiz') {
         return String(value).trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'quiz';
     }
 
+    /** @this {any} */
     downloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
         this.downloadUrls.add(url);

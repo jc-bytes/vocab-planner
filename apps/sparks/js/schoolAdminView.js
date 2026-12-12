@@ -37,7 +37,8 @@ function createRefreshIcon() {
     return svg;
 }
 
-export function createSchoolAdminView({ root, context = schoolContext, repository = schoolRepository, mode = 'school', onCalendarSaved, onOpenSchool, onSectionChange, getCurrentUser = () => null }) {
+/** @param {any} options */
+export function createSchoolAdminView({ root, context = schoolContext, repository = schoolRepository, mode = 'school', onCalendarSaved = undefined, onOpenSchool = undefined, onSectionChange = undefined, getCurrentUser = () => null }) {
     const platformMode = mode === 'platform';
     let generation = 0, controller, destroyed = false, closeDialog, refreshTicket;
     let memberScope, loadedScope = null, selectLoadedPanel = null, memberSearch = '', memberRole = '', activeSection = platformMode ? 'schools' : 'members';
@@ -130,6 +131,7 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
             }
         } finally { if (refreshTicket === ticket) refreshTicket = null; }
     }
+    /** @param {{ tab?: string }} [options] */
     async function show({ tab } = {}) {
         if (destroyed) return;
         closeDialog?.();
@@ -275,13 +277,12 @@ export function createSchoolAdminView({ root, context = schoolContext, repositor
             if (!school && !platformMode) content.append(element('p', 'You have no school memberships. A school administrator can invite your verified email address.'));
             if (platformMode) renderPlatformAdministration({
                 schoolsPanel: platformPanel, administratorsPanel, schools: access.schools, admins,
-                repository, element, button, form, field, refreshAfter,
+                repository, element, button, form, field,
                 openDialog: openFormDialog,
-                registerPanelAction(panel, action) { panelActions.set(panel, action); },
                 async openSchool(id) { context.select(id); if (onOpenSchool) onOpenSchool(); else await show(); }
             });
             if (canManageYears) {
-                const savedCalendar = schoolSettings?.schoolCalendar || {};
+                const savedCalendar = /** @type {any} */ (schoolSettings)?.schoolCalendar || {};
                 const openYearDialog = (existing, opener) => {
                     closeDialog?.();
                     const dialog = element('dialog', undefined, 'school-admin-invite-dialog school-admin-year-dialog');

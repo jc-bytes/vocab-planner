@@ -24,6 +24,7 @@ function normalizeSession(saved = {}) {
 }
 
 function sessionStorageError(cause) {
+    /** @type {SparksError} */
     const error = new Error('Arcade could not safely read or save its purchase receipt. Check browser storage and try again.', { cause });
     error.code = 'ARCADE_STORAGE_UNAVAILABLE';
     return error;
@@ -56,6 +57,11 @@ export function readLocalArcadeSession(studentId, { strict = false } = {}) {
     }
 }
 
+/**
+ * @param {any} studentId
+ * @param {Record<string, any>} [value]
+ * @param {{ strict?: boolean, expectedLastAppliedEventId?: string }} [options]
+ */
 export function writeLocalArcadeSession(studentId, value = {}, { strict = false, expectedLastAppliedEventId } = {}) {
     try {
         const previous = readLocalArcadeSession(studentId, { strict: true });

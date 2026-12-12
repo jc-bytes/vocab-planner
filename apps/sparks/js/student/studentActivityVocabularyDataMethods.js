@@ -17,6 +17,7 @@ export class StudentActivityVocabularyData {
     constructor(activities) {
         this.activities = activities;
         this.sm = activities.sm;
+        this.classSelection = null;
 
     }
 
@@ -264,7 +265,9 @@ export class StudentActivityVocabularyData {
         }
     }
 
+    /** @param {{ meta?: Record<string, any>, fileData?: Record<string, any> | null, override?: Record<string, any> | null }} [options] */
     mergeVocabularyData({ meta = {}, fileData = null, override = null } = {}) {
+        /** @type {Record<string, any>} */
         const merged = {
             ...meta,
             ...(fileData || {}),

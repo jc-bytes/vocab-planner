@@ -11,7 +11,7 @@
     "format:check": "prettier --check \"js/learningResults/*.js\"",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:css": "node scripts/check-css-hygiene.mjs",
-    "typecheck": "tsc -p tsconfig.services.json",
+    "typecheck": "tsc -p tsconfig.services.json && tsc -p tsconfig.strict.json",
     "test:finished-boards:local:built": "node scripts/ui-finished-board-local.mjs",
     "test:draft-recovery:local:built": "node scripts/ui-versioned-draft-recovery-local.mjs --built && node scripts/ui-versioned-draft-recovery-local.mjs --built --keep-current",
     "test:draft-recovery:local": "node scripts/ui-versioned-draft-recovery-local.mjs",

@@ -183,9 +183,9 @@ createTextField({ id, label, value, placeholder, field, helper = '' }) {
         textarea.dataset.wordHuntWriting = 'true';
         textarea.addEventListener('beforeinput', event => this.handleWritingBeforeInput(event, textarea));
         textarea.addEventListener('drop', event => this.handleWritingDrop(event, textarea));
-        textarea.addEventListener('input', event => {
+        textarea.addEventListener('input', () => {
             this.hideTextPasteFeedback(textarea);
-            this.updateEntryField(field, event.target.value);
+            this.updateEntryField(field, textarea.value);
         });
 
         group.appendChild(labelEl);

@@ -5,6 +5,7 @@ function cloneVocabulary(vocabulary) {
     return JSON.parse(JSON.stringify(vocabulary));
 }
 
+/** @param {{ vocab?: any, type?: string }} [item] @param {Record<string, any>} [dependencies] */
 export async function resolveQuizVocabularyItem({ vocab, type } = {}, dependencies = {}) {
     if (!vocab || typeof vocab !== 'object') {
         throw new Error('Quiz vocabulary metadata is required.');

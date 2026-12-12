@@ -12,6 +12,7 @@ import { validateVocabularyCollection } from './services/vocabularyValidation.js
 const VOCABULARY_PAGE = teacherPageRegistry.get('vocabulary');
 
 class TeacherVocabularyStorageMethods {
+    /** @this {any} */
     async fetchCloudVocabs(options = {}) {
         const isCurrent = typeof options.isCurrent === 'function' ? options.isCurrent : () => true;
         if (!isCurrent()) return [];
@@ -31,6 +32,7 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     getLocalVocabs({ strict = false } = {}) {
         try {
             const stored = localStorage.getItem(`teacher_vocab_library:${this.authDisabled ? 'demo' : schoolSessionKey(this.currentUser?.uid || this.currentUser?.id)}`);
@@ -54,6 +56,7 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     removeLocalVocab(id) {
         if (!id) return false;
         const before = this.getLocalVocabs({ strict: true });
@@ -64,6 +67,7 @@ class TeacherVocabularyStorageMethods {
         return true;
     }
 
+    /** @this {any} */
     saveToLocal(vocab) {
         if (!vocab.id) return; // Don't save without ID
         const { __source, ...rest } = vocab;
@@ -86,6 +90,7 @@ class TeacherVocabularyStorageMethods {
 
 
 
+    /** @this {any} */
     async deleteCloudVocab(id) {
         if (!this.ensureAuthenticated()) return;
         const isCurrent = this.createTeacherVocabularyOperationGuard();
@@ -102,11 +107,13 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     loadLocalVocabulary(vocab) {
         if (!this.ensureAuthenticated()) return;
         this.loadVocabularyObject(vocab, { source: 'local' });
     }
 
+    /** @this {any} */
     async loadVocabularyFromPath(path, options = {}) {
         const isCurrent = typeof options.isCurrent === 'function' ? options.isCurrent : () => true;
         if (!isCurrent() || !this.ensureAuthenticated()) return false;
@@ -121,6 +128,7 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     async loadCloudVocabularyById(id, options = {}) {
         const isCurrent = typeof options.isCurrent === 'function' ? options.isCurrent : () => true;
         if (!isCurrent() || !this.ensureAuthenticated(false) || !id) return false;
@@ -141,6 +149,7 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     async loadVocabularyById(vocabularyId, options = {}) {
         const isCurrent = typeof options.isCurrent === 'function' ? options.isCurrent : () => true;
         if (!isCurrent() || !this.ensureAuthenticated(false)) return false;
@@ -204,6 +213,7 @@ class TeacherVocabularyStorageMethods {
         }
     }
 
+    /** @this {any} */
     loadVocabularyObject(vocab, options = {}) {
         const clone = JSON.parse(JSON.stringify(vocab));
         delete clone.__source;
@@ -220,6 +230,7 @@ class TeacherVocabularyStorageMethods {
     }
 
     // Helper to trigger auto-save
+    /** @this {any} */
     triggerAutoSave() {
         if (!this.vocabSet.id) return;
         this.applyAssignedDatePlacement(this.vocabSet);

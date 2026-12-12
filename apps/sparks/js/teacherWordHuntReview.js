@@ -27,6 +27,7 @@ function installInternalMethods(target) {
     });
 }
 
+/** @param {any} options */
 export function createTeacherWordHuntReviewFeature({
     root,
     ensureAuthenticated,

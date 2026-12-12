@@ -51,16 +51,17 @@ export class QuizMaker {
             wordsearch: { title: 'Word Search', countLabel: 'Words', pointsLabel: 'Activity points', defaults: { count: 12, points: 10 } },
             crossword: { title: 'Crossword', countLabel: 'Words', pointsLabel: 'Activity points', defaults: { count: 8, points: 10 } }
         };
+        const self = /** @type {any} */ (this);
         this.quizSections = [
-            this.createQuizSection('mc', { count: 5, points: 1 }),
-            this.createQuizSection('tf', { count: 5, points: 1 }),
-            this.createQuizSection('matching', { count: 5, points: 1 }),
-            this.createQuizSection('short', { count: 1, points: 1 }),
-            this.createQuizSection('synonym', { count: 5, points: 1 })
+            self.createQuizSection('mc', { count: 5, points: 1 }),
+            self.createQuizSection('tf', { count: 5, points: 1 }),
+            self.createQuizSection('matching', { count: 5, points: 1 }),
+            self.createQuizSection('short', { count: 1, points: 1 }),
+            self.createQuizSection('synonym', { count: 5, points: 1 })
         ];
 
-        const restored = this.restoreState(options.state);
-        this.init({ shouldGenerate: !restored });
+        const restored = self.restoreState(options.state);
+        self.init({ shouldGenerate: !restored });
     }
 
 }

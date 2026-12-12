@@ -149,7 +149,7 @@ export class StudentActivityWorkTimer {
     }
 
     render(snapshot = this.getSnapshot()) {
-        const indicator = document?.querySelector?.('#activity-time-indicator');
+        const indicator = /** @type {HTMLElement | null} */ (document?.querySelector?.('#activity-time-indicator'));
         if (!indicator) return;
         if (!snapshot.timeLimitSeconds) {
             indicator.hidden = true;

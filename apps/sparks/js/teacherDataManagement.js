@@ -60,7 +60,7 @@ function destroyDataManagement(context) {
     ].forEach(clearElement);
     ['#data-preview-section', '#file-info', '#file-error', '#viewer-summary', '#viewer-tables', '#export-status', '#export-loading']
         .forEach(selector => {
-            const element = document.querySelector(selector);
+            const element = /** @type {HTMLElement | null} */ (document.querySelector(selector));
             if (element) element.style.display = 'none';
         });
     ['dashboard-total-students', 'dashboard-active-students', 'dashboard-avg-coins', 'dashboard-vocab-count']
@@ -70,7 +70,8 @@ function destroyDataManagement(context) {
         });
     resetSelect('#dashboard-grade-filter', '<option value="">All Grades</option>');
     resetSelect('#export-grade-select', '<option value="">Select grade...</option>', { disabled: true });
-    document.querySelectorAll('input[name="student-selection"]').forEach(radio => {
+    document.querySelectorAll('input[name="student-selection"]').forEach(el => {
+        const radio = /** @type {HTMLInputElement} */ (el);
         radio.checked = radio.value === 'all';
     });
     const exportLoadingText = document.getElementById('export-loading-text');
@@ -80,7 +81,7 @@ function destroyDataManagement(context) {
     const exportStatusText = document.getElementById('export-status-text');
     if (exportStatusText) exportStatusText.textContent = 'Ready to proceed with reset';
     const resetSection = document.getElementById('data-reset-section');
-    const resetButton = document.getElementById('reset-data-btn');
+    const resetButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('reset-data-btn'));
     if (resetSection) {
         resetSection.style.opacity = '0.5';
         resetSection.style.pointerEvents = 'none';
@@ -96,10 +97,10 @@ function destroyDataManagement(context) {
         `;
         context.refreshIcons(resetStatus);
     }
-    const fileInput = document.getElementById('load-json-file');
+    const fileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('load-json-file'));
     if (fileInput) fileInput.value = '';
     ['export-json-btn', 'export-csv-btn'].forEach(id => {
-        const button = document.getElementById(id);
+        const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
         if (button) button.disabled = false;
     });
     ['subjects-save-status', 'gamification-save-status', 'school-calendar-save-status']
@@ -117,7 +118,7 @@ export function createTeacherDataManagementFeature(dependencies = {}) {
     if (!dependencies.feedback || !dependencies.storage) {
         throw new TypeError('Teacher Data Management requires feedback and storage capabilities.');
     }
-    const context = new TeacherDataManagementContext();
+    const context = /** @type {any} */ (new TeacherDataManagementContext());
     Object.assign(context, dependencies, {
         destroyed: false,
         lifecycleGeneration: 0,

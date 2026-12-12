@@ -18,14 +18,17 @@ function installMethods(TeacherManager, MethodsClass) {
 }
 
 class TeacherQuizBrowserMethods {
+    /** @this {any} */
     getQuizVocabularyViewDepth(drilldown = this.quizDrilldown || {}) {
         return this.vocabularyBrowser.getViewDepth(drilldown);
     }
 
+    /** @this {any} */
     getDefaultQuizVocabularyViewMode(depth = this.getQuizVocabularyViewDepth()) {
         return this.vocabularyBrowser.getDefaultViewMode(depth);
     }
 
+    /** @this {any} */
     getStoredQuizVocabularyViewModes() {
         try {
             return JSON.parse(this.storage.getItem(this.getOwnedStorageKey('teacher_quiz_vocabulary_view_modes')) || '{}') || {};
@@ -34,6 +37,7 @@ class TeacherQuizBrowserMethods {
         }
     }
 
+    /** @this {any} */
     getQuizVocabularyViewMode(drilldown = this.quizDrilldown || {}) {
         if (!this.quizVocabularyViewModes) {
             this.quizVocabularyViewModes = this.getStoredQuizVocabularyViewModes();
@@ -45,6 +49,7 @@ class TeacherQuizBrowserMethods {
             : this.getDefaultQuizVocabularyViewMode(depth);
     }
 
+    /** @this {any} */
     setQuizVocabularyViewMode(mode) {
         if (this.destroyed) return;
         const depth = this.getQuizVocabularyViewDepth();
@@ -60,12 +65,14 @@ class TeacherQuizBrowserMethods {
         this.refreshIcons();
     }
 
+    /** @this {any} */
     renderQuizVocabularyViewControls() {
         const container = $('#quiz-vocab-view-toggle');
         if (!container) return;
         renderLibraryViewToggle(container, this.getQuizVocabularyViewMode(), mode => this.setQuizVocabularyViewMode(mode), 'data-quiz-vocab-view-mode');
     }
 
+    /** @this {any} */
     renderQuizVocabularyBrowser(container = $('#quiz-vocab-picker')) {
         if (!container) return;
         this.vocabularyBrowser.beginRender();
@@ -114,10 +121,12 @@ class TeacherQuizBrowserMethods {
         });
     }
 
+    /** @this {any} */
     getQuizVocabularyItemsForDrilldown(drilldown = {}) {
         return this.vocabularyBrowser.filterItems(this.quizLibraryItems, drilldown);
     }
 
+    /** @this {any} */
     renderQuizAssignments(container, vocabItems) {
         if (this.getQuizVocabularyViewMode() === 'rows') {
             this.renderQuizVocabularyRows(container, vocabItems);
@@ -131,11 +140,13 @@ class TeacherQuizBrowserMethods {
         container.appendChild(grid);
     }
 
+    /** @this {any} */
     createQuizVocabularyRowList(_columns = [], _depthClass = this.vocabularyBrowser.getRowLayout(this.quizDrilldown).depthClass) {
         const list = createLibraryRowList(['Name', 'Month', 'Week', 'Type', 'Words']);
         list.classList.add('quiz-vocab-row-list'); return list;
     }
 
+    /** @this {any} */
     createQuizVocabularyRow(item, _columns, _depthClass) {
         const { vocab, type } = item;
         const presentation = this.vocabularyBrowser.getRowPresentation(item);
@@ -151,6 +162,7 @@ class TeacherQuizBrowserMethods {
         return this.createQuizMaterialItem(row, vocab, type, true);
     }
 
+    /** @this {any} */
     renderQuizVocabularyRows(container, vocabItems = []) {
         if (!vocabItems.length) {
             container.appendChild(createElement('p', 'teacher-empty-state', 'No vocabulary units here yet.'));
@@ -167,6 +179,7 @@ class TeacherQuizBrowserMethods {
         this.hydrateQuizVocabularyRowWordCounts(list);
     }
 
+    /** @this {any} */
     hydrateQuizVocabularyRowWordCounts(container) {
         const countNodes = Array.from(container.querySelectorAll('[data-vocab-word-count-path]'));
         const paths = Array.from(new Set(countNodes.map(node => node.dataset.vocabWordCountPath).filter(Boolean)));
@@ -184,6 +197,7 @@ class TeacherQuizBrowserMethods {
         });
     }
 
+    /** @this {any} */
     async openQuizVocabularyItem(vocab, type, resolveVocabulary = resolveQuizVocabularyItem) {
         const selectionGeneration = (this.quizVocabularySelectionGeneration || 0) + 1;
         this.quizVocabularySelectionGeneration = selectionGeneration;
@@ -209,6 +223,7 @@ class TeacherQuizBrowserMethods {
         }
     }
 
+    /** @this {any} */
     createQuizPickerCard(container, vocab, type) {
         const presentation = this.vocabularyBrowser.getRowPresentation({ vocab, type });
         const { placement } = this.vocabularyBrowser.getPickerPresentation(vocab, type);
@@ -228,6 +243,7 @@ class TeacherQuizBrowserMethods {
         container.appendChild(this.createQuizMaterialItem(card, vocab, type));
     }
 
+    /** @this {any} */
     createQuizMaterialItem(face, vocab, type, isRow = false) {
         const wrapper = createElement('article', `teacher-material-item${isRow ? ' teacher-material-row' : ''}`);
         const actions = createElement('div', 'teacher-material-actions');

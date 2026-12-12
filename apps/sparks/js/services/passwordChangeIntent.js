@@ -13,6 +13,7 @@ export function invalidatePasswordChangeIntents(client) {
 
 export function trackPasswordSessions(client) {
     if (clients.has(client)) return clients.get(client);
+    /** @type {{ session: any, generation: number, controllers: Set<AbortController>, pending: any, observed: boolean }} */
     const state = { session: null, generation: 0, controllers: new Set(), pending: null, observed: false };
     clients.set(client, state);
     client.auth.onAuthStateChange((event, session) => {

@@ -5,6 +5,7 @@ import { createUniqueId } from './randomUtils.js';
 import { node, action, selectField, inputField, createAssignmentDialog } from './teacherAssignmentUi.js';
 
 // One reviewed request owns its retries. Closing a dialog never claims cancellation.
+/** @param {{ materialId: string, repository?: any, isCurrent?: () => boolean, onChanged?: (receipt: any) => void }} options */
 export async function openVocabularyPublicationManager({ materialId, repository = classroomRepository, isCurrent = () => true, onChanged = () => {} }) {
     const generation = schoolContext.getGeneration();
     const view = createAssignmentDialog('Published vocabulary', () => {});

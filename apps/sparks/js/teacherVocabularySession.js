@@ -57,14 +57,14 @@ export function clearTeacherVocabularySessionState(owner) {
     ['#vocab-id', '#vocab-name', '#vocab-desc', '#vocab-grade', '#vocab-assigned-date',
         '#vocab-trimester', '#vocab-month', '#vocab-week', '#vocab-word-filter', '#import-file',
         '#word-input', '#def-input', '#example-input', '#synonyms-input', '#antonyms-input', '#image-input'].forEach(selector => {
-        const input = document.querySelector(selector);
+        const input = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */ (document.querySelector(selector));
         if (input) input.value = '';
     });
-    const partOfSpeech = document.querySelector('#pos-input');
+    const partOfSpeech = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.querySelector('#pos-input'));
     if (partOfSpeech) partOfSpeech.value = '';
-    const difficulty = document.querySelector('#difficulty-input');
+    const difficulty = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.querySelector('#difficulty-input'));
     if (difficulty) difficulty.value = '1';
-    const wordHunt = document.querySelector('#word-hunt-input');
+    const wordHunt = /** @type {HTMLInputElement | null} */ (document.querySelector('#word-hunt-input'));
     if (wordHunt) wordHunt.checked = false;
     ['#library-list', '#teacher-library-filters', '#teacher-library-result-count', '#teacher-vocab-breadcrumb', '#words-container', '#activity-flow-settings', '#vocab-data-readiness'].forEach(selector => {
         document.querySelector(selector)?.replaceChildren();

@@ -2,6 +2,11 @@ import { $, notifications } from '../main.js';
 import { supabaseService } from '../supabaseService.js';
 import { setInlineStatus } from '../ui/inlineStatus.js';
 
+/**
+ * @param {any[]} records
+ * @param {(profile: any, password: string) => Promise<any>} createAccount
+ * @param {{ concurrency?: number, onProgress?: (progress: { completed: number, total: number, record: any }) => void, shouldContinue?: () => boolean }} [options]
+ */
 export async function importStudentRecordsWithConcurrency(
     records,
     createAccount,

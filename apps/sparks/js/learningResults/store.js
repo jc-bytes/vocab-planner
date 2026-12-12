@@ -332,6 +332,14 @@ export class LearningStore {
             throw error;
         }
     }
+    /**
+     * @param {string} owner
+     * @param {string} id
+     * @param {any} response
+     * @param {any} patch
+     * @param {any} [continuation]
+     * @param {boolean} [mutableReading]
+     */
     async acknowledge(owner, id, response, patch, continuation = null, mutableReading = false) {
         this.assertOwner(owner);
         const db = await this.database.open(),

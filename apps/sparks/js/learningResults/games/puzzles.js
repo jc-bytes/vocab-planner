@@ -5,13 +5,17 @@ export function cellsFor(placement,length){const [dr,dc]=directions[placement.di
 export function puzzleGame({root,runtime}) {
     const attempt=runtime.session.attempt,layout=attempt.task.variants.find(v=>v.variantId===attempt.variantId),crossword=attempt.task.activity==='crossword';
     const grid=node('div',undefined,`learning-grid ${crossword?'learning-crossword':'learning-search'}`);grid.style.setProperty('--columns',String(layout.gridRows[0].length));grid.setAttribute('role','group');grid.setAttribute('aria-label',crossword?'Crossword grid':'Word Search grid');
-    const draft={...(attempt.state.draft.puzzle || {})},inputs=new Map(),selected=[];let start=null,pointer=false;
+    const draft={...(attempt.state.draft.puzzle || {})},inputs=new Map(),selected=[];
+    /** @type {[number, number] | null} */
+    let start=null;
+    let pointer=false;
     const selectionStatus=node('p');selectionStatus.setAttribute('role','status');
     function select(row,col){
         if(!start){start=[row,col];selected.splice(0);selected.push([row,col]);selectionStatus.textContent=`Start row ${row+1}, column ${col+1}. Select the last letter.`;return;}
-        const dr=Math.sign(row-start[0]),dc=Math.sign(col-start[1]),distance=Math.max(Math.abs(row-start[0]),Math.abs(col-start[1]));
-        if((row!==start[0] && col!==start[1] && Math.abs(row-start[0])!==Math.abs(col-start[1])) || !distance){start=null;selectionStatus.textContent='Select a straight line of letters.';return;}
-        const path=Array.from({length:distance+1},(_,i)=>[start[0]+i*dr,start[1]+i*dc]);start=null;
+        const origin = start;
+        const dr=Math.sign(row-origin[0]),dc=Math.sign(col-origin[1]),distance=Math.max(Math.abs(row-origin[0]),Math.abs(col-origin[1]));
+        if((row!==origin[0] && col!==origin[1] && Math.abs(row-origin[0])!==Math.abs(col-origin[1])) || !distance){start=null;selectionStatus.textContent='Select a straight line of letters.';return;}
+        const path=Array.from({length:distance+1},(_,i)=>[origin[0]+i*dr,origin[1]+i*dc]);start=null;
         const text=path.map(([r,c])=>layout.gridRows[r]?.[c] || '').join('').toLowerCase();
         const opportunity=attempt.schedule.find(o=>!attempt.state.originals[o.id] && normalizeSpelling(attempt.task.words.find(w=>w.id===o.wordId).word)===text);
         if(!opportunity){selectionStatus.textContent='That selection is not a remaining word. Try again.';return;}

@@ -79,7 +79,7 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
                 if (!current()) return;
                 showAll = !showAll;
                 data.assignments = showAll ? allData.assignments : periodWork;
-                model = buildStudentInsight(data); renderSummary(); render(host.querySelector('#student-insight-filter').value);
+                model = buildStudentInsight(data); renderSummary(); render(/** @type {HTMLSelectElement} */ (host.querySelector('#student-insight-filter')).value);
                 toggle.textContent = showAll ? (period.vocabulary ? 'Show selected vocabulary' : 'Show selected period') : 'Show all work';
                 label.textContent = showAll ? 'All work in this class and school year.' : periodLabel;
             });
@@ -98,7 +98,7 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
             const work = model.work.filter(a => filter === 'all' || filter === 'overdue' && a.overdue
                 || filter === 'review' && a.current && a.kind === 'spark' && a.readingStatus === 'Needs review'
                 || filter === 'history' && !a.current || filter === 'pending' && a.current && (!a.known || a.kind === 'spark' && a.readingRequired && !['Completed', 'Needs review'].includes(a.readingStatus) || a.activities.some(r => r.required && r.status !== 'Completed')));
-            const expanded = new Set([...list.querySelectorAll('[data-assignment-card] details[open]')].map(details => details.closest('[data-assignment-card]').dataset.assignmentCard));
+            const expanded = new Set([...list.querySelectorAll('[data-assignment-card] details[open]')].map(details => /** @type {HTMLElement} */ (details.closest('[data-assignment-card]')).dataset.assignmentCard));
             list.innerHTML = work.length ? work.map(a => `<article class="student-insight-assignment" data-work-type="${text(a.kind)}" data-assignment-card="${text(a.id)}">
                 <details${expanded.has(a.id) ? ' open' : ''}>
                     <summary><span><strong>${text(a.title)}</strong><small data-insight-lifecycle="${text(a.id)}">${text(a.lifecycle)}${a.overdue ? ' · Past due and unfinished' : ''}</small></span></summary>
@@ -114,7 +114,8 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
                     </div>
                 </details>
             </article>`).join('') : '<p>No assignments match this filter.</p>';
-            for (const holder of list.querySelectorAll('[data-feedback-assignment]')) {
+            for (const el of list.querySelectorAll('[data-feedback-assignment]')) {
+                const holder = /** @type {HTMLElement} */ (el);
                 const a = model.work.find(item => item.id === holder.dataset.feedbackAssignment);
                 holder.append(noteButton(a));
             }
@@ -140,23 +141,26 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
             assignment.feedback = [...(assignment.feedback || []).filter(f => f.activity_type !== record.activity_type), record];
             model = buildStudentInsight(data); renderSummary();
             const updated = model.work.find(a => a.id === assignmentId);
-            for (const label of list.querySelectorAll('[data-insight-lifecycle]')) {
+            for (const el of list.querySelectorAll('[data-insight-lifecycle]')) {
+                const label = /** @type {HTMLElement} */ (el);
                 if (label.dataset.insightLifecycle === assignmentId) label.textContent = `${updated.lifecycle}${updated.overdue ? ' · Past due and unfinished' : ''}`;
             }
-            const trigger = [...list.querySelectorAll('[data-feedback-assignment]')].find(holder => holder.dataset.feedbackAssignment === assignmentId)?.firstElementChild;
+            const trigger = [...list.querySelectorAll('[data-feedback-assignment]')].find(holder => /** @type {HTMLElement} */ (holder).dataset.feedbackAssignment === assignmentId)?.firstElementChild;
             if (trigger && !record.activity_type) updateTeacherNoteButton(trigger, updated.title, Boolean(record.note));
-            for (const label of list.querySelectorAll('[data-reading-status]')) {
+            for (const el of list.querySelectorAll('[data-reading-status]')) {
+                const label = /** @type {HTMLElement} */ (el);
                 if (label.dataset.readingStatus === assignmentId) label.textContent = updated.readingStatus;
             }
         }
         render('all');
         host.querySelector('#student-insight-load-year')?.addEventListener('click', () => {
-            const input = host.querySelector('#student-insight-year');
+            const input = /** @type {HTMLInputElement} */ (host.querySelector('#student-insight-year'));
             if (input.reportValidity()) void loadStudentInsight(manager, studentId, Number(input.value));
         });
-        host.querySelector('#student-insight-filter').onchange = event => render(event.target.value);
-        host.onclick = event => {
-            const button = event.target.closest('[data-insight-assignment], [data-insight-vocabulary]');
+        /** @type {HTMLSelectElement} */ (host.querySelector('#student-insight-filter')).onchange = event => render(/** @type {HTMLSelectElement} */ (event.target).value);
+        /** @type {HTMLElement} */ (host).onclick = event => {
+            const target = /** @type {Element | null} */ (event.target);
+            const button = /** @type {HTMLElement | null} */ (target?.closest('[data-insight-assignment], [data-insight-vocabulary]'));
             if (!button || !current()) return;
             const assignment = model.work.find(item => item.id === (button.dataset.insightAssignment || button.dataset.insightVocabulary));
             if (!assignment) return;
@@ -171,14 +175,15 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
         }
         function openWork(assignmentId, activity, filter = 'all') {
             if (!current()) return;
-            host.querySelector('#student-insight-filter').value = filter;
+            /** @type {HTMLSelectElement} */ (host.querySelector('#student-insight-filter')).value = filter;
             render(filter);
             manager.setStudentProfileTab('assigned');
             const assignment = model.work.find(a => a.id === assignmentId);
             if (assignment) openSharedWork(assignment, activity);
         }
-        if (overview) overview.onclick = event => {
-            const button = event.target.closest('[data-dashboard-work]');
+        if (overview) /** @type {HTMLElement} */ (overview).onclick = event => {
+            const target = /** @type {Element | null} */ (event.target);
+            const button = /** @type {HTMLElement | null} */ (target?.closest('[data-dashboard-work]'));
             if (!button || !current()) return;
             openWork(button.dataset.dashboardWork, button.dataset.dashboardActivity, button.dataset.dashboardFilter);
         };
@@ -186,7 +191,7 @@ export async function loadStudentInsight(manager, studentId, schoolYear = manage
         if (!current()) return;
         if (overview) overview.textContent = 'Assigned-work insight unavailable. Recorded activity below does not include untouched assignments.';
         host.innerHTML = '<p role="alert">Assigned work could not be loaded.</p><button type="button" class="btn secondary-btn" id="student-insight-retry">Retry assigned work</button>';
-        host.querySelector('#student-insight-retry').onclick = () => void loadStudentInsight(manager, studentId);
+        /** @type {HTMLButtonElement} */ (host.querySelector('#student-insight-retry')).onclick = () => void loadStudentInsight(manager, studentId);
     }
 }
 function renderReading(assignment) {

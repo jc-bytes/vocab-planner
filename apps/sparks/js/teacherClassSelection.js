@@ -3,14 +3,14 @@ import { schoolSessionKey } from './services/schoolScope.js';
 const scopedViews = new Set(['classes', 'assignments', 'review', 'groups', 'students', 'student-profile']);
 
 export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey = schoolSessionKey } = {}) {
-    Object.assign(TeacherManager.prototype, {
+    Object.assign(TeacherManager.prototype, /** @type {Record<string, any>} */ ({
         getSelectedTeacherClassId() {
             const owner = sessionKey(this.currentUser?.uid || this.currentUser?.id);
             if (this.teacherClassSelectionOwner !== owner) {
                 this.teacherClassSelectionOwner = owner;
                 this.selectedTeacherClassId = null;
                 this.teacherClassOptions = [];
-                const control = document.getElementById('teacher-class-select');
+                const control = /** @type {HTMLSelectElement | null} */ (document.getElementById('teacher-class-select'));
                 if (control) { control.replaceChildren(new Option('Choose a class', '')); control.disabled = true; }
                 try { this.selectedTeacherClassId = sessionStorage.getItem(`teacher-class:${owner}`) || null; } catch { /* Selection still works without storage. */ }
             }
@@ -23,7 +23,7 @@ export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey
                 const key = `teacher-class:${this.teacherClassSelectionOwner}`;
                 if (classId) sessionStorage.setItem(key, classId); else sessionStorage.removeItem(key);
             } catch { /* Selection still works without storage. */ }
-            const select = document.getElementById('teacher-class-select');
+            const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('teacher-class-select'));
             if (select) select.value = classId || '';
             this.updateTeacherClassSwitcher();
         },
@@ -49,7 +49,7 @@ export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey
             return { ...route, classId, ...(route.view === 'classes' ? { tab: route.tab === 'completion' ? 'completion' : 'work' } : {}) };
         },
         updateTeacherClassOptions(classes) {
-            const select = document.getElementById('teacher-class-select');
+            const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('teacher-class-select'));
             if (!select) return;
             const selected = this.getSelectedTeacherClassId();
             this.teacherClassOptions = classes;
@@ -78,5 +78,5 @@ export function installTeacherClassSelectionMethods(TeacherManager, { sessionKey
             this.setRoute(next);
             return this.applyRoute(next);
         }
-    });
+    }));
 }

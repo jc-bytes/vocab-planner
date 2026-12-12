@@ -10,10 +10,8 @@ import { wordHuntReportMethods } from './reports/wordHuntReportRenderer.js';
  * Existing callers continue to use ReportGenerator's static API while the
  * implementation is grouped by report responsibility in ./reports.
  */
-export class ReportGenerator {}
-
-Object.assign(
-    ReportGenerator,
+export const ReportGenerator = Object.assign(
+    class ReportGenerator {},
     reportMetadataMethods,
     pdfPrimitiveMethods,
     activityReportMethods,

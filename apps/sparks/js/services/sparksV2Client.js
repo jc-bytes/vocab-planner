@@ -32,6 +32,7 @@ export function createSparksV2Client(getClient) {
 
     return Object.freeze({
         // Curriculum & publishing
+        /** @param {Record<string, any>} material @param {Record<string, any>} [options] */
         saveMaterial({
             schoolId, slug, kind, title, content, expectedRevision = 0,
             description = '', grades = [], topics = [], subjectId = null,

@@ -42,7 +42,8 @@ export function updateSchoolNavigation(manager, context = schoolContext) {
     const schoolAdmin = context.hasRole('school_admin');
     const platformAdmin = Boolean(context.getAccess().platformAdmin);
     const canManageSchool = Boolean(context.getSchool() && (platformAdmin || schoolAdmin));
-    document.querySelectorAll('#teacher-tabs [data-section]').forEach(button => {
+    document.querySelectorAll('#teacher-tabs [data-section]').forEach(el => {
+        const button = /** @type {HTMLElement} */ (el);
         const section = button.dataset.section;
         button.hidden = section !== 'settings' && !staff;
     });
@@ -50,15 +51,16 @@ export function updateSchoolNavigation(manager, context = schoolContext) {
     if (rail) {
         const backBtn = document.getElementById('teacher-settings-back-btn');
         if (backBtn) backBtn.hidden = !staff;
-        const learningGroup = rail.querySelector('[data-settings-group="learning"]');
+        const learningGroup = /** @type {HTMLElement | null} */ (rail.querySelector('[data-settings-group="learning"]'));
         if (learningGroup) learningGroup.hidden = !schoolAdmin;
-        const platformGroup = rail.querySelector('[data-settings-group="platform"]');
+        const platformGroup = /** @type {HTMLElement | null} */ (rail.querySelector('[data-settings-group="platform"]'));
         if (platformGroup) platformGroup.hidden = !platformAdmin;
-        rail.querySelectorAll('[data-settings-role]').forEach(btn => {
+        rail.querySelectorAll('[data-settings-role]').forEach(el => {
+            const btn = /** @type {HTMLElement} */ (el);
             btn.hidden = btn.dataset.settingsRole === 'school_admin' ? !schoolAdmin : !canManageSchool;
         });
     }
-    document.querySelectorAll('[data-publish-material]').forEach(button => { button.hidden = !context.hasRole('teacher'); button.classList.toggle('hidden', button.hidden); });
+    document.querySelectorAll('[data-publish-material]').forEach(el => { const button = /** @type {HTMLElement} */ (el); button.hidden = !context.hasRole('teacher'); button.classList.toggle('hidden', button.hidden); });
     const label = document.getElementById('teacher-school-name');
     if (label) label.textContent = context.getSchool()?.name || 'Choose a school';
 }

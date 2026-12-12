@@ -21,7 +21,8 @@ export class MatchingActivity {
         this.initialState = initialState;
         this.roundSize = 5;
         this.baseRoundCount = 5;
-        this.targetRounds = this.loadTargetRounds();
+        const self = /** @type {any} */ (this);
+        this.targetRounds = self.loadTargetRounds();
         this.roundsCompleted = 0;
         this.correctPairs = 0;
         this.attempts = 0;
@@ -41,22 +42,22 @@ export class MatchingActivity {
         this.destroyed = false;
         this.difficultyAdjusted = false;
 
-        this.restoreState();
-        this.ensureActiveRound();
+        self.restoreState();
+        self.ensureActiveRound();
 
         // Recover if the browser saved the fifth match but suspended the short
         // callback that advances to the next set.
-        if (this.isCurrentRoundComplete()) {
-            this.completeCurrentRound();
+        if (self.isCurrentRoundComplete()) {
+            self.completeCurrentRound();
             return;
         }
 
-        this.saveState();
+        self.saveState();
 
-        if (this.isSessionComplete()) {
-            this.showCompletionScreen();
+        if (self.isSessionComplete()) {
+            self.showCompletionScreen();
         } else {
-            this.render();
+            self.render();
         }
     }
 }

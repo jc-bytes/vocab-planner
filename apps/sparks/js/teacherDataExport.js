@@ -35,7 +35,7 @@ const teacherDataExportMethods = {
     initExportListeners() {
         if (this.exportListenersInitialized) return;
         this.exportListenersInitialized = true;
-        const studentSelectionRadios = document.querySelectorAll('input[name="student-selection"]');
+        const studentSelectionRadios = /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="student-selection"]'));
         studentSelectionRadios.forEach(radio => {
             this.addOwnedListener(radio, 'change', () => {
                 const gradeSelect = $('#export-grade-select');
@@ -53,7 +53,7 @@ const teacherDataExportMethods = {
     },
 
     getSelectedStudentIds() {
-        const selection = document.querySelector('input[name="student-selection"]:checked')?.value || 'all';
+        const selection = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="student-selection"]:checked'))?.value || 'all';
 
         if (selection === 'all') {
             return this.getRoster().map(s => s.id);

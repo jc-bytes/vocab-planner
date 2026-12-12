@@ -27,6 +27,10 @@ function appendBreadcrumbPart(nav, name, value, isCurrent, onClick) {
     nav.appendChild(node);
 }
 
+/**
+ * @param {any} host
+ * @param {{ container: HTMLElement, breadcrumbHost?: HTMLElement, drilldown?: Record<string, any>, onNavigate: (next: any) => void }} options
+ */
 export function renderVocabularyBreadcrumb(host, {
     container,
     breadcrumbHost = container,

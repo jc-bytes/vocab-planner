@@ -4,6 +4,7 @@ import { clampQuizSections } from './quizMakerCapacity.js';
 import { updateQuizSection } from './quizMakerSectionUpdates.js';
 
 class QuizMakerCoreMethods {
+    /** @this {any} */
     init(options = {}) {
         this.assignQuestionSections();
         const previous = new Map(this.quizSections.map(section => [section.id, JSON.stringify(section)]));
@@ -22,6 +23,7 @@ class QuizMakerCoreMethods {
         this.observeQuizPreview?.();
     }
 
+    /** @this {any} */
     restoreState(state) {
         state = validateQuizMakerState(state);
         if (!state) return false;
@@ -59,6 +61,7 @@ class QuizMakerCoreMethods {
         }
     }
 
+    /** @this {any} */
     serializeState() {
         return JSON.parse(JSON.stringify({
             version: 1,
@@ -69,12 +72,14 @@ class QuizMakerCoreMethods {
         }));
     }
 
+    /** @this {any} */
     notifyStateChange() {
         if (this.disposed || this.suppressStateSave || !this.onStateChange) return;
         this.syncSectionsFromInputs();
         this.onStateChange(this.serializeState());
     }
 
+    /** @this {any} */
     createQuizSection(type, overrides = {}) {
         const defaults = this.sectionTypes?.[type]?.defaults || {};
         this.sectionIdCounter += 1;
@@ -86,19 +91,21 @@ class QuizMakerCoreMethods {
         };
     }
 
+    /** @this {any} */
     syncSectionsFromInputs(editedId) {
-        const rows = Array.from(document.querySelectorAll('.quiz-section-card'));
+        const rows = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll('.quiz-section-card')));
         rows.forEach(row => {
             const section = this.quizSections.find(item => item.id === row.dataset.sectionId);
             if (!section) return;
-            section.count = parseInt(row.querySelector('[data-field="count"]')?.value) || 0;
-            section.points = parseInt(row.querySelector('[data-field="points"]')?.value) || 0;
-            section.choices = parseInt(row.querySelector('[data-field="choices"]')?.value) || section.choices;
-            section.correct = parseInt(row.querySelector('[data-field="correct"]')?.value) || section.correct;
+            section.count = parseInt(/** @type {HTMLInputElement | null} */ (row.querySelector('[data-field="count"]'))?.value) || 0;
+            section.points = parseInt(/** @type {HTMLInputElement | null} */ (row.querySelector('[data-field="points"]'))?.value) || 0;
+            section.choices = parseInt(/** @type {HTMLInputElement | null} */ (row.querySelector('[data-field="choices"]'))?.value) || section.choices;
+            section.correct = parseInt(/** @type {HTMLInputElement | null} */ (row.querySelector('[data-field="correct"]'))?.value) || section.correct;
         });
         clampQuizSections(this.vocabSet, this.quizSections, editedId);
     }
 
+    /** @this {any} */
     moveQuizSection(sectionId, delta) {
         if (this.disposed) return;
         this.flushSectionUpdates();
@@ -112,10 +119,11 @@ class QuizMakerCoreMethods {
         this.questions.sort((first, second) => (positions.get(first.sectionId) ?? positions.size) - (positions.get(second.sectionId) ?? positions.size));
         this.renderEditor();
         const selector = delta < 0 ? '.quiz-section-up' : '.quiz-section-down';
-        const row = Array.from(document.querySelectorAll('.quiz-section-card')).find(card => card.dataset.sectionId === sectionId);
-        (row?.querySelector(`${selector}:not(:disabled)`) || row?.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+        const row = /** @type {HTMLElement | null} */ (Array.from(document.querySelectorAll('.quiz-section-card')).find(card => /** @type {HTMLElement} */ (card).dataset.sectionId === sectionId));
+        /** @type {HTMLElement | null} */ (row?.querySelector(`${selector}:not(:disabled)`) || row?.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
     }
 
+    /** @this {any} */
     assignQuestionSections() {
         this.quizSections.forEach(section => {
             const type = section.type === 'matching' ? 'matching_section' : section.type;
@@ -128,6 +136,7 @@ class QuizMakerCoreMethods {
         });
     }
 
+    /** @this {any} */
     escapeHtml(value = '') {
         return String(value)
             .replace(/&/g, '&amp;')
@@ -137,6 +146,7 @@ class QuizMakerCoreMethods {
             .replace(/'/g, '&#39;');
     }
 
+    /** @this {any} */
     generateQuizFromSections() {
         if (this.disposed) return;
         window.clearTimeout(this.autoGenerateTimer);
@@ -157,6 +167,7 @@ class QuizMakerCoreMethods {
         this.renderEditor();
     }
 
+    /** @this {any} */
     regenerateQuizSection(sectionId) {
         if (this.disposed) return;
         this.syncSectionsFromInputs();
@@ -164,10 +175,11 @@ class QuizMakerCoreMethods {
         if (!section || Number(section.count) <= 0) return;
         this.scheduleAutoGenerate(sectionId, 'regenerate');
         this.flushSectionUpdates();
-        const row = Array.from(document.querySelectorAll('.quiz-section-card')).find(item => item.dataset.sectionId === sectionId);
-        row?.querySelector('.quiz-section-regenerate')?.focus({ preventScroll: true });
+        const row = Array.from(document.querySelectorAll('.quiz-section-card')).find(item => /** @type {HTMLElement} */ (item).dataset.sectionId === sectionId);
+        /** @type {HTMLElement | null} */ (row?.querySelector('.quiz-section-regenerate'))?.focus({ preventScroll: true });
     }
 
+    /** @this {any} */
     regenerateQuizQuestion(questionId) {
         if (this.disposed) return;
         this.flushSectionUpdates();
@@ -197,9 +209,10 @@ class QuizMakerCoreMethods {
                 .reduce((sum, question) => sum + question.sourceWords.length, 0);
         }
         this.renderEditor();
-        document.querySelector(`.doc-q-card[data-index="${index}"] .quiz-question-regenerate`)?.focus({ preventScroll: true });
+        /** @type {HTMLElement | null} */ (document.querySelector(`.doc-q-card[data-index="${index}"] .quiz-question-regenerate`))?.focus({ preventScroll: true });
     }
 
+    /** @this {any} */
     scheduleAutoGenerate(sectionId, field = 'count') {
         if (this.disposed) return;
         this.pendingSectionUpdates ??= new Map();
@@ -211,6 +224,7 @@ class QuizMakerCoreMethods {
         this.autoGenerateTimer = window.setTimeout(() => this.flushSectionUpdates(), 350);
     }
 
+    /** @this {any} */
     flushSectionUpdates() {
         if (this.disposed) return;
         window.clearTimeout(this.autoGenerateTimer);
@@ -218,8 +232,8 @@ class QuizMakerCoreMethods {
         const pending = [...(this.pendingSectionUpdates || [])];
         this.pendingSectionUpdates?.clear();
         if (!pending.length) return;
-        const focused = document.activeElement;
-        const sectionId = focused?.closest?.('.quiz-section-card')?.dataset.sectionId;
+        const focused = /** @type {HTMLElement | null} */ (document.activeElement);
+        const sectionId = /** @type {HTMLElement | null} */ (focused?.closest?.('.quiz-section-card'))?.dataset.sectionId;
         const field = focused?.dataset.field;
         this.assignQuestionSections();
         const delta = id => {
@@ -232,11 +246,12 @@ class QuizMakerCoreMethods {
         pending.forEach(([id, fields]) => updateQuizSection(this, id, fields));
         this.renderEditor();
         if (sectionId && field) {
-            const row = Array.from(document.querySelectorAll('.quiz-section-card')).find(item => item.dataset.sectionId === sectionId);
-            row?.querySelector(`[data-field="${field}"]`)?.focus({ preventScroll: true });
+            const row = Array.from(document.querySelectorAll('.quiz-section-card')).find(item => /** @type {HTMLElement} */ (item).dataset.sectionId === sectionId);
+            /** @type {HTMLElement | null} */ (row?.querySelector(`[data-field="${field}"]`))?.focus({ preventScroll: true });
         }
     }
 
+    /** @this {any} */
     destroy() {
         if (this.disposed) return;
         this.disposed = true;
@@ -279,7 +294,7 @@ class QuizMakerCoreMethods {
                 if (element) element[property] = null;
             });
         });
-        document.querySelectorAll('.quiz-tool-tab').forEach(tab => { tab.onclick = null; });
+        document.querySelectorAll('.quiz-tool-tab').forEach(tab => { /** @type {HTMLElement} */ (tab).onclick = null; });
 
         this.rubricOverlays?.forEach(overlay => overlay.remove());
         this.rubricOverlays?.clear();

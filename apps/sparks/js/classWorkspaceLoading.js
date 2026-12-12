@@ -8,6 +8,7 @@ function element(tag, className, text) {
 }
 
 // Refresh and in-app navigation share the same class loading layout.
+/** @param {{ classId?: string | null, tab?: string, section?: string }} [options] */
 export function createClassWorkspaceLoading({ classId = null, tab = 'work', section: requestedSection } = {}) {
     const section = ['assignments','review','results'].includes(requestedSection) ? requestedSection : classId ? (tab === 'students' ? 'students' : 'work') : 'classes';
     const label = { classes: 'Loading classes…', students: 'Loading students…', work: 'Loading work…', assignments: 'Loading assignments…', review: 'Loading review…', results: 'Loading assignment results…' }[section];

@@ -60,6 +60,7 @@ export class StudentActivityHomeSpark {
             && subject === this.sm.selectedSubjectSlug && grade === this.getStudentGradeLevel();
     }
 
+    /** @param {{ isCurrent?: () => boolean }} [options] */
     async fetchCurrentSpark({ isCurrent = () => true } = {}) {
         const current = this.captureCurrentSparkScope(isCurrent);
         const { sparkLibraryMethods } = await import('./studentSparkLibraryMethods.js');
@@ -116,6 +117,10 @@ export class StudentActivityHomeSpark {
         });
     }
 
+    /**
+     * @param {string[]} [sparkIds]
+     * @param {{ isCurrent?: () => boolean }} [options]
+     */
     async hydrateSparkLibraryProgress(sparkIds = [], { isCurrent = () => true } = {}) {
         const current = this.captureCurrentSparkScope(isCurrent);
         const { sparkLibraryMethods } = await import('./studentSparkLibraryMethods.js');

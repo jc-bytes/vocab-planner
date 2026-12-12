@@ -18,7 +18,7 @@ export function getStudentClassKey(student) {
 export function randomizeStudents(students, groupSize = 2, random = Math.random) {
     const shuffledStudents = shuffled(students, random);
 
-    const size = Math.max(2, Number.parseInt(groupSize, 10) || 2);
+    const size = Math.max(2, Number.parseInt(String(groupSize), 10) || 2);
     if (shuffledStudents.length === 0) return [];
     if (shuffledStudents.length <= size) return [shuffledStudents];
 
@@ -47,7 +47,7 @@ export function pairKey(studentAId, studentBId) {
 }
 
 function getBalancedGroupSizes(studentCount, groupSize) {
-    const size = Math.max(2, Number.parseInt(groupSize, 10) || 2);
+    const size = Math.max(2, Number.parseInt(String(groupSize), 10) || 2);
     if (studentCount === 0) return [];
     if (studentCount <= size) return [studentCount];
 

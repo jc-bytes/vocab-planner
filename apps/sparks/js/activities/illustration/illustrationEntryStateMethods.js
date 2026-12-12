@@ -90,6 +90,10 @@ getEntry(word = this.getCurrentWord()?.word) {
         return this.entries[word];
     },
 
+/**
+ * @param {any} value
+ * @param {{ minChars: number, minWords: number }} [rules]
+ */
 hasMeaningfulText(value, rules = WORD_HUNT_TEXT_RULES.definition) {
         const text = String(value || '').trim();
         if (text.length < rules.minChars) return false;

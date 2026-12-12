@@ -70,6 +70,7 @@ export class StudentArcadePurchase {
             authorization = await prepareArcadeEligibility(this.games.sm, { isCurrent });
             if (!authorization?.isCurrent()) return null;
             if (authorization.access.isBlocked) {
+                /** @type {SparksError} */
                 const error = new Error('Complete your required activities before playing Arcade games.');
                 error.code = 'ARCADE_REQUIRED_WORK';
                 throw error;

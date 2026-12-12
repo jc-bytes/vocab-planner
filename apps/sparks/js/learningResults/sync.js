@@ -58,7 +58,7 @@ export class LearningSync {
             };
         }
         const { work, controller } = this.running;
-        const cancel = () => controller.abort(signal.reason);
+        const cancel = () => controller.abort(signal?.reason);
         signal?.addEventListener('abort', cancel, { once: true });
         try {
             return await work;
@@ -152,6 +152,7 @@ export class LearningSync {
                 .sort((a, b) => a.localRevision - b.localRevision || (a.id < b.id ? -1 : 1));
             const first = new Map();
             for (const row of pending) if (!first.has(row.attemptId)) first.set(row.attemptId, row);
+            /** @type {any} */
             let operation = null;
             for (const candidate of first.values()) {
                 if ((candidate.retryAt || 0) > this.now()) continue;

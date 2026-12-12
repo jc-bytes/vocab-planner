@@ -77,6 +77,7 @@ function prepareMatchingActivity({ savedState, wordLimit, prioritize, restore })
     };
 }
 
+/** @param {{ featureContext?: Record<string, any> }} options */
 function prepareIllustrationActivity({ featureContext = {} }) {
     const sourceWords = Array.isArray(featureContext.sourceWords) ? featureContext.sourceWords : [];
     const settings = featureContext.activitySettings || {};
@@ -402,7 +403,7 @@ export const STUDENT_ACTIVITY_REGISTRY = defineStudentActivityRegistry([
     {
         id: 'speed-match', title: 'Speed Match', description: 'Race against time.',
         icon: 'timer', settingKey: 'speedMatch',
-        exportName: 'SpeedMatchActivity', load: () => import('../activities/speedMatch.js?v=20260706a'),
+        exportName: 'SpeedMatchActivity', load: () => import('../activities/speedMatch.js'),
         isPlayable: hasWordAndDefinition,
         prepare: preparePrioritizedActivity,
         create: createWordListActivity

@@ -8,6 +8,7 @@ export class LazyStudentActivityLauncher {
         this.load = load;
         this.generation = 0;
         this.isStarting = false;
+        this.launcher = null;
     }
 
     cancelActivityLaunch() {

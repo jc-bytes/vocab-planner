@@ -32,7 +32,7 @@ async function start(payload) {
     }
 }
 if (window.parent !== window) {
-    const payload = window.frameElement?.teacherPreviewPayload;
+    const payload = /** @type {any} */ (window.frameElement)?.teacherPreviewPayload;
     if (payload) void start(payload);
     else {
         // Retain message startup for standalone integration harnesses.

@@ -29,7 +29,7 @@ export function createTeacherRouteLoading(route) {
         root.setAttribute('aria-label', layout.getAttribute('aria-label')); root.append(layout); return root;
     }
     if (route.page === 'classes' || (route.page === 'students' && !route.profile)) {
-        const layout = createClassWorkspaceLoading({ classId: route.classId, tab: route.tab, includeNavigation: Boolean(route.classId) });
+        const layout = createClassWorkspaceLoading({ classId: route.classId, tab: route.tab });
         root.setAttribute('aria-label', layout.getAttribute('aria-label'));
         root.append(layout); return root;
     }

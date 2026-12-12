@@ -1,7 +1,7 @@
 import {node,button} from './ui.js';
 import {shuffle,random32} from '../task.js';
 export function speedMatchGame({root,word,opportunity,runtime}) {
-    let stopped=false,deadline=null;const attempt=runtime.session.attempt;
+    let stopped=false;/** @type {ReturnType<typeof setTimeout> | undefined} */ let deadline;const attempt=runtime.session.attempt;
     const candidates=shuffle([word,...shuffle(attempt.task.words.filter(w=>w.id!==word.id),random32(attempt.seed)).slice(0,4)],random32(((attempt.seed+opportunity.appearance+attempt.schedule.indexOf(opportunity))>>>0)||1));
     root.append(node('h3',word.definition),node('p','Select the matching falling word. Every scheduled appearance includes the correct word.'));
     const field=node('div',undefined,'learning-falling-field');field.setAttribute('aria-label','Falling words');root.append(field);

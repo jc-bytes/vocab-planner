@@ -29,15 +29,16 @@ export class IllustrationActivity {
             : {};
         this.allowTextPaste = options.allowTextPaste !== false;
         this.ownerUserId = options.ownerUserId || getActiveStudentStorageOwner();
-        this.currentIndex = this.clampIndex(options.initialIndex || 0);
-        this.entries = this.mergeEntries(initialData);
+        const self = /** @type {any} */ (this);
+        this.currentIndex = self.clampIndex(options.initialIndex || 0);
+        this.entries = self.mergeEntries(initialData);
         this.imageChanges = new Set();
         this.previewImage = null;
         this.previewUrl = null;
         this.pasteHandler = null;
         this.writingCheckerCleanup = null;
 
-        this.init();
+        self.init();
     }
 }
 

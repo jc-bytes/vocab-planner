@@ -218,7 +218,7 @@ showCompletionScreen() {
 
         this.container.querySelector('#replay-matching')?.addEventListener('click', () => this.restart());
         this.container.querySelector('#back-from-matching')?.addEventListener('click', () => {
-            document.querySelector('#back-to-menu-btn')?.click();
+            /** @type {HTMLElement | null} */ (document.querySelector('#back-to-menu-btn'))?.click();
         });
     },
 };

@@ -296,12 +296,14 @@ export class StudentGameLifecycle {
             return true;
         }
 
-        game.launch.load().then(module => {
+        const canvasLaunch = game.launch;
+        if (canvasLaunch.mode !== 'canvas') return false;
+        canvasLaunch.load().then(module => {
             if (this.games.destroyed || launchGeneration !== this.launchGeneration) return;
             if (!eligibility.isCurrent()) { abandonPendingLaunch(); return; }
-            const ExportedGame = module[game.launch.exportName];
-            if (!ExportedGame) throw new Error(`Game module ${game.id} does not export ${game.launch.exportName}.`);
-            this.games.currentGame = game.launch.create(ExportedGame, {
+            const ExportedGame = module[canvasLaunch.exportName];
+            if (!ExportedGame) throw new Error(`Game module ${game.id} does not export ${canvasLaunch.exportName}.`);
+            this.games.currentGame = canvasLaunch.create(ExportedGame, {
                 canvas,
                 gameOverCallback,
                 games: this.games

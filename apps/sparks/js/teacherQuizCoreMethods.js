@@ -15,12 +15,14 @@ function installMethods(Target, MethodsClass) {
 }
 
 class TeacherQuizCoreMethods {
+    /** @this {any} */
     getQuizBuilderVocabKey(vocab = this.getActiveVocabulary()) {
         const subjectSlug = getVocabSubjectSlug(vocab);
         const unitId = vocab?.id || vocab?.path || vocab?.name || 'untitled';
         return `${subjectSlug}:${unitId}`;
     }
 
+    /** @this {any} */
     readQuizBuilderDraft() {
         try {
             const value = JSON.parse(this.storage.getItem(this.getOwnedStorageKey(QUIZ_BUILDER_DRAFT_KEY)) || 'null');
@@ -32,6 +34,7 @@ class TeacherQuizCoreMethods {
         }
     }
 
+    /** @this {any} */
     saveQuizBuilderDraft(state, vocabulary = this.quizVocabularySnapshot || this.getActiveVocabulary(), quizId = this.quizDraftId) {
         if (this.destroyed || !state || !Array.isArray(vocabulary?.words) || vocabulary.words.length === 0) return;
         if (this.isQuizOwnerCurrent && !this.isQuizOwnerCurrent()) return;
@@ -56,6 +59,7 @@ class TeacherQuizCoreMethods {
         }
     }
 
+    /** @this {any} */
     restoreQuizDraftVocabIfNeeded(options = {}) {
         const draft = this.readQuizBuilderDraft();
         const currentVocabulary = this.getActiveVocabulary();
@@ -68,6 +72,7 @@ class TeacherQuizCoreMethods {
         return draft;
     }
 
+    /** @this {any} */
     closeQuizMakerToHub() {
         if (this.destroyed) return;
         if (this.quizMaker?.serializeState) this.saveQuizBuilderDraft(this.quizMaker.serializeState());
@@ -75,6 +80,7 @@ class TeacherQuizCoreMethods {
         this.showQuizzesView();
     }
 
+    /** @this {any} */
     async openQuizMaker(options = {}) {
         if (this.destroyed || !this.ensureAuthenticated(false)) return false;
         if (this.isQuizOwnerCurrent && !this.isQuizOwnerCurrent()) return false;
@@ -203,6 +209,7 @@ class TeacherQuizCoreMethods {
         return true;
     }
 
+    /** @this {any} */
     async showQuizzesView(options = {}) {
         if (this.destroyed || !this.ensureAuthenticated(false)) return false;
         this.quizBuilderOpenGeneration += 1;
@@ -224,6 +231,7 @@ class TeacherQuizCoreMethods {
         return true;
     }
 
+    /** @this {any} */
     updateQuizHubSummary() {
         const title = $('#quiz-active-vocab-name');
         const meta = $('#quiz-active-vocab-meta');
@@ -231,6 +239,7 @@ class TeacherQuizCoreMethods {
         if (meta) meta.textContent = 'Choose a vocabulary set below to start a new quiz.';
     }
 
+    /** @this {any} */
     async loadQuizPicker() {
         const container = $('#quiz-vocab-picker');
         if (!container) return false;
@@ -257,14 +266,17 @@ class TeacherQuizCoreMethods {
         }
     }
 
+    /** @this {any} */
     resetQuizDrilldown() {
         this.quizDrilldown = { subject: null, grade: null, trimester: null, month: null };
     }
 
+    /** @this {any} */
     updateQuizRoute(options = {}) {
         this.writeQuizRoute(this.quizDrilldown, options);
     }
 
+    /** @this {any} */
     destroyQuizFeature() {
         if (this.destroyed) return;
         this.quizCloudStore?.dispose();

@@ -38,7 +38,7 @@ export class ScrambleActivity {
         this.isFinished = false;
         this.timeouts = new ActivityTimeoutController();
 
-        this.init();
+        /** @type {any} */ (this).init();
     }
 }
 

@@ -85,7 +85,7 @@ export function createTeacherExportRepository({ service = supabaseService, conte
             });
         });
     },
-    async listScoresForUsers() {
+    async listScoresForUsers(_studentIds = []) {
         // Kept for older export callers; school exports never query global scores.
         return [];
     },

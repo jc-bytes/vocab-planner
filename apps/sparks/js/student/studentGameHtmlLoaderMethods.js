@@ -59,7 +59,7 @@ export class StudentGameHtmlLoader {
         iframe.referrerPolicy = 'no-referrer';
         iframe.src = htmlFile;
         const game = getStudentGame(gameId);
-        const frame = game?.launch?.frame || {};
+        const frame = /** @type {any} */ (game?.launch?.mode === 'html' ? (game.launch.frame || {}) : {});
         const frameWidth = frame.width || 800;
         const frameHeight = frame.height || 600;
         const scaleFixedFrame = frame.responsive !== true;
@@ -174,7 +174,7 @@ export class StudentGameHtmlLoader {
             }
             // Call original onload if it exists
             if (originalOnload) {
-                originalOnload();
+                originalOnload.call(iframe, new Event('load'));
             }
         };
 

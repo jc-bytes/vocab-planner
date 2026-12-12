@@ -5,7 +5,9 @@ export class ReadingLearningRuntime extends VocabularyLearningRuntime {
         super(options);
         this.content = options.content || {};
         this.section = this.session.attempt.readingSection || 'reading';
-        this.refreshTimeout = null;
+        this.resultView = null;
+        /** @type {ReturnType<typeof setTimeout> | undefined} */
+        this.refreshTimeout = undefined;
         this.refreshing = false;
         this.stopReadingUpdates = null;
         this.flushOnHide = null;
@@ -137,7 +139,7 @@ export class ReadingLearningRuntime extends VocabularyLearningRuntime {
     async render() {
         if (!this.current()) return;
         this.cleanup?.();
-        this.resultView?.destroy();
+        if (this.resultView) this.resultView.destroy();
         this.resultView = null;
         this.body.replaceChildren();
         const attempt = this.session.attempt,

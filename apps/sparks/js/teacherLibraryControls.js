@@ -8,7 +8,14 @@ export function vocabularyStatus({ vocab, type }) {
     if (type === 'local' || vocab.status === 'draft') return 'draft';
     return type === 'remote' ? 'repository' : 'saved';
 }
-export function filterLibraryItems(items, state, { getGrades, getTrimester, getStatus = vocabularyStatus, getTitle = item => item.vocab.name || '' }) {
+/**
+ * @template T
+ * @param {T[]} items
+ * @param {any} state
+ * @param {{ getGrades: (item: T) => any[], getTrimester: (item: T) => any, getStatus?: (item: T) => string, getTitle?: (item: T) => string }} accessors
+ * @returns {T[]}
+ */
+export function filterLibraryItems(items, state, { getGrades, getTrimester, getStatus = /** @type {any} */ (vocabularyStatus), getTitle = /** @type {any} */ (item => item.vocab.name || '') }) {
     const query = (state.query || '').trim().toLocaleLowerCase();
     return items.filter(item => {
         const status = getStatus(item);
@@ -19,7 +26,8 @@ export function filterLibraryItems(items, state, { getGrades, getTrimester, getS
     });
 }
 let nextFilterPanel = 0;
-export function renderLibraryControls(host, { state, onChange, statuses = vocabularyStatuses, topics, topicsAvailable = true }) {
+/** @param {any} host @param {{ state: any, onChange: () => void, statuses?: string[][], topics?: any, topicsAvailable?: boolean }} options */
+export function renderLibraryControls(host, { state, onChange, statuses = vocabularyStatuses, topics = undefined, topicsAvailable = true }) {
     const topicKey = JSON.stringify([topics, topicsAvailable, state.topic]);
     if (!host || host.libraryControlState === state && host.libraryTopicKey === topicKey) return;
     host.libraryControlState = state;

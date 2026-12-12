@@ -41,6 +41,7 @@ export function getUnitProgressSummary(activities, vocab) {
         };
     }
 
+/** @param {{ decoratedVocabs?: any[], weekItems?: any[], requiredWork?: Record<string, any>, today?: Date }} [options] */
 export function getHomeRecommendation({ decoratedVocabs = [], weekItems = [], requiredWork = {}, today = new Date() } = {}) {
         const getIdentity = vocab => String(vocab?.path || vocab?.id || vocab?.name || '');
         const decoratedByIdentity = new Map(
@@ -181,6 +182,10 @@ export function createStudentSparkCard(spark, question = '') {
         return card;
     }
 
+/**
+ * @param {Element | null | undefined} host
+ * @param {(target: string, details?: Record<string, any>) => void} [logDomUpdate]
+ */
 export function removeSparkHomePanel(host, logDomUpdate = () => {}) {
         logDomUpdate('student-home-dashboard', { source: 'removeSparkHomePanel' });
         const panel = host?.closest('.student-home-panel');

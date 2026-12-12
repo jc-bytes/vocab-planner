@@ -54,6 +54,11 @@ export async function prepareSourceLearning(sm,{source,grade,activity,signal}) {
     }
     return {coordinator,pkg,session:await coordinator.start(pkg)};
 }
+/**
+ * @param {any} sm
+ * @param {string} type
+ * @param {{ signal?: AbortSignal }} [options]
+ */
 export async function prepareVocabularyLearning(sm,type,{signal}={}) {
     if(!sm.currentVocab?.assignmentId || !ACTIVITIES.includes(type) || type==='reading-check')return null;
     return prepareSourceLearning(sm,{source:{kind:'assignment',id:sm.currentVocab.assignmentId},grade:Number(sm.studentProfile?.grade),activity:type,signal});
@@ -64,6 +69,12 @@ async function retryLearning(prepared,runtime,predecessorAttemptId) {
     const continuous=saved?.syncStatus!=='held' && prepared.pkg.task.id===runtime.session.attempt.task.id;
     return prepared.coordinator.start(prepared.pkg,{predecessorAttemptId:continuous?predecessorAttemptId:null,writingSnapshot:continuous?runtime.session.attempt.writingSnapshot:prepared.pkg.writing});
 }
+/**
+ * @param {any} sm
+ * @param {HTMLElement} root
+ * @param {any} prepared
+ * @param {{ isCurrent?: () => boolean }} [options]
+ */
 export async function mountVocabularyLearning(sm,root,prepared,{isCurrent=()=>true}={}) {
     let runtime;
     const mount=async session=>{runtime=new VocabularyLearningRuntime({root,session,coordinator:prepared.coordinator,isCurrent,onSaved:()=>scheduleLearningSync(sm),onRetry:async predecessorAttemptId=>{
@@ -72,10 +83,21 @@ export async function mountVocabularyLearning(sm,root,prepared,{isCurrent=()=>tr
     await mount(prepared.session);return {destroy(){return runtime?.destroy();}};
 }
 
+/**
+ * @param {any} sm
+ * @param {HTMLElement} root
+ * @param {{ source?: any, grade?: number, isCurrent?: () => boolean, signal?: AbortSignal }} [options]
+ */
 export async function mountReadingLearning(sm,root,{source,grade,isCurrent=()=>true,signal}={}) {
     const prepared=await prepareSourceLearning(sm,{source,grade,activity:'reading-check',signal});if(!prepared)return null;
     return mountPreparedReading(sm,root,prepared,{isCurrent});
 }
+/**
+ * @param {any} sm
+ * @param {HTMLElement} root
+ * @param {any} prepared
+ * @param {{ isCurrent?: () => boolean }} [options]
+ */
 export async function mountPreparedReading(sm,root,prepared,{isCurrent=()=>true}={}) {
     const {coordinator}=prepared;
     let runtime, historyPanel, changing=false, closed=false;

@@ -2,6 +2,7 @@ import { openSpotlight } from './emberSpotlight.js';
 import { watchEmberIdle } from './emberIdle.js';
 
 export class FlashcardsEmber {
+    /** @this {any} */
     updateEmber() {
         this.idleWatch?.reset();
         const complete = this.getScore().isComplete;
@@ -31,6 +32,7 @@ export class FlashcardsEmber {
             }
         }
     }
+    /** @this {any} */
     showGuide() {
         this.idleWatch?.dismiss();
         this.closeSpotlight?.();
@@ -59,6 +61,7 @@ export class FlashcardsEmber {
             }
         });
     }
+    /** @this {any} */
     focusAction() {
         this.idleWatch?.reset();
         const action = this.getScore().isComplete ? document.getElementById('back-to-menu-btn')
@@ -66,6 +69,7 @@ export class FlashcardsEmber {
             : this.container.querySelector('.flashcard-answer-option, .flashcard-start-question');
         (action || this.emberHelpButton).focus();
     }
+    /** @this {any} */
     setupEmber() {
         const header = document.querySelector('.student-top-bar .student-sidebar-context');
         if (!header || !this.words.length) return;
@@ -78,6 +82,7 @@ export class FlashcardsEmber {
         header.prepend(this.emberHelpButton);
         this.idleWatch = watchEmberIdle(this);
     }
+    /** @this {any} */
     destroyEmber() {
         cancelAnimationFrame(this.emberFrame);
         this.idleWatch?.destroy();

@@ -6,7 +6,7 @@ export function schoolDay(value, timeZone = 'UTC') {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
     const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
-    return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key).value).join('-');
+    return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key)?.value || '').join('-');
 }
 export function progressTerms(calendar, year) {
     const source = String(calendar?.schoolYear) === String(year) ? calendar : calendar?.academicYears?.[String(year)];
@@ -26,10 +26,11 @@ export const progressActivities = [
 export function progressMonths(term) {
     if (!validProgressRange(term)) return [];
     const first = parseUtcDateOnly(term.from);
+    const through = parseUtcDateOnly(term.to);
+    if (!first || !through) return [];
     first.setUTCDate(1);
     const months = [];
     const label = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
-    const through = parseUtcDateOnly(term.to);
     while (first <= through) {
         const start = formatUtcDateOnly(first);
         const monthLabel = label.format(first);

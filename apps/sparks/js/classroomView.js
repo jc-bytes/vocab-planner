@@ -13,6 +13,7 @@ function element(tag, text, className) {
 
 // Session-bound student class entry point. Teacher management lives in teacherClassWorkspace.
 // No retained roster or draft data survives destroy/account replacement.
+/** @param {any} options */
 export function createClassroomView({ root, getUserId, openVocabulary, onSchoolReady = async () => {}, repository = classroomRepository, getClassId = () => null, materialKind = null, title = 'My classes', loadingMarkup = null }) {
     let generation = 0;
     let controller;

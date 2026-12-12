@@ -20,7 +20,7 @@ export const STUDENT_GAME_REGISTRY = Object.freeze([
         art: 'images/game-art/galactic-breaker-cover-neon-cyberpunk-v1.webp', desc: 'Break bricks in space!',
         load: () => import('../games/galacticBreaker.js'), exportName: 'GalacticBreaker',
         create: (GalacticBreaker, { canvas, gameOverCallback, games }) => {
-            const scoreDisplay = document.querySelector('#game-score');
+            const scoreDisplay = /** @type {HTMLElement | null} */ (document.querySelector('#game-score'));
             const updateScore = score => {
                 const numericScore = Number(score) || 0;
                 games.currentGameScore = numericScore;

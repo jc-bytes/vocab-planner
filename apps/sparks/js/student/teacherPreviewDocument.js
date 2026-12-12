@@ -9,8 +9,8 @@ export async function mountPreviewDocument(views) {
     const template = new DOMParser().parseFromString(await response.text(), 'text/html');
     // Keep the preview shell's original CSP; imported student bootstrap/policy never runs.
     template.querySelectorAll('script, meta[http-equiv="Content-Security-Policy"]').forEach(node => node.remove());
-    const links = [...template.head.querySelectorAll('link[rel="stylesheet"]')];
-    await Promise.all(links.map(link => new Promise((resolve, reject) => {
+    const links = /** @type {HTMLLinkElement[]} */ ([...template.head.querySelectorAll('link[rel="stylesheet"]')]);
+    await Promise.all(links.map(link => new Promise(/** @param {(value?: void) => void} resolve */ (resolve, reject) => {
         let settled = false;
         const finish = error => {
             if (settled) return; settled = true; clearTimeout(timeout);

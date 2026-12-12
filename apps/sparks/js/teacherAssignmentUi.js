@@ -41,7 +41,7 @@ export function createAssignmentDialog(title, onClose = () => {}) {
     function close() {
         if (closed) return; closed = true;
         if (dialog.open) dialog.close(); dialog.remove(); onClose();
-        if (previousFocus?.isConnected) previousFocus.focus();
+        if (previousFocus?.isConnected) /** @type {HTMLElement} */ (previousFocus).focus();
     }
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     footer.append(action('Cancel', close)); dialog.append(heading, body, footer);

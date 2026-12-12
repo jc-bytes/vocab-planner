@@ -6,7 +6,9 @@ import { createUniqueId } from '../randomUtils.js';
 const assignment = /^assignment:[0-9a-f-]{36}$/i;
 const acknowledged = new Set(['saved', 'unchanged', 'conflict', 'already_resolved']);
 const metadata = ['unitKey', 'unitId', 'unitName', 'subjectSlug', 'trimester', 'schoolYear', 'grade'];
+/** @param {Record<string, any>} [unit] */
 export function editableUnit(unit = {}) {
+    /** @type {Record<string, any>} */
     const { _draftSync, scores, coins, coinData, coinHistory, coinUpdatedAt, ...work } = unit;
     for (const field of metadata) delete work[field];
     for (const key of ['images','wordHunt']) {
@@ -130,6 +132,11 @@ export class StudentUnitDrafts {
         return restored;
     }
 
+    /**
+     * @param {string} key
+     * @param {any} reply
+     * @param {{ editId?: string, sequence?: number, apply?: boolean }} [options]
+     */
     publish(key, reply, { editId, sequence, apply = true } = {}) {
         const existing = this.views.get(key);
         if (existing && (reply.revision < existing.reply.revision

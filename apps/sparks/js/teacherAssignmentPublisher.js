@@ -13,10 +13,14 @@ export function publicationDates(release, due, close) {
     return { releaseAt, dueAt, closeAt };
 }
 
+/**
+ * @param {{ getUserId: () => any, repository?: any, onPublished?: (result: any) => void }} options
+ */
 export function createTeacherAssignmentPublisher({ getUserId, repository = classroomRepository, onPublished = () => {} }) {
     let generation = 0, destroyed = false, active, controller;
     const current = (id, owner) => !destroyed && id === generation && owner === getUserId();
     function dismiss() { generation++; controller?.abort(); active?.close(); active = null; }
+    /** @param {{ classId?: string, materialId?: string, kind?: string }} [options] */
     async function open({ classId, materialId, kind } = {}) {
         if (destroyed) return;
         dismiss(); const id = ++generation, owner = getUserId();

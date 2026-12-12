@@ -29,7 +29,7 @@ export class CrosswordActivity {
         this.timeouts = new ActivityTimeoutController();
         this.completionOverlay = null;
 
-        this.init();
+        /** @type {any} */ (this).init();
     }
 }
 

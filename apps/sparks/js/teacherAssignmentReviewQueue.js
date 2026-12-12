@@ -2,6 +2,11 @@ import { readingReviewStatus } from './teacherStudentFeedbackModel.js';
 
 // Load only response metadata for the queue, then read decisions only for
 // assignments that actually have submissions. Never download answer bodies here.
+/**
+ * @param {any} repository
+ * @param {any[]} assignments
+ * @param {{ signal?: AbortSignal }} [options]
+ */
 export async function loadAssignmentReviewQueue(repository, assignments, { signal } = {}) {
     const ids = assignments.filter(a => a.kind === 'spark').map(a => a.id);
     if (!ids.length) return new Map();

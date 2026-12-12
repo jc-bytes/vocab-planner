@@ -24,7 +24,8 @@ try {
             studentShell.dataset.sessionReserved = 'true';
             studentShell.setAttribute('aria-hidden', 'true');
             studentShell.inert = true;
-            studentShell.querySelectorAll('.student-tab').forEach(tab => {
+            studentShell.querySelectorAll('.student-tab').forEach(el => {
+                const tab = /** @type {HTMLElement} */ (el);
                 const isActive = tab.dataset.section === initialSection;
                 tab.classList.toggle('active', isActive);
                 tab.setAttribute('aria-selected', isActive ? 'true' : 'false');

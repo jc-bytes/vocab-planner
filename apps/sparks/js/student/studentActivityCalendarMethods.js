@@ -16,7 +16,7 @@ export class StudentActivityCalendar {
     }
 
     scheduleIdleTask(callback, timeout = 1500) {
-        if ('requestIdleCallback' in window) {
+        if (typeof window.requestIdleCallback === 'function') {
             window.requestIdleCallback(callback, { timeout });
         } else {
             window.setTimeout(callback, timeout);

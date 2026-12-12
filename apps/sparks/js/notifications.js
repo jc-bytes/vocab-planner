@@ -63,6 +63,7 @@ class NotificationManager {
 
         // Close button handler
         let isClosing = false;
+        /** @type {ReturnType<typeof setTimeout> | null} */
         let autoRemoveTimer = null;
         const closeToast = () => {
             if (isClosing) return;
@@ -85,7 +86,7 @@ class NotificationManager {
         });
         toast.addEventListener('click', closeToast);
 
-        this.container.appendChild(toast);
+        this.container?.appendChild(toast);
 
         // Auto-remove after duration
         if (duration > 0) {

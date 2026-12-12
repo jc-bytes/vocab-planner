@@ -109,7 +109,8 @@ function bindVocabularyEditorTabs(manager) {
     window.addEventListener('resize', () => manager.closeVocabularyIssues());
     $('#close-vocab-issues')?.addEventListener('click', () => manager.closeVocabularyIssues({ restoreFocus: true }));
     document.addEventListener('click', event => {
-        if (!event.target.closest('#vocab-issues')) manager.closeVocabularyIssues();
+        const target = /** @type {Element | null} */ (event.target);
+        if (!target?.closest('#vocab-issues')) manager.closeVocabularyIssues();
     });
     $('#vocab-issues')?.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;

@@ -20,7 +20,7 @@ export class StudentActivitySchedule {
         if (assignedDate) {
             const placement = calculateVocabularyPlacement(assignedDate, this.activities.schoolCalendar);
             month = placement?.month || month;
-            week = Number.parseInt(placement?.week, 10) || week;
+            week = Number.parseInt(String(placement?.week ?? ''), 10) || week;
         }
 
         const searchableText = `${vocab.id || ''} ${vocab.name || ''} ${vocab.path || ''}`.toLowerCase();

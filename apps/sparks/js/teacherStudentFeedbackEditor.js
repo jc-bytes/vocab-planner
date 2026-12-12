@@ -21,8 +21,11 @@ export function updateTeacherNoteButton(button, context, saved) {
 }
 
 // Shared by the student profile and class assignment review. Notes are teacher-only.
+/**
+ * @param {any} options
+ */
 export function createStudentFeedbackEditor({ repository, assignmentId, studentId, activityType = '', kind,
-    responseRevision = null, feedback = null, draft = null, compact = false, isCurrent = () => true, onSaved = () => {} }) {
+    responseRevision = null, feedback = null, draft = null, compact = false, isCurrent = () => true, onSaved = (_record) => {} }) {
     const host = node('fieldset', undefined, 'student-feedback-editor');
     host.append(node('legend', activityType ? 'Teacher activity note' : 'Teacher note and review'));
     if (!compact) host.append(node('p', 'Saved for teachers of this class.'));

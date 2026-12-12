@@ -26,7 +26,7 @@ function openEmbeddedPreview(title, isCurrent, sourceId = 'vocabulary-assign-pan
         clearInterval(watch); preview.cleanup?.(); preview.cleanup = null; screen.remove(); library.classList.remove('teacher-unit-preview-source-hidden');
         window.removeEventListener('message', receiveClose);
         if (activePreview === preview) activePreview = null;
-        if (opener?.isConnected) opener.focus();
+        if (opener?.isConnected) /** @type {HTMLElement} */ (opener).focus();
     } };
     const receiveClose = event => {
         if (event.origin === location.origin && event.source === body.querySelector('iframe')?.contentWindow && event.data?.type === 'teacher-unit-preview-close') preview.close();

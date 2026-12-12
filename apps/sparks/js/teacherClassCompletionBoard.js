@@ -8,6 +8,7 @@ const offset = value => Number.isSafeInteger(Number(value)) && Number(value) >= 
 const pageLabel = (label, offset, count, total, empty) => count ? `${label} ${offset + 1}–${offset + count} of ${total}`
     : total ? `${label}: ${total} · Page unavailable` : empty;
 
+/** @param {{ root: HTMLElement, repository: any, classId: string, schoolYear: number, context?: Record<string, any>, signal?: AbortSignal, isCurrent: () => boolean, onNavigate: (next: any) => void, onStudentProgress?: (studentId: any, details?: any) => void }} options */
 export async function showClassCompletionBoard({ root, repository, classId, schoolYear, context = {}, signal, isCurrent, onNavigate, onStudentProgress }) {
     const section = node('section', undefined, 'teacher-completion-board');
     section.append(node('h3', 'Completion board'));

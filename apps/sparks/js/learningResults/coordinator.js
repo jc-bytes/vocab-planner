@@ -19,6 +19,7 @@ import {
 import { deriveOutcome, validateCorrection } from './adapters.js';
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 export class LearningCoordinator {
+    /** @param {any} options */
     constructor({
         owner,
         store = new LearningStore({ activeOwner: owner }),
@@ -241,7 +242,7 @@ export class LearningCoordinator {
             crosswordPhase: 'original',
             recordedMilliseconds: 0,
             originals: {},
-            assisted: [],
+            assisted: /** @type {any[]} */ ([]),
             corrections: {},
             draft: {},
             writingRevisionId: null

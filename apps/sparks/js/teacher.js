@@ -47,18 +47,19 @@ class TeacherManager {
     }
 
     async init() {
+        const self = /** @type {any} */ (this);
         await import('./teacherEarlyShell.js').catch(error => console.warn('Teacher loading layout unavailable:', error));
-        this.restoreTeacherSidebarState();
+        self.restoreTeacherSidebarState();
         this.initListeners();
-        window.addEventListener('online', () => this.setCloudStatus('Ready', 'info'));
-        window.addEventListener('offline', () => this.setCloudStatus('Offline', 'muted'));
+        window.addEventListener('online', () => self.setCloudStatus('Ready', 'info'));
+        window.addEventListener('offline', () => self.setCloudStatus('Offline', 'muted'));
 
         if (this.authDisabled) {
-            this.startDevelopmentSession();
+            self.startDevelopmentSession();
             return;
         }
 
-        await this.initAuth();
+        await self.initAuth();
     }
 
     initListeners() {

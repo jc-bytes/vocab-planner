@@ -18,7 +18,7 @@ export class StudentEmber {
    get currentIndex(){return this.controller.round();},
    getScore:()=>({isComplete:this.complete()}),showGuide:()=>this.show(),controller:this});
   this.observer=new MutationObserver(records=>{
-   if(records.every(record=>record.target.closest?.('.ember-screen-toolbar,.ember-retry-offer,.ember-idle-prompt')))return;
+   if(records.every(record=>/** @type {any} */ (record.target).closest?.('.ember-screen-toolbar,.ember-retry-offer,.ember-idle-prompt')))return;
    this.schedule();
   });
   this.observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','disabled','aria-busy']});

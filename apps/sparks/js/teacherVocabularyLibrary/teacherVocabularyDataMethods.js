@@ -85,9 +85,14 @@ getTeacherVocabularyDedupeKeys(vocab = {}) {
         keys.push(`placement:${subject}:${grades}:${trimester}:${month}:${week}:${name}`);
         return keys;
     },
+/**
+ * @param {Record<string, any>} [primary]
+ * @param {Record<string, any>} [fallback]
+ */
 mergeTeacherVocabularyMetadata(primary = {}, fallback = {}) {
         const primaryPurpose = this.getTeacherVocabularyPurpose(primary);
         const fallbackPurpose = this.getTeacherVocabularyPurpose(fallback);
+        /** @type {Record<string, any>} */
         const merged = {
             ...fallback,
             ...primary

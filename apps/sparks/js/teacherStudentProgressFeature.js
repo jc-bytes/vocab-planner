@@ -36,7 +36,7 @@ installTeacherStudentProgressRenderMethods(StudentProgressContext);
 installTeacherStudentProgressCoinMethods(StudentProgressContext);
 
 export function createTeacherStudentProgressFeature(capabilities) {
-    const context = new StudentProgressContext(capabilities);
+    const context = /** @type {any} */ (new StudentProgressContext(capabilities));
     const owner = capabilities.getSession();
     let disposed = false;
     const current = () => !disposed && capabilities.isSessionCurrent(owner);

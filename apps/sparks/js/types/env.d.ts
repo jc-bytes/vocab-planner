@@ -11,6 +11,7 @@ interface SparksError extends Error {
     code?: string;
     status?: number;
     statusCode?: number;
+    stage?: string;
     field?: string;
     currentProgress?: unknown;
 }
@@ -31,6 +32,13 @@ interface SparksSupabaseService {
 interface Window {
     SUPABASE_CONFIG?: SparksSupabaseConfig;
     lucide?: {
-        createIcons?: (options?: { root?: ParentNode }) => void;
+        createIcons?: (options?: { root?: ParentNode; icons?: Record<string, any> }) => void;
+        icons?: Record<string, any>;
     };
+    studentApp?: any;
+    teacherApp?: any;
+    teacherUnitPreview?: any;
+    Chart?: any;
+    __TAURI__?: any;
+    __TAURI_INTERNALS__?: any;
 }

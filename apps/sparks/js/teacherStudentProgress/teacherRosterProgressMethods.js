@@ -4,6 +4,7 @@ import { releasedVocabularyAssignments, buildStudentRosterProgress } from '../te
 import { getTeacherProgressAccountId, getTeacherProgressQueryKey, getTeacherProgressQueryService } from './teacherProgressDataMethods.js';
 
 export const teacherRosterProgressMethods = {
+    /** @param {{ generation?: number, forceRefresh?: boolean }} [options] */
     async loadStudentRosterProgress({ generation, forceRefresh = false } = {}) {
         const service = getTeacherProgressQueryService(this);
         const query = options => (forceRefresh ? service.refresh(options) : service.ensure(options));

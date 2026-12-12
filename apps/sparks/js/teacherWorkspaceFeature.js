@@ -24,6 +24,7 @@ export function createTeacherWorkspaceFeature(manager) {
         if (!manager.ensureAuthenticated()) return;
         return publisher.open({ classId: manager.getSelectedTeacherClassId(), ...context });
     };
+    /** @param {{ signal?: AbortSignal }} [options] */
     const getSchoolCalendar = async ({ signal } = {}) => {
         await manager.loadSchoolCalendarSettings({ signal });
         return manager.schoolCalendarSettingsLoaded ? manager.schoolCalendar : null;
@@ -100,6 +101,7 @@ export function createTeacherWorkspaceFeature(manager) {
             manager.switchView('teacher-class-students-view', { updateRoute: false });
             return students.show({ ...context, tab: 'students' });
         },
+        /** @param {Record<string, any>} [options] */
         showAssignments({ mode = 'assignments', ...context } = {}) {
             if (!manager.ensureAuthenticated()) return;
             if (!context.assignmentId) return navigate('classes', { classId: context.classId,

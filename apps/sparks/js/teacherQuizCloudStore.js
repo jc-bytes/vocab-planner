@@ -3,11 +3,17 @@ import { validateQuizBuilderDraft } from './quizMakerStateValidation.js';
 
 export class QuizDraftCloudStore {
     constructor({ storage, getOwnedStorageKey, repository, isCurrent, onStatus }) {
-        Object.assign(this, { storage, getOwnedStorageKey, repository, isCurrent, onStatus });
+        this.storage = storage;
+        this.getOwnedStorageKey = getOwnedStorageKey;
+        this.repository = repository;
+        this.isCurrent = isCurrent;
+        this.onStatus = onStatus;
         this.revisions = new Map();
         this.pending = new Map();
         this.conflicts = new Set();
         this.running = false;
+        this.loading = null;
+        this.available = false;
     }
 
     records() {

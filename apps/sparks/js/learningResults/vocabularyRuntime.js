@@ -26,8 +26,11 @@ export class VocabularyLearningRuntime {
         this.busy = false;
         this.destroyed = false;
         this.pendingDraft = null;
-        this.draftTimeout = null;
+        /** @type {ReturnType<typeof setTimeout> | undefined} */
+        this.draftTimeout = undefined;
+        /** @type {(() => void) | null} */
         this.cleanup = null;
+        /** @type {{ destroy(): void } | null} */
         this.resultView = null;
         this.flashcardStudy = null;
         this.body = node('div', undefined, 'learning-game');

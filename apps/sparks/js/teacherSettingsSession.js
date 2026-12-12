@@ -12,6 +12,7 @@ export function createTeacherSettingsOperationGuard(owner, options = {}) {
     return () => user?.uid === owner.currentUser?.uid && generation === (owner.teacherSettingsSessionGeneration || 0) && externalGuard();
 }
 
+/** @param {(root?: ParentNode) => void} [refreshIcons] */
 export function resetTeacherSettingsView(refreshIcons = () => {}) {
     const clearValue = selector => {
         const element = getElement(selector);

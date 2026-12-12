@@ -62,7 +62,8 @@ export async function mountTeacherUnitPreview(vocab, subjects = [], initialActiv
     activities.updateArcadeGateDisplay = () => {};
     activities.coverage.initWordCoverage();
     document.querySelector('#activity-menu-view .activities-grid').addEventListener('click', event => {
-        const card = event.target.closest('[data-activity]');
+        const target = /** @type {Element | null} */ (event.target);
+        const card = /** @type {HTMLButtonElement | null} */ (target?.closest('[data-activity]'));
         if (card && !card.disabled) activities.startActivity(card.dataset.activity);
     });
     for (const id of ['back-to-menu-btn', 'close-activity-btn']) {
@@ -71,7 +72,7 @@ export async function mountTeacherUnitPreview(vocab, subjects = [], initialActiv
     document.getElementById('back-to-vocab')?.addEventListener('click', closeTeacherPreview);
     document.getElementById('download-word-hunt-btn')?.addEventListener('click', () => activities.downloadWordHuntSubmission());
     document.getElementById('generate-final-report-btn')?.addEventListener('click', async event => {
-        const button = event.currentTarget;
+        const button = /** @type {HTMLButtonElement} */ (event.currentTarget);
         if (button.disabled) return;
         button.disabled = true;
         try {
@@ -87,7 +88,8 @@ export async function mountTeacherUnitPreview(vocab, subjects = [], initialActiv
         finally { button.disabled = false; }
     });
     document.getElementById('completed-activity-export-options')?.addEventListener('click', event => {
-        const button = event.target.closest('[data-activity-pdf-export]');
+        const target = /** @type {Element | null} */ (event.target);
+        const button = /** @type {HTMLElement | null} */ (target?.closest('[data-activity-pdf-export]'));
         if (button) activities.downloadCompletedActivityReport(button.dataset.activityPdfExport);
     });
     window.addEventListener('pagehide', () => {

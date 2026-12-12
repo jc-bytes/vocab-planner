@@ -11,7 +11,8 @@ function highlightRoute() {
     const route = getTeacherStartupRoute(location.hash);
     const isSettings = ['settings', 'data', 'administration', 'platform'].includes(route.section);
     const navSection = isSettings ? 'settings' : route.section;
-    shell.querySelectorAll('.teacher-tab').forEach(tab => {
+    shell.querySelectorAll('.teacher-tab').forEach(el => {
+        const tab = /** @type {HTMLElement} */ (el);
         const active = tab.dataset.section === navSection;
         tab.classList.toggle('active', active);
         tab.classList.toggle('primary-nav__item--active', active);
@@ -28,7 +29,8 @@ function highlightRoute() {
             const tabParam = new URLSearchParams(query).get('tab');
             const activeSection = route.section === 'data' ? 'settings' : route.section;
             const activeTab = tabParam || (activeSection === 'settings' ? 'subjects' : activeSection === 'platform' ? 'schools' : 'members');
-            rail.querySelectorAll('[data-settings-nav]').forEach(btn => {
+            rail.querySelectorAll('[data-settings-nav]').forEach(el => {
+                const btn = /** @type {HTMLElement} */ (el);
                 const match = btn.dataset.settingsNav === activeSection && (!btn.dataset.settingsTab || btn.dataset.settingsTab === activeTab);
                 btn.classList.toggle('is-active', match);
                 if (match) btn.setAttribute('aria-current', 'page');
@@ -53,7 +55,8 @@ function releaseShell() {
 }
 
 if (shell) {
-    document.addEventListener('teacher-shell-view', ({ detail }) => {
+    document.addEventListener('teacher-shell-view', event => {
+        const { detail } = /** @type {CustomEvent} */ (event);
         const login = detail.viewId === 'teacher-login-view';
         const pending = detail.viewId === 'teacher-loading-view';
         if (pending && shell.dataset.sessionReserved === 'true') {
@@ -70,11 +73,11 @@ if (shell) {
                 localStorage.removeItem(railKey);
             } else if (!pending && detail.authenticated) {
                 localStorage.setItem(hintKey, 'true');
-                localStorage.setItem(sectionsKey, JSON.stringify([...shell.querySelectorAll('.teacher-tab')]
+                localStorage.setItem(sectionsKey, JSON.stringify(/** @type {HTMLElement[]} */ ([...shell.querySelectorAll('.teacher-tab')])
                     .filter(tab => !tab.hidden && !tab.classList.contains('hidden')).map(tab => tab.dataset.section)));
                 const rail = document.getElementById('teacher-settings-rail');
                 if (rail) {
-                    localStorage.setItem(railKey, JSON.stringify([...rail.querySelectorAll('[data-settings-group]')]
+                    localStorage.setItem(railKey, JSON.stringify(/** @type {HTMLElement[]} */ ([...rail.querySelectorAll('[data-settings-group]')])
                         .filter(group => !group.hidden).map(group => group.dataset.settingsGroup)));
                 }
             }
@@ -89,9 +92,10 @@ if (shell) {
             try { sections = JSON.parse(localStorage.getItem(sectionsKey)); } catch { /* Use the static menu. */ }
             try { railGroups = JSON.parse(localStorage.getItem(railKey)); } catch { /* Use the static rail. */ }
             if (Array.isArray(sections) && sections.includes('classes') && !sections.includes('students')) sections.push('students');
-            if (Array.isArray(sections)) shell.querySelectorAll('.teacher-tab').forEach(tab => { tab.hidden = !sections.includes(tab.dataset.section); });
+            if (Array.isArray(sections)) shell.querySelectorAll('.teacher-tab').forEach(el => { const tab = /** @type {HTMLElement} */ (el); tab.hidden = !sections.includes(tab.dataset.section); });
             if (Array.isArray(railGroups)) {
-                document.querySelectorAll('#teacher-settings-rail [data-settings-group]').forEach(group => {
+                document.querySelectorAll('#teacher-settings-rail [data-settings-group]').forEach(el => {
+                    const group = /** @type {HTMLElement} */ (el);
                     group.hidden = !railGroups.includes(group.dataset.settingsGroup);
                 });
             }

@@ -14,6 +14,10 @@ export class StudentActivityHome {
         this.activities = activities;
         this.sm = activities.sm;
         this.spark = new StudentActivityHomeSpark(this);
+        this.ready = false;
+        this.readyOwner = null;
+        this.readyClass = null;
+        this.renderGeneration = 0;
     }
 
     async preparePresentation({ isCurrent, timeoutMs = 10000 }) {

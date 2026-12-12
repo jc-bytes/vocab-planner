@@ -9,7 +9,7 @@ export function createSparkCheckForm({ assignment, savedResponse, save, isCurren
         if (question.type === 'multiple_choice') {
             const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose an answer'; input.append(placeholder);
             question.options.forEach((text, index) => { const option = document.createElement('option'); option.value = String(index); option.textContent = text; input.append(option); });
-        } else { input.minLength = 12; input.maxLength = 3000; }
+        } else { const area = /** @type {HTMLTextAreaElement} */ (input); area.minLength = 12; area.maxLength = 3000; }
         input.value = String(savedResponse?.answers?.[question.id] ?? '');
         fields.set(question.id, { input, type: question.type }); label.append(input); form.append(label);
     }

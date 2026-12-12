@@ -14,13 +14,13 @@ export function openClassWorkspaceDialog({ root, title, fields, help, isCurrent,
     function close() {
         if (closed) return;
         closed = true; dialog.close(); dialog.remove();
-        if (opener?.isConnected) opener.focus();
+        if (opener?.isConnected) /** @type {HTMLElement} */ (opener).focus();
     }
     form.append(heading);
     if (help) { const description = document.createElement('p'); description.textContent = help; form.append(description); }
     for (const field of fields) {
         const label = document.createElement('label'); label.textContent = field.label;
-        const input = document.createElement(field.options ? 'select' : field.type === 'textarea' ? 'textarea' : 'input');
+        const input = /** @type {any} */ (document.createElement(field.options ? 'select' : field.type === 'textarea' ? 'textarea' : 'input'));
         if (input.tagName === 'INPUT') input.type = field.type || 'text';
         input.name = field.name; input.required = true;
         if (field.maxLength) input.maxLength = field.maxLength;

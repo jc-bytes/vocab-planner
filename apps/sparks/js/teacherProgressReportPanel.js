@@ -15,11 +15,13 @@ function createShareIcon() {
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
-    for (const [tag, attrs] of [
+    /** @type {Array<[string, Record<string, string>]>} */
+    const shapes = [
         ['path', { d: 'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7' }],
         ['polyline', { points: '16 6 12 2 8 6' }],
         ['line', { x1: '12', y1: '2', x2: '12', y2: '15' }]
-    ]) {
+    ];
+    for (const [tag, attrs] of shapes) {
         const node = document.createElementNS(ns, tag);
         for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
         svg.append(node);
@@ -100,8 +102,12 @@ export function createProgressReportPanel({ active, roster, repository, signal, 
         if (students.length <= pageSize) return;
         const navigation = element('div');
         navigation.className = 'progress-report-paging';
-        for (const [label, nextPage, disabled] of [['Previous students', page - 1, page === 0],
-            ['Next students', page + 1, (page + 1) * pageSize >= students.length]]) {
+        /** @type {Array<[string, number, boolean]>} */
+        const pagingControls = [
+            ['Previous students', page - 1, page === 0],
+            ['Next students', page + 1, (page + 1) * pageSize >= students.length]
+        ];
+        for (const [label, nextPage, disabled] of pagingControls) {
             const button = element('button', label);
             button.type = 'button';
             button.className = 'btn secondary-btn';

@@ -25,6 +25,7 @@ function element(tag, text, className) {
 
 // Navigation and publication are injected so this workspace can move without
 // bringing another screen's data, drafts or lifecycle along with it.
+/** @param {any} options */
 export function createTeacherClassWorkspace({ root, getUserId, repository = classroomRepository, schoolRepository: schoolData = schoolRepository,
     onNavigate, onPublish, onReview, onGroups, onStudent, onClassesLoaded, onProgressState, onGradebookState, onWorkState, headerRoot = null, getSchoolCalendar = async () => null }) {
     let generation = 0, destroyed = false, controller, closeDialog;
@@ -480,7 +481,7 @@ export function createTeacherClassWorkspace({ root, getUserId, repository = clas
         status.textContent = owner ? '' : 'Sign in to see your classes.';
         root.setAttribute('aria-busy', String(Boolean(owner)));
         if (!owner) return;
-        let placeholder = createClassWorkspaceLoading({ classId, tab: route.tab, includeNavigation: Boolean(classId) });
+        let placeholder = createClassWorkspaceLoading({ classId, tab: route.tab });
         root.append(placeholder);
         try {
             if (refresh) await repository.invalidateWorkspaceCache?.();

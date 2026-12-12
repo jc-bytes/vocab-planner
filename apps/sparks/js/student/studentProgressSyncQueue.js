@@ -31,6 +31,8 @@ export class StudentProgressSyncQueue {
         this.drainScheduler = new StudentSyncDrainScheduler((owner, generation) =>
             this.cloud.isCurrentOwner(owner)
             && (generation === undefined || generation === this.cloud.cloudGeneration));
+        this.maxDrainAttempts = undefined;
+        this.maxDrainDurationMs = undefined;
     }
 
     registerDrain(name, handler) {
@@ -131,7 +133,7 @@ export class StudentProgressSyncQueue {
                 console.warn('Could not retry saved local changes:', error);
             });
         }, Math.max(1000, Math.min(2147483647, delay)));
-        this.retryTimer?.unref?.();
+        /** @type {any} */ (this.retryTimer)?.unref?.();
     }
 
     clearActivityConflicts() {
@@ -244,6 +246,7 @@ export class StudentProgressSyncQueue {
             if (!this.cloud.isCurrentOwner(ownerUserId, options)
                 || generation !== this.cloud.cloudGeneration) return { skipped: true };
             if (!progress || typeof progress !== 'object' || Array.isArray(progress) || !Object.keys(progress).length) {
+                /** @type {SparksError} */
                 const error = new Error('The unit server returned an empty response.');
                 error.code = 'EMPTY_UNIT_RESPONSE';
                 throw error;
@@ -410,6 +413,7 @@ export class StudentProgressSyncQueue {
         const isCurrent = () => this.cloud.isCurrentOwner(ownerUserId, options)
             && (options.generation === undefined || options.generation === this.cloud.cloudGeneration);
         if (record.ownerUserId !== ownerUserId || !isCurrent()) {
+            /** @type {SparksError} */
             const error = new Error('Offline sync record does not belong to the active student.');
             error.code = 'SYNC_OWNER_MISMATCH';
             throw error;
@@ -428,6 +432,7 @@ export class StudentProgressSyncQueue {
                     && durableOrder <= (Number(record.payload?.snapshotOrder) || 0)) {
                     // A newer RAM snapshot may have failed both transport and
                     // storage. Refusing old work is not its acknowledgement.
+                    /** @type {SparksError} */
                     const error = new Error('Newer work is not synced. Keep this page open.');
                     error.code = 'UNIT_WORK_NEWER_DRAFT';
                     throw error;
@@ -487,6 +492,7 @@ export class StudentProgressSyncQueue {
             });
             if (!isCurrent()) return;
             if (!saved || typeof saved !== 'object' || Array.isArray(saved) || !Object.keys(saved).length) {
+                /** @type {SparksError} */
                 const error = new Error('The Spark server returned an empty response.');
                 error.code = 'EMPTY_SPARK_RESPONSE';
                 throw error;
@@ -520,6 +526,7 @@ export class StudentProgressSyncQueue {
             });
             return;
         }
+        /** @type {SparksError} */
         const error = new Error(`Unsupported offline sync action: ${record.type || 'unknown'}`);
         error.code = 'INVALID_SYNC_ACTION';
         error.status = 422;

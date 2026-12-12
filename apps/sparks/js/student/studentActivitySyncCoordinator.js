@@ -266,6 +266,7 @@ export class StudentActivitySyncCoordinator {
         try {
             const previousTotalXp = Number(this.sm.progressData?.totalXp) || 0;
             if (payload.progressSave?.queueAfterParent) {
+                /** @type {SparksError} */
                 const error = new Error('An earlier change from this device is queued.');
                 error.code = 'ACTIVITY_PARENT_QUEUED';
                 throw error;

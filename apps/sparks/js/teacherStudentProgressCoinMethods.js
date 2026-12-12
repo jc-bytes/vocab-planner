@@ -4,12 +4,14 @@ import { setInlineStatus } from './ui/inlineStatus.js';
 import { captureTeacherProgressOwner } from './teacherStudentProgressOwner.js';
 
 class TeacherStudentProgressCoinMethods {
+    /** @this {any} */
     updateCoinStatus(message, state = 'muted') {
         const el = $('#coin-adjust-status');
         if (!el) return;
         setInlineStatus(el, message, state);
     }
 
+    /** @this {any} */
     async handleCoinAdjust() {
         if (!this.activeStudentId) return;
         const studentId = this.activeStudentId;
@@ -35,6 +37,7 @@ class TeacherStudentProgressCoinMethods {
         }
     }
 
+    /** @this {any} */
     async adjustStudentCoins(studentId, amount, message = '') {
         const generation = this.studentProgressSessionGeneration || 0;
         const student = this.allStudentData.find(s => s.id === studentId)
@@ -70,6 +73,7 @@ class TeacherStudentProgressCoinMethods {
         }
     }
 
+    /** @this {any} */
     handleSelectAll(checked) {
         if (checked) {
             this.filteredStudentData.forEach(student => {
@@ -85,6 +89,7 @@ class TeacherStudentProgressCoinMethods {
         this.updateSelectAllCheckbox();
     }
 
+    /** @this {any} */
     clearSelection() {
         this.selectedStudents.clear();
         this.updateStudentSelectionVisuals();
@@ -92,6 +97,7 @@ class TeacherStudentProgressCoinMethods {
         this.updateSelectAllCheckbox();
     }
 
+    /** @this {any} */
     updateBulkToolbar() {
         const toolbar = $('#bulk-action-toolbar');
         const count = $('#bulk-selected-count');
@@ -106,6 +112,7 @@ class TeacherStudentProgressCoinMethods {
         }
     }
 
+    /** @this {any} */
     updateSelectAllCheckbox() {
         const visibleStudentIds = this.filteredStudentData.map(s => s.id);
         const allVisibleSelected = visibleStudentIds.length > 0 &&
@@ -120,6 +127,7 @@ class TeacherStudentProgressCoinMethods {
         });
     }
 
+    /** @this {any} */
     async handleBulkCoinAdjust() {
         if (this.selectedStudents.size === 0) {
             alert('Please select at least one student.');

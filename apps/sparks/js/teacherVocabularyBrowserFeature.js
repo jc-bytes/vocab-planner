@@ -13,7 +13,7 @@ export function createTeacherVocabularyBrowserFeature(dependencies) {
         ...createTeacherVocabularyBrowserModel(dependencies),
         ...teacherVocabularyBrowserViewMethods,
         ...teacherVocabularyRowViewMethods,
-        libraryItems: [], libraryDrilldown: {}, librarySearchState: null, teacherVocabularyViewModes: {}, renderGeneration: 0,
+        libraryItems: [], libraryDrilldown: {}, librarySearchState: null, teacherVocabularyViewModes: {}, libraryTopicState: null, renderGeneration: 0,
         localCopyIds: new Set(),
         hasLocalCopy(id) { return this.localCopyIds.has(id); },
         refreshIcons: dependencies.refreshIcons,
@@ -43,7 +43,7 @@ export function createTeacherVocabularyBrowserFeature(dependencies) {
     };
     try { context.teacherVocabularyViewModes = JSON.parse(localStorage.getItem('teacher_vocabulary_view_modes') || '{}') || {}; }
     catch { /* Optional device preference. */ }
-    Object.assign(context, {
+    Object.assign(context, /** @type {Record<string, any>} */ ({
 getTeacherVocabularyViewMode(drilldown = this.libraryDrilldown || {}) {
         const depth = this.getTeacherVocabularyViewDepth(drilldown);
         const savedMode = this.teacherVocabularyViewModes?.library ?? this.teacherVocabularyViewModes?.root ?? this.teacherVocabularyViewModes?.[depth];
@@ -80,7 +80,7 @@ renderTeacherVocabularyViewControls() {
             }
         }).catch(error => { if (isCurrent()) { console.warn('Could not load vocabulary card', error); this.showMaterialRetry(mount); } });
     }
-    });
+    }));
     const feature = Object.freeze({
         async show(options = {}) {
             if (destroyed || !dependencies.ensureAuthenticated(false) || !dependencies.isActive()) return;

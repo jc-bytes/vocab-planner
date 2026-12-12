@@ -92,7 +92,6 @@ export default defineConfig(({ command, mode }) => {
             if (id.endsWith('/js/student/persistence/studentStorage.js') || id.endsWith('/js/services/syncQueuePolicy.js')) return 'student-storage-policy';
             if (id.includes('node_modules/idb/')) return 'student-idb';
             if (id.endsWith('/js/db.js')) return 'student-storage';
-            if (id.endsWith('/js/quizMaker.js')) return 'teacher-quiz-maker';
           }
         }
       }

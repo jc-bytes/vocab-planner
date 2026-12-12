@@ -13,14 +13,17 @@ import {
 } from './activityFlowPolicy.js';
 
 class TeacherVocabularyActivityFlowMethods {
+    /** @this {any} */
     getDefaultRequiredActivities(vocab = this.vocabSet) {
         return resolveDefaultRequiredActivities(vocab);
     }
 
+    /** @this {any} */
     getPracticeRequiredRotationIndex(vocab = this.vocabSet) {
         return resolvePracticeRequiredRotationIndex(vocab);
     }
 
+    /** @this {any} */
     getActivityFlowConfig(vocab = this.vocabSet) {
         const settings = vocab?.activitySettings || {};
         const validIds = new Set(VOCAB_ACTIVITY_IDS);
@@ -48,6 +51,7 @@ class TeacherVocabularyActivityFlowMethods {
         };
     }
 
+    /** @this {any} */
     normalizeActivityFlowSettings(vocab = this.vocabSet) {
         if (!vocab.activitySettings) vocab.activitySettings = {};
         const flow = this.getActivityFlowConfig(vocab);
@@ -56,6 +60,7 @@ class TeacherVocabularyActivityFlowMethods {
         return flow;
     }
 
+    /** @this {any} */
     setActivityFlowChoice(activityId, choice) {
         if (!VOCAB_ACTIVITY_IDS.includes(activityId)) return;
         if (!['required', 'additional', 'hidden'].includes(choice)) return;
@@ -90,6 +95,7 @@ class TeacherVocabularyActivityFlowMethods {
         this.updateVocabularyEditorSummary();
     }
 
+    /** @this {any} */
     setActivityWordCount(activityId, value) {
         const settingKey = VOCAB_ACTIVITY_SETTING_KEYS[activityId];
         if (!settingKey) return;
@@ -105,11 +111,13 @@ class TeacherVocabularyActivityFlowMethods {
         this.triggerAutoSave();
     }
 
+    /** @this {any} */
     getActivityTimeLimit(activityId) {
         const value = Number(this.vocabSet?.activitySettings?.activityTimeLimits?.[activityId]);
         return Number.isInteger(value) && value > 0 ? value : null;
     }
 
+    /** @this {any} */
     setActivityTimeLimit(activityId, value) {
         if (!VOCAB_ACTIVITY_IDS.includes(activityId)) return;
         if (!this.vocabSet.activitySettings) this.vocabSet.activitySettings = {};
@@ -134,17 +142,20 @@ class TeacherVocabularyActivityFlowMethods {
         this.triggerAutoSave();
     }
 
+    /** @this {any} */
     setWordHuntTextPasteAllowed(value) {
         if (!this.vocabSet.activitySettings) this.vocabSet.activitySettings = {};
         this.vocabSet.activitySettings.wordHuntAllowTextPaste = value === true || value === 'allow';
         this.triggerAutoSave();
     }
 
+    /** @this {any} */
     getActivityRewardSettings(activityId) {
         const settings = this.vocabSet?.activitySettings || {};
         return resolveActivityCoinRewards(settings, activityId);
     }
 
+    /** @this {any} */
     setActivityRewardSetting(activityId, field, value) {
         if (!VOCAB_ACTIVITY_IDS.includes(activityId)) return;
         if (!['completionBonus', 'progressReward'].includes(field)) return;
@@ -162,6 +173,7 @@ class TeacherVocabularyActivityFlowMethods {
         this.triggerAutoSave();
     }
 
+    /** @this {any} */
     async renderActivityFlowSettings() {
         if (!$('#activity-flow-settings')) return;
         const document = this.vocabSet;

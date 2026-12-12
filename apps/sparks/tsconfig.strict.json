@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.services.json",
+  "compilerOptions": {
+    "strictNullChecks": true
+  },
+  "include": [
+    "js/types/**/*.d.ts",
+    "js/services/**/*.js",
+    "js/ui/**/*.js",
+    "js/learningResults/**/*.js",
+    "js/reports/**/*.js",
+    "js/activityMetadata.js",
+    "js/db.js",
+    "js/gamificationConfig.js",
+    "js/main.js",
+    "js/randomUtils.js",
+    "js/sparkCheckModel.js",
+    "js/sparkModel.js",
+    "js/vocabularyGrading.js",
+    "config/**/*.js"
+  ]
+}

@@ -2,12 +2,14 @@ import { createUniqueId, shuffled } from './randomUtils.js';
 import { getQuizWords, getQuizRelations, getQuizQuestionSourceWords, quizWordKey } from './quizMakerCapacity.js';
 
 class QuizMakerQuestionMethods {
+    /** @this {any} */
     addQuestions(type, count, basePoints = 1, options = {}) {
         const newQuestions = this.generateQuestions(type, count, basePoints, options);
         if (options.id) newQuestions.forEach(question => { question.sectionId = options.id; });
         this.questions = [...this.questions, ...newQuestions];
     }
 
+    /** @this {any} */
     generateQuestions(type, count, basePoints = 1, options = {}) {
         const allWords = getQuizWords(this.vocabSet, type);
         const used = new Set((this.questions || []).filter(question => (question.sourceType || (question.type === 'matching_section' ? 'matching' : question.type)) === type)
@@ -146,6 +148,7 @@ class QuizMakerQuestionMethods {
         return generated;
     }
 
+    /** @this {any} */
     generateWordSearchGrid(words, size = 15) {
         // Create empty grid
         const grid = Array(size).fill(null).map(() => Array(size).fill(''));
@@ -208,6 +211,7 @@ class QuizMakerQuestionMethods {
         return { grid, words: placedWords };
     }
 
+    /** @this {any} */
     generateCrosswordLayout(wordData, size = 15) {
         // Simple crossword layout - place words in a grid pattern
         const grid = Array(size).fill(null).map(() => Array(size).fill(null));
@@ -306,6 +310,7 @@ class QuizMakerQuestionMethods {
         return { grid, clues };
     }
 
+    /** @this {any} */
     getDistractors(targetWord, allWords, count) {
         const others = allWords.filter(w => w.word !== targetWord.word);
         return shuffled(others).slice(0, count).map(w => w.word);

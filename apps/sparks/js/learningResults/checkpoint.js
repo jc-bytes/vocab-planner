@@ -112,8 +112,9 @@ export async function buildCheckpoint({
     }
     // Find a prefix that fits the actual escaped RPC envelope. Never pair later state with earlier evidence.
     let low = head.sequence + 1,
-        high = maximum - 1,
-        best = null;
+        high = maximum - 1;
+    /** @type {any} */
+    let best = null;
     while (low <= high) {
         const middle = Math.floor((low + high) / 2);
         try {

@@ -46,6 +46,7 @@ createSparkId() {
         });
     },
 
+    /** @param {{ signal?: AbortSignal }} [options] */
     async fetchWeeklySparks({ signal } = {}) {
         if (this.isAuthenticationDisabled()) return [];
         if (!this.ensureAuthenticated(false)) return [];

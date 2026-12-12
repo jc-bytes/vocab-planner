@@ -14,6 +14,8 @@ export class StudentRouting {
         this.gamesPromise = null;
         this.gamesGeneration = 0;
         this.arcadeReadController = new AbortController();
+        this.sparkReadController = null;
+        this.classroomView = null;
         this.loadGamesModule = () => import('./student/studentGames.js');
     }
 

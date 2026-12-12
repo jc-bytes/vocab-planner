@@ -15,7 +15,7 @@ const teacherDataViewerMethods = {
         if (!tabList) return;
         this.dataViewerInitialized = true;
 
-        const tabButtons = Array.from(tabList.querySelectorAll('.data-tab-btn[data-tab]'));
+        const tabButtons = /** @type {HTMLElement[]} */ (Array.from(tabList.querySelectorAll('.data-tab-btn[data-tab]')));
         tabButtons.forEach(btn => {
             this.addOwnedListener(btn, 'click', () => this.switchDataTab(btn.dataset.tab));
             this.addOwnedListener(btn, 'keydown', event => {
@@ -95,7 +95,8 @@ const teacherDataViewerMethods = {
         const tabList = dataView?.querySelector('#data-settings-tab-list');
 
         // Update tab buttons
-        tabList?.querySelectorAll('.data-tab-btn[data-tab]').forEach(btn => {
+        tabList?.querySelectorAll('.data-tab-btn[data-tab]').forEach(el => {
+            const btn = /** @type {HTMLElement} */ (el);
             const isActive = btn.dataset.tab === activeTab;
             btn.classList.toggle('active', isActive);
             btn.classList.toggle('secondary-tab--active', isActive);
@@ -104,7 +105,8 @@ const teacherDataViewerMethods = {
         });
 
         // Update tab content
-        dataView?.querySelectorAll('.data-tab-content').forEach(content => {
+        dataView?.querySelectorAll('.data-tab-content').forEach(el => {
+            const content = /** @type {HTMLElement} */ (el);
             const isActive = content.id === activeSectionId;
             content.classList.toggle('active', isActive);
             content.style.display = isActive ? 'block' : 'none';

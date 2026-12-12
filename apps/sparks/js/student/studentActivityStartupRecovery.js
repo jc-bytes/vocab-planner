@@ -19,7 +19,7 @@ function retryableStartupError(error) {
 }
 
 function waitBeforeRetry(signal, delay) {
-    return new Promise((resolve, reject) => {
+    return new Promise(/** @param {(value?: void) => void} resolve */ (resolve, reject) => {
         const finish = () => { signal.removeEventListener('abort', cancel); resolve(); };
         const timer = setTimeout(finish, delay);
         const cancel = () => { clearTimeout(timer); signal.removeEventListener('abort', cancel); reject(signal.reason); };
@@ -42,6 +42,7 @@ export async function runActivityStartupStage(stage, load, options = {}) {
             }
         }, { signal: options.signal, timeoutMs: options.timeoutMs || 10000, label: 'Starting activity' });
     } catch (cause) {
+        /** @type {SparksError} */
         const error = new Error(String(cause?.message || 'Activity startup failed'), { cause });
         error.stage = cause?.code === 'CLIENT_MODULE_LOAD_FAILED' ? 'module' : STAGES.has(stage) ? stage : 'verification';
         error.code = cause?.code;

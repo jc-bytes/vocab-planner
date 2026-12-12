@@ -12,13 +12,14 @@ export { $, $$, createElement, escapeHtml, notifications };
  * @param {ParentNode} [root=document]
  */
 export function refreshIcons(root = document) {
-    const iconRoot = root?.querySelectorAll ? root : document;
+    const iconRoot = typeof root?.querySelectorAll === 'function' ? root : document;
     window.lucide?.createIcons?.({ root: iconRoot });
 }
 
 const modalState = new WeakMap();
 const managedModals = new Set();
 const modalTrapStack = [];
+/** @type {MutationObserver | null} */
 let modalRemovalObserver = null;
 let modalRemovalObserverActive = false;
 

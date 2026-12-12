@@ -7,12 +7,13 @@ import {
 
 function wordEditorDraft() {
     return JSON.stringify([
-        ...['word-input', 'pos-input', 'def-input', 'example-input', 'difficulty-input', 'synonyms-input', 'antonyms-input'].map(id => document.getElementById(id).value),
+        ...['word-input', 'pos-input', 'def-input', 'example-input', 'difficulty-input', 'synonyms-input', 'antonyms-input'].map(id => /** @type {HTMLInputElement} */ (document.getElementById(id)).value),
         $('#word-hunt-input').checked
     ]);
 }
 
 class TeacherVocabularyWordEditorMethods {
+    /** @this {any} */
     renderWords() {
         if (this.wordEditorSession && !this.isWordEditorCurrent()) this.closeModal({restoreFocus:false, render:false});
         const container = $('#words-container');
@@ -113,11 +114,13 @@ class TeacherVocabularyWordEditorMethods {
         this.refreshIcons();
     }
 
+    /** @this {any} */
     getEnabledVocabularyActivityIds(vocab = this.vocabSet) {
         const flow = this.getActivityFlowConfig(vocab);
         return [...flow.required, ...flow.additional];
     }
 
+    /** @this {any} */
     renderVocabularyDataReadiness() {
         const container = $('#vocab-data-readiness');
         if (!container) return;
@@ -153,20 +156,24 @@ class TeacherVocabularyWordEditorMethods {
         }));
     }
 
+    /** @this {any} */
     closeVocabularyIssues({ restoreFocus = false } = {}) {
         $('#vocab-issues-panel')?.classList.add('hidden');
         $('#vocab-issues-button')?.setAttribute('aria-expanded', 'false');
         if (restoreFocus) $('#vocab-issues-button')?.focus();
     }
 
+    /** @this {any} */
     isWordHuntRequired(vocab = this.vocabSet) {
         return this.getActivityFlowConfig(vocab).required.includes('illustration');
     }
 
+    /** @this {any} */
     isWordHuntCustomSelection(vocab = this.vocabSet) {
         return vocab?.activitySettings?.wordHuntSelectionMode === 'custom';
     }
 
+    /** @this {any} */
     getWordHuntWordCount(vocab = this.vocabSet) {
         const words = Array.isArray(vocab?.words) ? vocab.words : [];
         if (this.isWordHuntRequired(vocab) && !this.isWordHuntCustomSelection(vocab)) {
@@ -175,6 +182,7 @@ class TeacherVocabularyWordEditorMethods {
         return words.filter(word => this.isWordHuntWord(word)).length;
     }
 
+    /** @this {any} */
     setWordHuntCustomSelection(enabled, options = {}) {
         if (!this.vocabSet.activitySettings) this.vocabSet.activitySettings = {};
 
@@ -198,6 +206,7 @@ class TeacherVocabularyWordEditorMethods {
         this.updateVocabularyEditorSummary();
     }
 
+    /** @this {any} */
     prepareWordHuntWordsForSave(vocab = this.vocabSet) {
         if (!Array.isArray(vocab?.words)) return vocab;
         if (this.isWordHuntRequired(vocab) && !this.isWordHuntCustomSelection(vocab)) {
@@ -209,6 +218,7 @@ class TeacherVocabularyWordEditorMethods {
         return vocab;
     }
 
+    /** @this {any} */
     isWordHuntWord(word = {}) {
         if (this.isWordHuntRequired() && !this.isWordHuntCustomSelection()) {
             return true;
@@ -216,6 +226,7 @@ class TeacherVocabularyWordEditorMethods {
         return word.wordHunt === true || word.wordHunt === 'true' || word.word_hunt === true;
     }
 
+    /** @this {any} */
     openWordModal(index = -1) {
         if (!this.vocabSet?.words || (index > -1 && !this.vocabSet.words[index])) return;
         if (this.wordEditorSession && wordEditorDraft() !== this.wordEditorSession.initialDraft
@@ -262,12 +273,14 @@ class TeacherVocabularyWordEditorMethods {
         $('#word-input').focus({preventScroll:true});
     }
 
+    /** @this {any} */
     isWordEditorCurrent() {
         const session = this.wordEditorSession;
         return Boolean(session && session.vocabulary === this.vocabSet && session.generation === this.teacherVocabularyDocumentGeneration
             && session.current() && (!session.word || this.vocabSet.words.includes(session.word)));
     }
 
+    /** @this {any} */
     closeModal({restoreFocus = true, render = true} = {}) {
         const session = this.wordEditorSession;
         const index = session?.word ? this.vocabSet.words.indexOf(session.word) : -1;
@@ -281,6 +294,7 @@ class TeacherVocabularyWordEditorMethods {
         if (restoreFocus) (index > -1 ? $(`#words-container .edit-btn[data-index="${index}"]`) || $('#vocab-word-filter') : $('#add-word-btn'))?.focus({preventScroll:true});
     }
 
+    /** @this {any} */
     saveWord() {
         if (!this.isWordEditorCurrent()) { this.closeModal({restoreFocus:false}); return false; }
         this.editingWordIndex = this.wordEditorSession.word ? this.vocabSet.words.indexOf(this.wordEditorSession.word) : -1;
@@ -325,6 +339,7 @@ class TeacherVocabularyWordEditorMethods {
         return true;
     }
 
+    /** @this {any} */
     deleteWord(index) {
         if (confirm('Are you sure you want to delete this word?')) {
             this.vocabSet.words.splice(index, 1);

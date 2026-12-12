@@ -179,6 +179,7 @@ applyStudentProgressData(data) {
         this.filteredStudentData = [...this.allStudentData];
     },
 
+/** @param {{ forceRefresh?: boolean, signal?: AbortSignal, isCurrent?: () => boolean, timeoutMs?: number }} [options] */
 async getStudentRosterData({ forceRefresh = false, signal, isCurrent = () => true, timeoutMs = 30000 } = {}) {
         if (this.authDisabled) {
             if (signal?.aborted || !isCurrent()) throw new DOMException('Teacher session changed.', 'AbortError');

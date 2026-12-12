@@ -19,7 +19,7 @@ export async function openWritingWriter(owner, assignment, signal) {
                 .request(key + id, { ifAvailable: true }, (lock) => {
                     resolve(Boolean(lock));
                     if (!lock || signal?.aborted) return;
-                    return new Promise((release) => {
+                    return new Promise(/** @param {(value?: void) => void} release */ (release) => {
                         const finish = () => {
                             window.removeEventListener('pagehide', finish);
                             signal?.removeEventListener('abort', finish);

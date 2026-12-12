@@ -14,7 +14,7 @@ handlePointerMove(e) {
         if (!this.isSelecting || e.pointerId !== this.activePointerId) return;
 
         const target = document.elementFromPoint(e.clientX, e.clientY);
-        const cell = target && target.closest ? target.closest('.word-search-cell') : null;
+        const cell = /** @type {HTMLElement | null} */ (target && target.closest ? target.closest('.word-search-cell') : null);
         if (!cell || !this.container.contains(cell)) return;
 
         const row = Number(cell.dataset.row);

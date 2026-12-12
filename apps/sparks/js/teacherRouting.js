@@ -26,7 +26,7 @@ const DATA_PAGE = teacherPageRegistry.get('data');
 const SETTINGS_PAGE = teacherPageRegistry.get('settings');
 
 export function installTeacherRoutingMethods(TeacherManager) {
-    Object.assign(TeacherManager.prototype, {
+    Object.assign(TeacherManager.prototype, /** @type {Record<string, any>} */ ({
         parseRoute(hash = window.location.hash) {
             const location = parseHashLocation(hash);
             if (!location) return null;
@@ -464,5 +464,5 @@ export function installTeacherRoutingMethods(TeacherManager) {
                 this.pendingTeacherNavigation = null;
             }
         }
-    });
+    }));
 }

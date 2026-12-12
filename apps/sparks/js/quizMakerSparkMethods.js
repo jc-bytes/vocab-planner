@@ -21,6 +21,7 @@ export function makeQuizSparkQuestion(choice, points, includeReading) {
 }
 
 class QuizMakerSparkMethods {
+    /** @this {any} */
     attachSparkControls() {
         const grade = $('#quiz-spark-grade');
         if (!grade) return;
@@ -30,6 +31,7 @@ class QuizMakerSparkMethods {
         $('#quiz-spark-retry').onclick = () => { this.sparkChoicesLoaded = false; void this.loadSparkChoices(); };
     }
 
+    /** @this {any} */
     async loadSparkChoices() {
         if (this.disposed || this.sparkChoicesLoading) return;
         if (this.sparkChoicesLoaded) { this.renderSparkChoices(); return; }
@@ -51,6 +53,7 @@ class QuizMakerSparkMethods {
         }
     }
 
+    /** @this {any} */
     renderSparkChoices() {
         const list = $('#quiz-spark-list');
         if (!list || this.disposed) return;
@@ -70,11 +73,12 @@ class QuizMakerSparkMethods {
         update();
     }
 
+    /** @this {any} */
     addSelectedSparkQuestions() {
         if (this.disposed) return;
         this.flushSectionUpdates();
         const selected = [...document.querySelectorAll('#quiz-spark-list input:checked:not(:disabled)')]
-            .map(input => this.quizSparkChoices[Number(input.dataset.sparkChoice)]).filter(Boolean);
+            .map(input => this.quizSparkChoices[Number(/** @type {HTMLElement} */ (input).dataset.sparkChoice)]).filter(Boolean);
         const used = new Set(this.questions.map(question => question.sparkSource?.key));
         const includeReading = $('#quiz-spark-reading').checked;
         const points = Math.max(0, Number($('#quiz-spark-points').value) || 0);

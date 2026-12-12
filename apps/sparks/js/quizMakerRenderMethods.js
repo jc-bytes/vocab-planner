@@ -4,6 +4,16 @@ import Sortable from 'sortablejs';
 import { preserveQuizScrollPosition } from './quizMakerScrollPosition.js';
 
 class QuizMakerRenderMethods {
+    /** @type {any} */ disposed;
+    /** @type {any} */ meta;
+    /** @type {any} */ questions;
+    /** @type {any} */ sparkChoicesLoaded;
+    /** @type {any} */ renderSectionComposer;
+    /** @type {any} */ notifyStateChange;
+    /** @type {any} */ regenerateQuizQuestion;
+    /** @type {any} */ renderSparkChoices;
+    /** @type {any} */ previewResizeObserver;
+
     resizeQuizPreview() {
         const container = $('#quiz-questions-list');
         if (!container?.parentElement) return;
@@ -324,9 +334,10 @@ class QuizMakerRenderMethods {
         this.renderEditor();
 
         const movedCard = document.querySelector(`#quiz-questions-list .doc-q-card[data-index="${targetIndex}"]`);
-        const preferredButton = movedCard?.querySelector(`.quiz-question-move-${preferredControl}:not(:disabled)`);
-        const fallbackButton = movedCard?.querySelector('.quiz-question-move-up:not(:disabled), .quiz-question-move-down:not(:disabled)');
-        (preferredButton || fallbackButton || movedCard?.querySelector('.quiz-question-drag-handle'))?.focus({ preventScroll: true });
+        const preferredButton = /** @type {HTMLElement | null} */ (movedCard?.querySelector(`.quiz-question-move-${preferredControl}:not(:disabled)`));
+        const fallbackButton = /** @type {HTMLElement | null} */ (movedCard?.querySelector('.quiz-question-move-up:not(:disabled), .quiz-question-move-down:not(:disabled)'));
+        const dragHandle = /** @type {HTMLElement | null} */ (movedCard?.querySelector('.quiz-question-drag-handle'));
+        (preferredButton || fallbackButton || dragHandle)?.focus({ preventScroll: true });
     }
 }
 

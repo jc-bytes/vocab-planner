@@ -107,7 +107,8 @@ export class StudentCoinNotifications {
             setTimeout(() => {
                 if (signal.aborted) return;
                 document.addEventListener('click', event => {
-                    if (!panel.contains(event.target) && event.target?.id !== 'coin-notification-badge') {
+                    const target = /** @type {Element | null} */ (event.target);
+                    if (!panel.contains(target) && target?.id !== 'coin-notification-badge') {
                         dismiss();
                     }
                 }, { signal });

@@ -64,6 +64,10 @@ export class SparkReadingActivity {
         this.completedAt = '';
         this.feedback = '';
         this.destroyed = false;
+        /** @type {Set<string> | null} */
+        this.unscoredSparkIds = null;
+        this.renderGeneration = 0;
+        this.scoredRuntime = null;
         this.renderLoading();
         this.init();
     }

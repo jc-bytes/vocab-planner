@@ -83,6 +83,10 @@ export function getSubjectBySlug(subjects = [], slug = DEFAULT_SUBJECT_SLUG) {
         || normalizeSubject({ slug: normalizedSlug });
 }
 
+/**
+ * @param {any} [api]
+ * @param {Record<string, any>} [options]
+ */
 export async function loadSubjects(api = null, options = {}) {
     if (!api) return normalizeSubjects();
 

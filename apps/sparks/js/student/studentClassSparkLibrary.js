@@ -87,7 +87,11 @@ function sparkCard(item, data, status, date, onClick) {
     return card;
 }
 
-export async function renderClassSparkLibrary(root, { items, route, navigate, repository, signal, current, viewMode = 'cards', decorateCard = card => card, getStatus, getDateLabel, emptyMessage = 'No released Sparks are available here yet.' }) {
+/**
+ * @param {HTMLElement} root
+ * @param {any} options
+ */
+export async function renderClassSparkLibrary(root, { items, route, navigate, repository, signal, current, viewMode = 'cards', decorateCard = (card, _item) => card, getStatus, getDateLabel, emptyMessage = 'No released Sparks are available here yet.' }) {
     let incomplete = false;
     const rows = viewMode === 'rows';
     const makeChoice = (...args) => choice(...args, rows);

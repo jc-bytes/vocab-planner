@@ -14,6 +14,7 @@ import { areActivityStatesEquivalent, sameFlashcardProgress } from './studentAct
 const ACTIVITY_DESCRIPTOR_CONTRACT_ERROR = 'ACTIVITY_DESCRIPTOR_CONTRACT';
 
 function activityDescriptorContractError(message, cause) {
+    /** @type {SparksError} */
     const error = new TypeError(message);
     error.code = ACTIVITY_DESCRIPTOR_CONTRACT_ERROR;
     if (cause !== undefined) error.cause = cause;

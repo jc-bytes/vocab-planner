@@ -3,6 +3,10 @@ import { requestWithTimeout } from '../services/requestReliability.js';
 
 // Display helpers may use snapshots. Entry, play and new purchases must first
 // establish that an empty assignment list is a successful read, not a pending one.
+/**
+ * @param {any} sm
+ * @param {{ isCurrent?: () => boolean, onPending?: (selection: any, read: any) => void }} [options]
+ */
 async function readEligibility(sm, { isCurrent = () => true, onPending } = {}) {
     const user = sm.currentUser;
     const owner = user?.uid || user?.id;

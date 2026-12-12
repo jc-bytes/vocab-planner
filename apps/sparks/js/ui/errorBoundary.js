@@ -8,6 +8,16 @@ export function isBenignCancellationError(error) {
     return false;
 }
 
+/**
+ * @param {{
+ *   surface?: string,
+ *   target?: EventTarget | null,
+ *   onNotify?: ((message: string) => void) | null,
+ *   onReport?: (payload: any, error: any) => void,
+ *   now?: () => number,
+ *   throttleMs?: number
+ * }} [options]
+ */
 export function installGlobalErrorBoundary({
     surface = 'app',
     target = globalThis.window,

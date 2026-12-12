@@ -26,7 +26,7 @@ export function mountLearningBoard({
         revision = null,
         digest = null,
         top = [],
-        own = null,
+        /** @type {any} */ own = null,
         destroyed = false;
     const section = element('section'),
         heading = element('h3', 'Grade leaderboard'),
@@ -150,6 +150,7 @@ function contribution(n, d) {
         ? String(value / 100n)
         : `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
 }
+/** @param {any} options */
 export function mountLearningResult({
     root,
     result,

@@ -199,14 +199,17 @@ revealLetter() {
         if (!activeWord || this.revealedWordNumbers.has(activeWord.number)) return;
 
         const cells = this.getWordCells(activeWord);
-        const focused = document.activeElement?.classList?.contains('cw-cell')
-            && !document.activeElement.readOnly
+        const activeEl = /** @type {HTMLInputElement | null} */ (document.activeElement);
+        /** @type {HTMLInputElement | null} */
+        const focused = activeEl?.classList?.contains('cw-cell')
+            && !activeEl.readOnly
             && cells.some(({ row, col }) => (
-                Number(document.activeElement.dataset.row) === row
-                && Number(document.activeElement.dataset.col) === col
+                Number(activeEl.dataset.row) === row
+                && Number(activeEl.dataset.col) === col
             ))
-            ? document.activeElement
+            ? activeEl
             : null;
+        /** @type {HTMLInputElement | null} */
         let target = focused;
 
         if (!target && cells.length > 0) {

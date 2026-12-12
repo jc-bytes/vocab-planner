@@ -15,6 +15,7 @@ export class StudentActivityWordHunt {
         this.loadIO = loadIO;
         this.timeoutMs = timeoutMs;
         this.ioPromise = null;
+        this.io = null;
     }
 
     captureEvidenceScope({ migration = false } = {}) {

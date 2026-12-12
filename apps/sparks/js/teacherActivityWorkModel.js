@@ -18,6 +18,7 @@ export function activityWorkProgress(row, status) {
     return null;
 }
 
+/** @param {{ settings?: any, rows?: any[], completions?: any[] | null, replacementCredits?: any[] }} options */
 export function studentActivityWork({ settings, rows = [], completions = null, replacementCredits = [] }) {
     const known = Array.isArray(settings?.requiredActivities);
     const required = new Set(known ? settings.requiredActivities : []);

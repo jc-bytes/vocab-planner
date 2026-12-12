@@ -301,12 +301,14 @@ export function generateLayout({ words, activity, seed, variantId = newSecureId(
                 const cells = placementCells(placement, word),
                     [dr, dc] = DIRECTIONS[placement.direction];
                 let valid = true;
-                if (activity === 'crossword')
+                if (activity === 'crossword') {
+                    const lastCell = cells.at(-1) || cells[0];
                     for (const p of [
                         { row: cells[0].row - dr, column: cells[0].column - dc },
-                        { row: cells.at(-1).row + dr, column: cells.at(-1).column + dc }
+                        { row: lastCell.row + dr, column: lastCell.column + dc }
                     ])
                         if (grid[p.row]?.[p.column] && grid[p.row][p.column] !== '#') valid = false;
+                }
                 for (const cell of cells) {
                     if (cell.row < 0 || cell.row >= 40 || cell.column < 0 || cell.column >= 40) {
                         valid = false;

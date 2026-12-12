@@ -16,10 +16,10 @@ export function openSpotlight({ steps, onFinish, onSkip }) {
         <div><p class="ember-spotlight-count"></p><h2 id="ember-spotlight-title"></h2><p id="ember-spotlight-message"></p></div>
         <nav aria-label="Guide controls"><button type="button" class="btn secondary-btn" data-back>Back</button><button type="button" class="btn primary-btn" data-next>Next</button><button type="button" class="btn secondary-btn" data-skip>Skip guide</button></nav>
       </section>`;
-    const hole = dialog.querySelector('.ember-spotlight-hole');
-    const popup = dialog.querySelector('.ember-spotlight-popup');
-    const back = dialog.querySelector('[data-back]');
-    const next = dialog.querySelector('[data-next]');
+    const hole = /** @type {HTMLElement} */ (dialog.querySelector('.ember-spotlight-hole'));
+    const popup = /** @type {HTMLElement} */ (dialog.querySelector('.ember-spotlight-popup'));
+    const back = /** @type {HTMLButtonElement} */ (dialog.querySelector('[data-back]'));
+    const next = /** @type {HTMLButtonElement} */ (dialog.querySelector('[data-next]'));
     let index = 0;
     let closed = false;
     let trackingFrame;
@@ -90,20 +90,20 @@ export function openSpotlight({ steps, onFinish, onSkip }) {
         dialog.close();
         dialog.remove();
         document.body.style.paddingBottom = oldPadding;
-        if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+        if (previousFocus?.isConnected) /** @type {HTMLElement} */ (previousFocus).focus({preventScroll:true});
         callback?.();
     }
     back.onclick = () => { index--; show(); };
     next.onclick = () => index < steps.length - 1 ? (index++, show()) : close(onFinish);
-    dialog.querySelector('[data-skip]').onclick = () => close(onSkip);
+    /** @type {HTMLButtonElement} */ (dialog.querySelector('[data-skip]')).onclick = () => close(onSkip);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(onSkip); });
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     dialog.addEventListener('keydown', event => {
         event.stopPropagation();
         if (event.key !== 'Tab') return;
-        const buttons = [...dialog.querySelectorAll('button:not(:disabled)')];
-        const position = buttons.indexOf(document.activeElement);
+        const buttons = /** @type {HTMLButtonElement[]} */ ([...dialog.querySelectorAll('button:not(:disabled)')]);
+        const position = buttons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
         event.preventDefault();
         buttons[(position + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
     });

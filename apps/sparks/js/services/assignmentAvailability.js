@@ -1,4 +1,8 @@
 // Presentation checks mirror assignment dates; the server still authorizes every write.
+/**
+ * @param {any} assignment
+ * @param {number | Date} [now]
+ */
 export function assignmentUnavailableMessage(assignment, now = Date.now()) {
     if (assignment.withdrawn) return 'This unit has been withdrawn. Go back to Units and choose an available vocabulary.';
     const release = Date.parse(assignment.releaseAt ?? assignment.release_at);

@@ -2,13 +2,19 @@ import { readMySchoolAccess } from './schoolAccessRead.js';
 
 const defaultSchoolAccessRepository = { getAccess: options => readMySchoolAccess(options) };
 
-const emptyAccess = () => Object.freeze({ platformAdmin: /** @type {boolean} */ (false), schools: Object.freeze([]) });
+const emptyAccess = () => Object.freeze({ platformAdmin: /** @type {boolean} */ (false), schools: /** @type {readonly any[]} */ (Object.freeze([])) });
 // Selected school is a routing preference. All permissions remain server enforced.
 /**
  * @param {{ repository?: { getAccess: (options?: { signal?: AbortSignal }) => Promise<any> }, storage?: Storage }} [options]
  */
 export function createSchoolContext({ repository = defaultSchoolAccessRepository, storage = undefined } = {}) {
-    let accountId = null, schoolId = null, access = emptyAccess(), generation = 0, controller;
+    /** @type {string | null} */
+    let accountId = null;
+    /** @type {string | null} */
+    let schoolId = null;
+    let access = emptyAccess(), generation = 0;
+    /** @type {AbortController | null} */
+    let controller = null;
     const listeners = new Set();
     const key = id => `sparks:school:${id}`;
     const read = id => { try { return storage?.getItem(key(id)); } catch { return null; } };

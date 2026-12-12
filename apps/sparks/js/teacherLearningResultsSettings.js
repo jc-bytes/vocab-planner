@@ -3,7 +3,15 @@ import {ACTIVITIES,LIMITS,fail,integer,canonical} from './learningResults/contra
 import {generateLayout} from './learningResults/task.js';
 const labels={'flashcards':'Flashcards','matching':'Matching','scramble':'Scramble','wordle':'Wordle','hangman':'Hangman','fill-in-blank':'Fill in Blank','crossword':'Crossword','word-search':'Word Search','quiz':'Quiz','synonym-antonym':'Synonym and Antonym','speed-match':'Speed Match','reading-check':'Reading check'};
 export class TeacherLearningSettings {
-    constructor({repository=learningResultsRepository,owner,source,grade,activity,newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1}) {Object.assign(this,{repository,owner,source,grade,activity,newSeed});this.snapshot=null;}
+    constructor({repository=learningResultsRepository,owner,source,grade,activity,newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0] || 1}) {
+        this.repository = repository;
+        this.owner = owner;
+        this.source = source;
+        this.grade = grade;
+        this.activity = activity;
+        this.newSeed = newSeed;
+        this.snapshot = null;
+    }
     async load(options={}) {
         integer(this.grade,1,12);if(!ACTIVITIES.includes(this.activity))fail('INVALID_ACTIVITY');
         const owner=this.owner();
@@ -75,7 +83,7 @@ export function mountLearningResultsSettings({root,source,grades,getOwner,isCurr
     return {destroy(){destroyed=true;request++;section.remove();}};
 }
 
-export function mountAssignmentLearningSettings({root,source,getOwner,isCurrent=()=>true,activities,repository=learningResultsRepository}) {
+export function mountAssignmentLearningSettings({root,source,getOwner,isCurrent=()=>true,activities=undefined,repository=learningResultsRepository}) {
     let destroyed=false,child=null;const owner=getOwner(),loading=node('p','Loading game scoring controls…');loading.setAttribute('role','status');root.append(loading);
     void repository.read({mode:'grades',source},owner,{teacher:true}).then(snapshot=>{
         if(destroyed || !isCurrent() || owner!==getOwner())return;

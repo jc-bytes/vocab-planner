@@ -52,6 +52,7 @@ export class StudentClassSelection {
         this.pending = null;
         return true;
     }
+    /** @param {{ forceRefresh?: boolean, onPending?: (selection: any, read: any) => void }} [options] */
     async load({ forceRefresh = false, onPending } = {}) {
         const owner = this.account();
         if (!owner || this.sm.authDisabled) return;

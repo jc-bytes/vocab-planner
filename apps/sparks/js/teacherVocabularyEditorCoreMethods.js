@@ -7,6 +7,7 @@ import {
 import { parseVocabularyJson } from './services/vocabularyValidation.js';
 
 class TeacherVocabularyEditorCoreMethods {
+    /** @this {any} */
     startNewVocab() {
         if (!this.ensureAuthenticated()) return;
         this.beginTeacherNavigation();
@@ -20,6 +21,7 @@ class TeacherVocabularyEditorCoreMethods {
         this.showEditor();
     }
 
+    /** @this {any} */
     updateFormUI() {
         this.applyAssignedDatePlacement(this.vocabSet);
         this.vocabSet.subjectSlug = getVocabSubjectSlug(this.vocabSet);
@@ -42,6 +44,7 @@ class TeacherVocabularyEditorCoreMethods {
         if ($('#vocab-editor-tab-quizzes')?.classList.contains('active')) this.showVocabularyQuizzes?.();
     }
 
+    /** @this {any} */
     getVocabularyPlacementSummary() {
         const trimester = this.getTeacherTrimesterKey(this.vocabSet);
         const month = this.getTeacherMonthKey(this.vocabSet);
@@ -55,6 +58,7 @@ class TeacherVocabularyEditorCoreMethods {
         return parts.length ? parts.join(' / ') : 'Not set';
     }
 
+    /** @this {any} */
     updateVocabularyEditorSummary() {
         const words = Array.isArray(this.vocabSet?.words) ? this.vocabSet.words : [];
         const wordHuntRequired = this.isWordHuntRequired();
@@ -90,6 +94,7 @@ class TeacherVocabularyEditorCoreMethods {
             : `${wordCountLabel} / ${wordHuntLabel} for Word Hunt.`;
     }
 
+    /** @this {any} */
     inferTeacherWeek(vocab) {
         if (vocab?.assignedDate) return '';
         const source = `${vocab?.week || ''} ${vocab?.id || ''} ${vocab?.name || ''} ${vocab?.path || ''}`;
@@ -97,6 +102,7 @@ class TeacherVocabularyEditorCoreMethods {
         return match ? Number(match[1]) : '';
     }
 
+    /** @this {any} */
     updatePlacementControlState() {
         ['#vocab-trimester', '#vocab-month', '#vocab-week'].forEach(selector => {
             const field = $(selector);
@@ -106,6 +112,7 @@ class TeacherVocabularyEditorCoreMethods {
         });
     }
 
+    /** @this {any} */
     setVocabPlacementField(field, value) {
         const cleanedValue = String(value || '').trim();
         // A deliberate placement edit replaces legacy date-derived organization.
@@ -142,6 +149,7 @@ class TeacherVocabularyEditorCoreMethods {
         this.updateVocabularyEditorSummary();
     }
 
+    /** @this {any} */
     setVocabAssignedDate(value) {
         const assignedDate = String(value || '').trim();
 
@@ -164,6 +172,7 @@ class TeacherVocabularyEditorCoreMethods {
         this.updateVocabularyEditorSummary();
     }
 
+    /** @this {any} */
     slugifyVocabPart(value) {
         return String(value || '')
             .toLowerCase()
@@ -173,6 +182,7 @@ class TeacherVocabularyEditorCoreMethods {
             .slice(0, 48);
     }
 
+    /** @this {any} */
     createVocabIdSuggestion() {
         const subject = getVocabSubjectSlug(this.vocabSet);
         const grade = this.getVocabGrades(this.vocabSet)[0] || 'custom';
@@ -193,6 +203,7 @@ class TeacherVocabularyEditorCoreMethods {
         return parts.join('_') || `vocab_${Date.now()}`;
     }
 
+    /** @this {any} */
     updateGeneratedVocabId({ force = false } = {}) {
         if (!force && !this.autoGenerateVocabId) return;
         const generatedId = this.createVocabIdSuggestion();
@@ -204,6 +215,7 @@ class TeacherVocabularyEditorCoreMethods {
         }
     }
 
+    /** @this {any} */
     async publishVocabulary({ asNew = false } = {}) {
         await getTeacherVocabularySaves(this).publish(() => {
             this.applyAssignedDatePlacement(this.vocabSet);
@@ -234,6 +246,7 @@ class TeacherVocabularyEditorCoreMethods {
         });
     }
 
+    /** @this {any} */
     exportJSON() {
         if (!this.vocabSet.id) {
             alert('Please provide a Vocabulary ID before exporting.');
@@ -255,6 +268,7 @@ class TeacherVocabularyEditorCoreMethods {
         URL.revokeObjectURL(url);
     }
 
+    /** @this {any} */
     importJSON(event) {
         if (!this.ensureAuthenticated()) {
             event.target.value = '';
@@ -268,12 +282,13 @@ class TeacherVocabularyEditorCoreMethods {
         reader.onload = async (e) => {
             if (!this.isTeacherNavigationCurrent(navigation)) return;
             try {
-                const data = parseVocabularyJson(e.target.result);
+                const rawText = String(e.target.result || '');
+                const data = parseVocabularyJson(rawText);
                 // Imported files are drafts, never permission to overwrite an existing school record.
                 delete data.contentRevision;
                 delete data.archivedAt;
                 delete data.source;
-                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(e.target.result));
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawText));
                 if (!this.isTeacherNavigationCurrent(navigation)) return;
                 data.importProvenance = { filename: file.name, sha256: [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('') };
                 data.subjectSlug = getVocabSubjectSlug(data);

@@ -92,7 +92,7 @@ function bindContentNavigation(manager) {
                 next.focus();
                 if (next.dataset.contentDestination) {
                     document.addEventListener('teacher-shell-view', () => requestAnimationFrame(() => {
-                        document.querySelector('.view.active .activity-workflow-tabs [aria-selected="true"]')?.focus();
+                        /** @type {HTMLElement | null} */ (document.querySelector('.view.active .activity-workflow-tabs [aria-selected="true"]'))?.focus();
                     }), { once: true });
                 }
                 next.click();
@@ -112,7 +112,8 @@ function bindContentNavigation(manager) {
 
 function bindTeacherSettingsRail(manager) {
     $('#teacher-settings-back-btn')?.addEventListener('click', () => manager.exitTeacherSettings());
-    document.querySelectorAll('#teacher-settings-rail [data-settings-nav]').forEach(btn => {
+    document.querySelectorAll('#teacher-settings-rail [data-settings-nav]').forEach(el => {
+        const btn = /** @type {HTMLElement} */ (el);
         btn.addEventListener('click', () => {
             manager.showTeacherSection(btn.dataset.settingsNav, btn.dataset.settingsTab ? { tab: btn.dataset.settingsTab } : {});
         });

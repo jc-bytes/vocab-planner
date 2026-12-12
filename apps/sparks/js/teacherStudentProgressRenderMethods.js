@@ -5,6 +5,7 @@ import { captureTeacherProgressOwner } from './teacherStudentProgressOwner.js';
 import { studentProfileContext, studentProfileRoute, safeStudentReturnRoute } from './teacherStudentNavigation.js';
 
 class TeacherStudentProgressRenderMethods {
+    /** @this {any} */
     renderProgressTable() {
         const tbody = $('#student-progress-list');
         const cardList = $('#student-progress-cards');
@@ -95,6 +96,7 @@ class TeacherStudentProgressRenderMethods {
         this.updateBulkToolbar();
     }
 
+    /** @this {any} */
     getStudentProgressDetails(student, profile = {}) {
         const rawName = profile.firstName && profile.lastName
             ? `${profile.firstName} ${profile.lastName}`
@@ -123,6 +125,7 @@ class TeacherStudentProgressRenderMethods {
         };
     }
 
+    /** @this {any} */
     bindStudentProgressControls() {
         $$('.view-details-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -147,6 +150,7 @@ class TeacherStudentProgressRenderMethods {
         });
     }
 
+    /** @this {any} */
     setStudentSelected(studentId, selected) {
         if (!studentId) return;
         if (selected) {
@@ -159,6 +163,7 @@ class TeacherStudentProgressRenderMethods {
         this.updateSelectAllCheckbox();
     }
 
+    /** @this {any} */
     updateStudentSelectionVisuals() {
         $$('.student-select-control').forEach(control => {
             control.checked = this.selectedStudents.has(control.dataset.id);
@@ -171,6 +176,7 @@ class TeacherStudentProgressRenderMethods {
         });
     }
 
+    /** @this {any} */
     showStudentDetails(student, { tab = 'overview' } = {}) {
         if (!student?.id) return;
         this.activeStudentId = student.id;
@@ -180,6 +186,7 @@ class TeacherStudentProgressRenderMethods {
         void this.applyRoute(route);
     }
 
+    /** @this {any} */
     async showStudentProfileById(studentId, context = {}) {
         const { tab = 'overview', progressContext, gradebookContext } = context;
         if (!this.ensureAuthenticated(false) || !studentId) return false;
@@ -268,10 +275,12 @@ class TeacherStudentProgressRenderMethods {
         }
     }
 
+    /** @this {any} */
     renderStudentDetails(student, options = {}) {
         return this.renderStudentProfile(student, options);
     }
 
+    /** @this {any} */
     renderStudentProfile(student, { tab = this.activeStudentProfileTab || 'overview' } = {}) {
         const model = buildStudentProfileModel(student);
         this.activeStudentId = model.id;
@@ -314,6 +323,7 @@ class TeacherStudentProgressRenderMethods {
         $('#detail-student-name')?.focus({ preventScroll: true });
     }
 
+    /** @this {any} */
     renderStudentProfileAttention(model) {
         const container = $('#student-profile-attention');
         if (!container) return;
@@ -324,6 +334,7 @@ class TeacherStudentProgressRenderMethods {
         container.innerHTML = `<ul>${model.attention.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
     }
 
+    /** @this {any} */
     renderStudentProfileUnits(model) {
         const container = $('#student-profile-units');
         if (!container) return;
@@ -345,6 +356,7 @@ class TeacherStudentProgressRenderMethods {
         `).join('');
     }
 
+    /** @this {any} */
     renderStudentProfileActivities(student, model) {
         const container = $('#detail-activity-list');
         if (!container) return;
@@ -400,10 +412,11 @@ class TeacherStudentProgressRenderMethods {
         });
     }
 
+    /** @this {any} */
     setStudentProfileTab(tab, { updateRoute = true } = {}) {
         const scoped = Boolean(this.getSelectedTeacherClassId?.());
         const requestedTab = scoped && tab === 'activity' ? 'assigned' : tab;
-        const activityTab = document.querySelector('[data-student-profile-tab="activity"]');
+        const activityTab = /** @type {HTMLElement | null} */ (document.querySelector('[data-student-profile-tab="activity"]'));
         if (activityTab) activityTab.hidden = scoped;
         const activeTab = ['overview', 'assigned', 'activity', 'account'].includes(requestedTab) ? requestedTab : 'overview';
         this.activeStudentProfileTab = activeTab;
@@ -422,6 +435,7 @@ class TeacherStudentProgressRenderMethods {
         }
     }
 
+    /** @this {any} */
     updateStudentProfileNavigation(studentId) {
         const roster = this.getSelectedTeacherClassId?.() ? this.studentProfileClassRoster || []
             : this.filteredStudentData.length ? this.filteredStudentData : this.allStudentData;
@@ -438,6 +452,7 @@ class TeacherStudentProgressRenderMethods {
         }
     }
 
+    /** @this {any} */
     moveStudentProfile(direction) {
         const button = direction < 0 ? $('#student-profile-previous-btn') : $('#student-profile-next-btn');
         if (!button?.dataset.studentId) return;
@@ -452,11 +467,13 @@ class TeacherStudentProgressRenderMethods {
         void this.applyRoute(route);
     }
 
+    /** @this {any} */
     formatActivityDuration(totalSeconds) {
         const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
         return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     }
 
+    /** @this {any} */
     async handleActivityLateOverride(student, button) {
         const ownerCurrent = captureTeacherProgressOwner(this);
         const studentId = student?.id;
@@ -508,11 +525,13 @@ class TeacherStudentProgressRenderMethods {
         }
     }
 
+    /** @this {any} */
     async updateStudentRole(role) {
         console.warn('Role changes are disabled. Teacher access is controlled by teacher_allowlist.', role);
         notifications.warning('Teacher access is controlled by teacher_allowlist.');
     }
 
+    /** @this {any} */
     async handlePasswordReset() {
         if (!this.activeStudentId) return;
         const studentId = this.activeStudentId;

@@ -21,6 +21,7 @@ export function createClassProgressReportPdf(report) {
     const title = 'Sparks progress report';
     doc.setProperties({ title });
     const margin = { left: 15, right: 15, top: 15, bottom: 17 };
+    /** @type {[number, number, number]} */
     const ink = [25, 40, 58];
     const scope = reportScopeEntries(reportScope(report));
     const profile = [['Student', report.student.name]];
@@ -40,7 +41,7 @@ export function createClassProgressReportPdf(report) {
         columnStyles: { 0: { cellWidth: 34, fontStyle: 'bold' } }
     });
 
-    const summaryY = doc.lastAutoTable.finalY + 8;
+    const summaryY = /** @type {any} */ (doc).lastAutoTable.finalY + 8;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
     doc.text(reportCompletionSummary(report.summary), margin.left, summaryY);

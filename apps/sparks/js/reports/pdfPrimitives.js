@@ -34,6 +34,7 @@ export const pdfPrimitiveMethods = {
         canvas.width = loadedImage.naturalWidth || 1;
         canvas.height = loadedImage.naturalHeight || 1;
         const context = canvas.getContext('2d');
+        if (!context) return '';
         context.fillStyle = '#ffffff';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(loadedImage, 0, 0);

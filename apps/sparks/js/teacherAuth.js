@@ -20,6 +20,7 @@ export const DEV_TEACHER_USER = {
 };
 
 class TeacherAuthMethods {
+    /** @this {any} */
     ensureAuthenticated(showAlert = true) {
         if (this.authDisabled) {
             return true;
@@ -34,17 +35,20 @@ class TeacherAuthMethods {
         return true;
     }
 
+    /** @this {any} */
     clearCurrentTeacherServerState() {
         const accountId = this.currentUser?.uid || this.currentUser?.id;
         if (accountId) void serverStateQuery.clearAccount(accountId);
         this.overviewAnalytics = null;
     }
 
+    /** @this {any} */
     getAuthCoordinator() {
         this.authCoordinator ||= new SessionInitializationCoordinator();
         return this.authCoordinator;
     }
 
+    /** @this {any} */
     async startDevelopmentSession() {
         this.isAuthenticated = true;
         this.currentUser = DEV_TEACHER_USER;
@@ -57,6 +61,7 @@ class TeacherAuthMethods {
         await this.restoreRouteOrDefault();
     }
 
+    /** @this {any} */
     async initAuth() {
         try {
             await this.teacherAuthApi.init();
@@ -114,6 +119,7 @@ class TeacherAuthMethods {
         }
     }
 
+    /** @this {any} */
     handleAuthWithRole(user, options = {}) {
         if (this.currentUser?.uid !== user?.uid) {
             this.startupRecovery?.dispose();
@@ -126,10 +132,12 @@ class TeacherAuthMethods {
         );
     }
 
+    /** @this {any} */
     async showStartupRecovery(user, context, error) {
         return (await import('./services/startupRecovery.js')).showTeacherStartupRecovery(this, user, context, error);
     }
 
+    /** @this {any} */
     async initializeAuthWithRole(user, context) {
         try {
             const access = await this.teacherRequestWithTimeout(signal => this.schoolAccess.load(user.uid || user.id, { signal }), {
@@ -199,6 +207,7 @@ class TeacherAuthMethods {
         }
     }
 
+    /** @this {any} */
     updateAuthUI(user) {
         const headerLoginBtn = $('#teacher-login-btn');
         const signOutBtn = $('#teacher-sign-out-btn');
@@ -235,6 +244,7 @@ class TeacherAuthMethods {
         }
     }
 
+    /** @this {any} */
     showAuthError(message) {
         const errorEl = $('#teacher-login-error');
         if (!errorEl) return;
@@ -247,6 +257,7 @@ class TeacherAuthMethods {
         }
     }
 
+    /** @this {any} */
     async handleTeacherLogin(event) {
         event.preventDefault();
         const email = $('#teacher-email')?.value.trim().toLowerCase() || '';

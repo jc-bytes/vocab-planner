@@ -54,7 +54,7 @@ export function renderPublishedVocabulary(content) {
     if (content.description) preview.append(node('p', content.description));
     const settings = content.activitySettings || {};
     for (const [label, activities] of [['Required', settings.requiredActivities], ['Optional', settings.additionalActivities]]) {
-        if (Array.isArray(activities) && activities.length) preview.append(node('p', `${label}: ${activities.map(getActivityLabel).join(', ')}`));
+        if (Array.isArray(activities) && activities.length) preview.append(node('p', `${label}: ${activities.map(type => getActivityLabel(type)).join(', ')}`));
     }
     if (!Array.isArray(content.words) || !content.words.length) {
         preview.append(node('p', 'This published copy has no vocabulary words.'));

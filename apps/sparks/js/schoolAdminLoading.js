@@ -6,6 +6,7 @@ function node(tag, className) {
     return element;
 }
 
+/** @param {{ platform?: boolean, section?: string, toolbar?: HTMLElement | null }} [options] */
 export function createSchoolAdminLoading({ platform = false, section = '', toolbar } = {}) {
     const skeleton = node('div', 'school-admin-loading');
     skeleton.setAttribute('role', 'status');

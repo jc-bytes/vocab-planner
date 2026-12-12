@@ -112,10 +112,10 @@ export const teacherSchoolCalendarSettingsMethods = {
 
     readClassSchedulesFromUI() {
         return Array.from(document.querySelectorAll('#class-schedule-list .class-schedule-row')).map(row => ({
-            grade: row.querySelector('[data-class-schedule-grade]')?.value || '',
-            section: row.querySelector('[data-class-schedule-section]')?.value || '',
+            grade: /** @type {HTMLInputElement | HTMLSelectElement | null} */ (row.querySelector('[data-class-schedule-grade]'))?.value || '',
+            section: /** @type {HTMLInputElement | HTMLSelectElement | null} */ (row.querySelector('[data-class-schedule-section]'))?.value || '',
             weekdays: Array.from(row.querySelectorAll('[data-class-schedule-day]:checked'))
-                .map(input => Number(input.value))
+                .map(input => Number(/** @type {HTMLInputElement} */ (input).value))
         }));
     },
 

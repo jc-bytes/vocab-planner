@@ -114,6 +114,10 @@ export function createTeacherVocabularySaveCoordinator({ prepareSnapshot, captur
             }, 800);
             ticket.state.debounces.set(ticket.context.documentKey, timer);
         },
+        /**
+         * @param {() => any} prepareDocument
+         * @param {{ onDocumentSaved?: (saved: any) => void, onUiSaved?: (saved: any) => void }} [options]
+         */
         async publish(prepareDocument, { onDocumentSaved, onUiSaved } = {}) {
             if (!authorize(true)) return;
             // Save as New changes the document identity during preparation.

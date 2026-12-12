@@ -8,6 +8,9 @@ import {
 } from '../activityFlowPolicy.js';
 
 export class StudentActivityFlowConfig {
+    /** @type {any} */
+    sm;
+
     getDefaultRequiredActivities(vocab = this.sm.currentVocab) {
         return resolveDefaultRequiredActivities(vocab);
     }

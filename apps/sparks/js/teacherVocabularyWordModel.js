@@ -33,6 +33,7 @@ export function buildVocabularyWord({
     partOfSpeech = '',
     wordHunt = false
 } = {}) {
+    /** @type {Record<string, any>} */
     const nextWord = {
         ...existingWord,
         word: String(word || '').trim(),
@@ -56,6 +57,7 @@ export function buildVocabularyWord({
     return nextWord;
 }
 
+/** @param {{ draft?: Record<string, any>, words?: any[], editingIndex?: number, enabledActivityIds?: string[] }} [options] */
 export function validateVocabularyWord({
     draft = {},
     words = [],

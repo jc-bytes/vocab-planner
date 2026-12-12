@@ -26,11 +26,13 @@ const TEACHER_VIEW_IDS = Object.freeze(Array.from(new Set([
 ])));
 
 class TeacherShellMethods {
+    /** @this {any} */
     beginTeacherPageLoading(viewId) {
         if (!this.authDisabled && !canOpenSchoolSection(this.getSectionForView(viewId))) return () => {};
         return beginTeacherPageLoading(this, viewId);
     }
 
+    /** @this {any} */
     setTeacherSidebarCollapsed(collapsed, { persist = true } = {}) {
         const appContainer = document.querySelector('.app-container');
         const toggle = $('#teacher-sidebar-toggle');
@@ -53,6 +55,7 @@ class TeacherShellMethods {
         }
     }
 
+    /** @this {any} */
     restoreTeacherSidebarState() {
         let collapsed = false;
         try {
@@ -63,6 +66,7 @@ class TeacherShellMethods {
         this.setTeacherSidebarCollapsed(collapsed, { persist: false });
     }
 
+    /** @this {any} */
     switchView(viewId, options = {}) {
         if (this.teacherPageLoading?.viewId !== viewId) this.teacherPageLoading?.finish();
         this.deactivateTeacherWorkspace?.(viewId);
@@ -95,17 +99,20 @@ class TeacherShellMethods {
         this.refreshIcons(targetView);
     }
 
+    /** @this {any} */
     showDashboard() {
         if (!this.ensureAuthenticated(false)) return;
         this.showTeacherSection(OVERVIEW_PAGE.id);
     }
 
 
+    /** @this {any} */
     showEditor() {
         if (!this.ensureAuthenticated(false)) return;
         this.switchView('teacher-editor-view');
     }
 
+    /** @this {any} */
     showLoginView() {
         if (this.authDisabled) {
             this.showDashboard();
@@ -114,6 +121,7 @@ class TeacherShellMethods {
         this.switchView('teacher-login-view');
     }
 
+    /** @this {any} */
     setCloudStatus(text, state = 'info') {
         const el = $('#teacher-cloud-status');
         if (!el) return;
@@ -135,10 +143,12 @@ class TeacherShellMethods {
         if (textEl) textEl.textContent = label;
     }
 
+    /** @this {any} */
     refreshIcons(root = document) {
         refreshIcons(root);
     }
 
+    /** @this {any} */
     getSectionForView(viewId) {
         if (viewId === 'teacher-assignments-view' && this.assignmentWorkspaceOrigin === 'students') return 'students';
         if (viewId === 'teacher-assignments-view') return 'classes';
@@ -153,6 +163,7 @@ class TeacherShellMethods {
         return teacherPageRegistry.pages.find(page => page.viewId === viewId)?.id || '';
     }
 
+    /** @this {any} */
     setActiveTeacherTab(sectionId) {
         const navSection = ['settings', 'data', 'administration', 'platform'].includes(sectionId) ? 'settings' : sectionId;
         let activeLabel = 'Home';
@@ -170,6 +181,7 @@ class TeacherShellMethods {
         if (topBarLabel) topBarLabel.textContent = activeLabel;
     }
 
+    /** @this {any} */
     syncTeacherSettingsRail(sectionId = null, activeTab = null) {
         const rail = $('#teacher-settings-rail');
         const shell = $('#teacher-tab-shell');
@@ -192,10 +204,12 @@ class TeacherShellMethods {
         this.refreshIcons(rail);
     }
 
+    /** @this {any} */
     exitTeacherSettings() {
         this.showTeacherSection(this.lastNonSettingsSection || OVERVIEW_PAGE.id);
     }
 
+    /** @this {any} */
     setTeacherMobileMenu(open) {
         const shell = $('#teacher-tab-shell');
         const toggle = $('#teacher-mobile-menu-toggle');
@@ -212,6 +226,7 @@ class TeacherShellMethods {
         }
     }
 
+    /** @this {any} */
     closeTeacherMobileMenu({ focusToggle = false } = {}) {
         const shell = $('#teacher-tab-shell');
         const toggle = $('#teacher-mobile-menu-toggle');
@@ -224,6 +239,7 @@ class TeacherShellMethods {
         if (focusToggle) toggle?.focus({ preventScroll: true });
     }
 
+    /** @this {any} */
     showTeacherSection(sectionId, options = {}) {
         if (!this.ensureAuthenticated(false)) return;
         if (sectionId === 'review') {

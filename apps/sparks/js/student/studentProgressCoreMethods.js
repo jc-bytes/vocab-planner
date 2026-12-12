@@ -33,9 +33,9 @@ export class StudentProgressCore {
         setText('[data-student-xp-goal]', experience.xpPerLevel);
         setText('[data-student-xp-remaining]', experience.xpToNextLevel);
         setText('[data-student-next-level]', experience.level + 1);
-        const xpFill = levelDisplay.querySelector('[data-student-xp-fill]');
+        const xpFill = /** @type {HTMLElement | null} */ (levelDisplay.querySelector('[data-student-xp-fill]'));
         if (xpFill) xpFill.style.width = `${progressPercent}%`;
-        levelDisplay.title = `${experience.completedCount} activities completed | ${experience.totalXp} XP total | ${experience.xpIntoLevel}/${experience.xpPerLevel} XP in this level | ${experience.xpToNextLevel} XP to Level ${experience.level + 1}`;
+        /** @type {HTMLElement} */ (levelDisplay).title = `${experience.completedCount} activities completed | ${experience.totalXp} XP total | ${experience.xpIntoLevel}/${experience.xpPerLevel} XP in this level | ${experience.xpToNextLevel} XP to Level ${experience.level + 1}`;
         levelDisplay.setAttribute('aria-valuemax', String(experience.xpPerLevel));
         levelDisplay.setAttribute('aria-valuenow', String(experience.xpIntoLevel));
         levelDisplay.setAttribute('aria-valuetext', `${experience.xpIntoLevel} of ${experience.xpPerLevel} XP. ${experience.xpToNextLevel} XP to Level ${experience.level + 1}.`);

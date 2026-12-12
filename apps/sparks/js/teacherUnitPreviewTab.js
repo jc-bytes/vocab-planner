@@ -63,6 +63,10 @@ export async function openTeacherUnitPreviewTab(owner, metadata, type, isCurrent
     send();
 }
 
+/**
+ * @param {any} spark
+ * @param {{ isCurrent?: () => boolean, grade?: string }} [options]
+ */
 export function openTeacherSparkPreviewTab(spark, { isCurrent = () => true, grade } = {}) {
     const previewGrade = grade || Object.keys(spark.gradeQuestions || {}).find(value => Array.isArray(spark.gradeQuestions[value]) && spark.gradeQuestions[value].length);
     return openTeacherUnitPreviewTab({ previewGrade }, spark, 'spark', isCurrent);

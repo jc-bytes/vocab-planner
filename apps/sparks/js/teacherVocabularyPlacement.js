@@ -1,4 +1,5 @@
 class TeacherVocabularyPlacementMethods {
+    /** @this {any} */
     getVocabGrades(vocab) {
         const explicitGrades = Array.isArray(vocab?.grades) ? vocab.grades : [vocab?.grades, vocab?.grade, vocab?.gradeLevel];
         const cleanedGrades = explicitGrades
@@ -18,6 +19,7 @@ class TeacherVocabularyPlacementMethods {
         return inferredGrade ? [inferredGrade[1]] : ['Other'];
     }
 
+    /** @this {any} */
     normalizeGradeLabel(grade) {
         if (grade === null || grade === undefined) return '';
         const value = String(grade).trim();
@@ -25,6 +27,7 @@ class TeacherVocabularyPlacementMethods {
         return value.replace(/^grade\s*/i, '').trim() || value;
     }
 
+    /** @this {any} */
     compareGradeLabels(gradeA, gradeB) {
         const valueA = this.getGradeSortValue(gradeA);
         const valueB = this.getGradeSortValue(gradeB);
@@ -36,16 +39,19 @@ class TeacherVocabularyPlacementMethods {
         return this.formatGradeLabel(gradeA).localeCompare(this.formatGradeLabel(gradeB));
     }
 
+    /** @this {any} */
     getGradeSortValue(grade) {
         const match = String(grade || '').match(/[0-9]+/);
         return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
     }
 
+    /** @this {any} */
     formatGradeLabel(grade) {
         const value = String(grade || '').trim();
         return /^[0-9]+$/.test(value) ? `Grade ${value}` : value;
     }
 
+    /** @this {any} */
     getTeacherTrimesterKey(vocabOrTrimester) {
         const isVocab = vocabOrTrimester && typeof vocabOrTrimester === 'object';
         const rawTrimester = isVocab ? vocabOrTrimester.trimester : vocabOrTrimester;
@@ -66,6 +72,7 @@ class TeacherVocabularyPlacementMethods {
         return this.normalizeTeacherTrimester(inferred);
     }
 
+    /** @this {any} */
     normalizeTeacherTrimester(trimester) {
         const value = String(trimester || '').trim().toUpperCase().replace(/\s+/g, '');
 
@@ -75,6 +82,7 @@ class TeacherVocabularyPlacementMethods {
         return 'other';
     }
 
+    /** @this {any} */
     getTeacherTrimesterLabel(trimesterKey) {
         const labels = {
             IT: '1st Trimester',
@@ -86,6 +94,7 @@ class TeacherVocabularyPlacementMethods {
         return labels[trimesterKey] || labels.other;
     }
 
+    /** @this {any} */
     getTeacherTrimesterShortLabel(trimesterKey) {
         const labels = {
             IT: 'T1',
@@ -97,6 +106,7 @@ class TeacherVocabularyPlacementMethods {
         return labels[trimesterKey] || labels.other;
     }
 
+    /** @this {any} */
     getTeacherTrimesterOrder(trimesterKey) {
         const order = {
             IT: 1,
@@ -108,6 +118,7 @@ class TeacherVocabularyPlacementMethods {
         return order[trimesterKey] || order.other;
     }
 
+    /** @this {any} */
     buildMonthGroups(vocabItems = []) {
         const monthGroups = new Map();
 
@@ -123,6 +134,7 @@ class TeacherVocabularyPlacementMethods {
         return monthGroups;
     }
 
+    /** @this {any} */
     getTeacherMonthKey(vocab) {
         const explicitMonth = this.normalizeTeacherMonth(vocab?.month);
         if (explicitMonth !== 'other') return explicitMonth;
@@ -133,6 +145,7 @@ class TeacherVocabularyPlacementMethods {
         return this.normalizeTeacherMonth(monthMatch?.[1]);
     }
 
+    /** @this {any} */
     normalizeTeacherMonth(month) {
         const value = String(month || '').trim().toLowerCase();
         const aliases = {
@@ -165,6 +178,7 @@ class TeacherVocabularyPlacementMethods {
         return aliases[value] || 'other';
     }
 
+    /** @this {any} */
     getTeacherMonthLabel(monthKey) {
         const labels = {
             january: 'January',
@@ -185,6 +199,7 @@ class TeacherVocabularyPlacementMethods {
         return labels[monthKey] || labels.other;
     }
 
+    /** @this {any} */
     getTeacherMonthShortLabel(monthKey) {
         const labels = {
             january: 'Jan',
@@ -205,6 +220,7 @@ class TeacherVocabularyPlacementMethods {
         return labels[monthKey] || labels.other;
     }
 
+    /** @this {any} */
     getTeacherMonthOrder(monthKey) {
         const order = {
             january: 1,
@@ -225,6 +241,7 @@ class TeacherVocabularyPlacementMethods {
         return order[monthKey] || order.other;
     }
 
+    /** @this {any} */
     formatMonthSummary(monthGroups) {
         return Array.from(monthGroups.entries())
             .sort(([monthA], [monthB]) => this.getTeacherMonthOrder(monthA) - this.getTeacherMonthOrder(monthB))
@@ -232,16 +249,19 @@ class TeacherVocabularyPlacementMethods {
             .join(' · ');
     }
 
+    /** @this {any} */
     getVocabSortName(vocab) {
         return String(vocab?.name || vocab?.id || '').toLocaleLowerCase();
     }
 
+    /** @this {any} */
     getVocabPlacementSortValue(vocab) {
         if (vocab?.assignedDate) return String(vocab.assignedDate);
         const week = Number(vocab?.week || this.inferTeacherWeek(vocab) || 99);
         return `${String(week).padStart(2, '0')}-${this.getVocabSortName(vocab)}`;
     }
 
+    /** @this {any} */
     compareVocabPlacement(vocabA, vocabB) {
         const placementA = this.getVocabPlacementSortValue(vocabA);
         const placementB = this.getVocabPlacementSortValue(vocabB);
@@ -253,6 +273,7 @@ class TeacherVocabularyPlacementMethods {
         return this.getVocabSortName(vocabA).localeCompare(this.getVocabSortName(vocabB));
     }
 
+    /** @this {any} */
     formatVocabPlacementLabel(vocab) {
         const trimester = this.getTeacherTrimesterKey(vocab);
         const week = vocab?.week || this.inferTeacherWeek(vocab);
@@ -261,6 +282,7 @@ class TeacherVocabularyPlacementMethods {
         return '';
     }
 
+    /** @this {any} */
     formatUnitCount(count) {
         return `${count} ${count === 1 ? 'unit' : 'units'}`;
     }

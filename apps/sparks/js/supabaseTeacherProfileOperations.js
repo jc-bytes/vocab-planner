@@ -130,6 +130,7 @@ const teacherProfileOperationsDef = {
         });
         return Array.isArray(data) ? data[0] : data;
     },
+    /** @param {any} operation @param {any[]} [userIds] @param {{ signal?: AbortSignal }} [options] */
     async getStudentsProgressForTeacher(operation, userIds = [], { signal = undefined } = {}) {
         const schoolId = operation.schoolId;
         operation.assertCurrent();

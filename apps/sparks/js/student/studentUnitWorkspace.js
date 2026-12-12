@@ -229,8 +229,8 @@ export function createStudentUnitWorkspace(capabilities) {
         },
         downloadActivityReport(report, type) { return new StudentActivityMenu(capabilities, {}).downloadCompletedActivityReport(report, type); },
         dispose() {
-            document.querySelector('#student-vocab-export-menu .floating-action-menu:popover-open')?.hidePopover();
-            document.getElementById('activity-menu-view')?._disposeActivityScrollCue?.();
+            /** @type {HTMLElement | null} */ (document.querySelector('#student-vocab-export-menu .floating-action-menu:popover-open'))?.hidePopover();
+            /** @type {any} */ (document.getElementById('activity-menu-view'))?._disposeActivityScrollCue?.();
             menu = null;
         }
     });

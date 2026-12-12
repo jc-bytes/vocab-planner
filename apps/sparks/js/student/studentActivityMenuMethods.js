@@ -50,6 +50,10 @@ export class StudentActivityMenu {
             useExportPopover: this.sm.isTeacherUnitPreview !== true,
             showView: current => { if (current()) this.sm.switchView('activity-menu-view'); } });
     }
+    /**
+     * @param {any} lease
+     * @param {{ styles?: boolean, signal?: AbortSignal }} [options]
+     */
     async prepare(lease, { styles = true, signal: callerSignal } = {}) {
         if (!lease.current()) throw aborted();
         const controller = new AbortController(), cancel = () => controller.abort();
@@ -92,7 +96,7 @@ export class StudentActivityMenu {
         this.isPreparing = true;
         setStudentPageLoading(view, true);
         grid.innerHTML = getStudentPageSkeleton('unit', 'Loading unit');
-        view.querySelector(':popover-open')?.hidePopover();
+        /** @type {HTMLElement | null} */ (view.querySelector(':popover-open'))?.hidePopover();
         const exports = document.getElementById('completed-activity-export-options');
         if (exports) exports.replaceChildren();
         for (const id of ['current-unit-title', 'current-unit-description', 'current-unit-subject']) {

@@ -17,7 +17,8 @@ export class WordSearchActivity {
         this.gridSize = options.gridSize || 15;
         // Words are pre-filtered by student.js based on settings. Keep only terms that can
         // become playable word-search entries in this grid.
-        this.words = this.prepareWords(words);
+        const self = /** @type {any} */ (this);
+        this.words = self.prepareWords(words);
         this.onProgress = onProgress;
         this.onSaveState = onSaveState;
         this.initialState = initialState;
@@ -29,21 +30,21 @@ export class WordSearchActivity {
         this.isSelecting = false;
         this.selectedCells = [];
         this.activePointerId = null;
-        this.handleDocumentPointerEnd = (event) => this.handlePointerEnd(event);
+        this.handleDocumentPointerEnd = (event) => self.handlePointerEnd(event);
         this.timeouts = new ActivityTimeoutController();
         this.completionOverlay = null;
 
         // Try to restore state first
-        this.restoreState();
+        self.restoreState();
 
         // If no state was restored, generate new grid
         if (this.grid.length === 0) {
-            this.generateGrid();
+            self.generateGrid();
         } else {
-            this.saveState();
+            self.saveState();
         }
 
-        this.render();
+        self.render();
     }
 }
 
